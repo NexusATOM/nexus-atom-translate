@@ -59,19 +59,60 @@ class JobStatus(Contract):
     def terminal(self): ...
 ```
 
+## `nexus_atom_hpc.resources`
+
+Descriptive compute inventory; discovery does not reserve resources.
+
+### `ResourcePool`
+
+[Source](../src/nexus_atom_hpc/resources.py#L7)
+
+```python
+class ResourcePool(Contract):
+    name: str = Field(min_length=1)
+    nodes: int = Field(ge=0)
+    cpus_per_node: int | None = Field(default=None, ge=1)
+    partition_state: str | None = None
+    max_walltime: str | None = None
+    generic_resources: str | None = None
+    default: bool = False
+```
+
+### `ResourceInventory`
+
+[Source](../src/nexus_atom_hpc/resources.py#L17)
+
+```python
+class ResourceInventory(Contract):
+    backend: str = Field(min_length=1)
+    pools: tuple[ResourcePool, ...] = ()
+    observed_at: str = Field(default_factory=now)
+```
+
+### `parse_slurm_resources`
+
+[Source](../src/nexus_atom_hpc/resources.py#L23)
+
+Parse sinfo %P|%a|%l|%D|%G without inventing free GPU counts.
+
+```python
+def parse_slurm_resources(output: str) -> ResourceInventory: ...
+```
+
 ## `nexus_atom_hpc.scheduler`
 
 Job lifecycle shared by local and Slurm execution.
 
 ### `Scheduler`
 
-[Source](../src/nexus_atom_hpc/scheduler.py#L16)
+[Source](../src/nexus_atom_hpc/scheduler.py#L17)
 
 ```python
 class Scheduler(ABC):
     async def submit(self, spec: JobSpec) -> Job: ...
     async def status(self, job: Job) -> JobStatus: ...
     async def cancel(self, job: Job) -> None: ...
+    async def resources(self) -> ResourceInventory: ...
     async def wait(self, job: Job, *, timeout: float | None=None, poll_seconds: float=1) -> JobStatus: ...
     async def run(self, spec: JobSpec) -> tuple[Job, JobStatus]: ...
     async def allocate(self, spec: JobSpec) -> Job: ...
@@ -82,7 +123,7 @@ class Scheduler(ABC):
 
 ### `LocalScheduler`
 
-[Source](../src/nexus_atom_hpc/scheduler.py#L62)
+[Source](../src/nexus_atom_hpc/scheduler.py#L67)
 
 ```python
 class LocalScheduler(Scheduler):
@@ -90,7 +131,7 @@ class LocalScheduler(Scheduler):
     async def submit(self, spec: JobSpec) -> Job: ...
     async def status(self, job): ...
     async def cancel(self, job): ...
-    def resources(self): ...
+    async def resources(self) -> ResourceInventory: ...
 ```
 
 ## `nexus_atom_hpc.slurm`
@@ -99,7 +140,7 @@ Slurm CLI adapter with injectable transport and durable job receipts.
 
 ### `command`
 
-[Source](../src/nexus_atom_hpc/slurm.py#L16)
+[Source](../src/nexus_atom_hpc/slurm.py#L17)
 
 ```python
 async def command(argv: list[str]) -> str: ...
@@ -107,7 +148,7 @@ async def command(argv: list[str]) -> str: ...
 
 ### `job_id`
 
-[Source](../src/nexus_atom_hpc/slurm.py#L32)
+[Source](../src/nexus_atom_hpc/slurm.py#L33)
 
 ```python
 def job_id(value): ...
@@ -115,7 +156,7 @@ def job_id(value): ...
 
 ### `render_script`
 
-[Source](../src/nexus_atom_hpc/slurm.py#L38)
+[Source](../src/nexus_atom_hpc/slurm.py#L39)
 
 ```python
 def render_script(spec: JobSpec) -> str: ...
@@ -123,7 +164,7 @@ def render_script(spec: JobSpec) -> str: ...
 
 ### `SlurmScheduler`
 
-[Source](../src/nexus_atom_hpc/slurm.py#L60)
+[Source](../src/nexus_atom_hpc/slurm.py#L61)
 
 ```python
 class SlurmScheduler(Scheduler):
@@ -131,6 +172,6 @@ class SlurmScheduler(Scheduler):
     async def submit(self, spec: JobSpec) -> Job: ...
     async def status(self, job: Job) -> JobStatus: ...
     async def cancel(self, job): ...
-    async def resources(self): ...
+    async def resources(self) -> ResourceInventory: ...
     def restore(receipt: Path) -> Job: ...
 ```

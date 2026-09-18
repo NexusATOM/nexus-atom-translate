@@ -11,6 +11,7 @@ from abc import ABC, abstractmethod
 from nexus_atom_core import now, uid
 
 from .jobs import Job, JobSpec, JobStatus
+from .resources import ResourceInventory, ResourcePool
 
 
 class Scheduler(ABC):
@@ -20,6 +21,10 @@ class Scheduler(ABC):
     async def status(self, job: Job) -> JobStatus: ...
     @abstractmethod
     async def cancel(self, job: Job) -> None: ...
+    @abstractmethod
+    async def resources(self) -> ResourceInventory:
+        """Discover descriptive inventory; never allocate or imply availability."""
+        ...
 
     async def wait(
         self, job: Job, *, timeout: float | None = None, poll_seconds: float = 1
@@ -158,5 +163,8 @@ class LocalScheduler(Scheduler):
             )
         await entry["watcher"]
 
-    def resources(self):
-        return {"nodes": 1, "cpus": os.cpu_count(), "gpus": 0}
+    async def resources(self) -> ResourceInventory:
+        return ResourceInventory(
+            backend="local",
+            pools=(ResourcePool(name="local", nodes=1, cpus_per_node=os.cpu_count()),),
+        )

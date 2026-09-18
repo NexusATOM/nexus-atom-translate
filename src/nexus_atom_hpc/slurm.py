@@ -10,6 +10,7 @@ from pathlib import Path
 from nexus_atom_core import now
 
 from .jobs import Job, JobSpec, JobStatus
+from .resources import ResourceInventory, parse_slurm_resources
 from .scheduler import Scheduler
 
 
@@ -157,8 +158,9 @@ class SlurmScheduler(Scheduler):
     async def cancel(self, job):
         await self.transport(["scancel", job_id(job.id)])
 
-    async def resources(self):
-        return await self.transport(["sinfo", "--noheader", "--format=%P|%a|%l|%D|%G"])
+    async def resources(self) -> ResourceInventory:
+        output = await self.transport(["sinfo", "--noheader", "--format=%P|%a|%l|%D|%G"])
+        return parse_slurm_resources(output)
 
     @staticmethod
     def restore(receipt: Path) -> Job:

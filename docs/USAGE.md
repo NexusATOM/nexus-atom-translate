@@ -50,3 +50,41 @@ The adapter does not automatically pull images, discover credentials, choose a c
 `SlurmScheduler.restore(Path(".../job.json"))` reconstructs a job receipt for status/cancel/wait after process restart. A killed controller may leave a cluster job alive. Reconcile those jobs before restarting an interrupted experiment. `stdout`, `stderr` and `usage` return recorded output/accounting. Slurm output files rely on site quotas; `max_output_bytes` is enforced by the local backend only.
 
 See [API](API.md), [scheduler tests](../tests/test_schedulers.py), and [Discover integration](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/DISCOVER.md).
+
+## Resource discovery
+
+Both backends implement the same asynchronous API:
+
+```python
+inventory = await scheduler.resources()
+for pool in inventory.pools:
+    print(pool.name, pool.nodes, pool.cpus_per_node, pool.partition_state)
+print(inventory.model_dump_json(indent=2))
+```
+
+`ResourceInventory` contains `backend`, `observed_at` (UTC timestamp) and a tuple
+of `ResourcePool` entries. Each pool has a name, node count, optional CPUs per
+node, optional partition state, optional maximum walltime, optional generic
+resource description, and a default-partition flag. Unknown values are `None`,
+not zero. Local discovery reports one local node and `os.cpu_count()`; that count
+is not a promise of CPU affinity, quota, or availability. Local execution remains
+CPU-only even when the host has GPU hardware.
+
+Slurm uses `sinfo --noheader --format=%P|%a|%l|%D|%G`. It preserves partition state,
+walltime and GRES descriptions, strips the default partition's trailing `*`, and
+retains separate rows rather than aggregating overlapping partitions. Slurm CPU
+counts are currently unknown in this query. Node counts describe reported rows,
+not idle or available nodes; GRES strings are not parsed into free GPU counts.
+See the [official sinfo format definitions](https://slurm.schedmd.com/sinfo.html).
+
+Empty successful output returns an empty inventory. Transport errors (including
+missing `sinfo`) and malformed rows raise exceptions instead of pretending that
+no resources exist. Discovery neither submits jobs nor reserves resources. Use
+`submit`/`allocate` and subsequent job status for allocation decisions. Actual
+Discover behavior remains covered by the separate site-qualification issue.
+
+**Compatibility:** this changes the pre-release API: local callers must now
+`await resources()` rather than use a synchronous dictionary. Slurm callers now
+receive the same typed inventory instead of raw text. Read fields through
+`inventory.pools` or serialize with `model_dump()`. Custom `Scheduler` subclasses
+must implement `async resources() -> ResourceInventory`.

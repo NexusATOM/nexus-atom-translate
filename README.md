@@ -1,6 +1,6 @@
 # Nexus ATOM HPC
 
-First-class compute execution for local development and Slurm systems such as Discover. `Scheduler` provides allocation/submission, status, wait, cancellation, run, stdout/stderr and usage. `JobSpec` carries argument vectors, working directory, resources, module/environment/container settings, output directory and local output limits.
+First-class compute execution for local development and Slurm systems such as Discover. `Scheduler` provides allocation/submission, status, wait, cancellation, run, stdout/stderr, typed asynchronous resource discovery and usage. `JobSpec` carries argument vectors, working directory, resources, module/environment/container settings, output directory and local output limits.
 
 ```python
 from pathlib import Path
