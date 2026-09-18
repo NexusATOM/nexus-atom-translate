@@ -5,8 +5,8 @@ from nexus_atom_science import FieldData, generate_maps, generate_profiles, load
 
 def test_netcdf_and_plot_artifacts(tmp_path, monkeypatch):
     xr = pytest.importorskip("xarray")
-    pytest.importorskip("matplotlib")
     monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    pytest.importorskip("matplotlib")
     path = tmp_path / "data.nc"
     xr.Dataset(
         {"temperature": (("x",), [1.0, 2.0], {"units": "K"})}, coords={"x": [0.0, 1.0]}
