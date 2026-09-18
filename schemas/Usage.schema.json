@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "experiments": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Experiments",
+      "type": "integer"
+    },
+    "tasks": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tasks",
+      "type": "integer"
+    },
+    "wall_seconds": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Wall Seconds",
+      "type": "number"
+    },
+    "tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens",
+      "type": "integer"
+    },
+    "cost": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Cost",
+      "type": "number"
+    },
+    "gpu_seconds": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Gpu Seconds",
+      "type": "number"
+    }
+  },
+  "title": "Usage",
+  "type": "object"
+}
