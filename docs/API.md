@@ -163,6 +163,16 @@ def generate_maps(field: FieldData, path: Path) -> Artifact: ...
 def generate_diagnostics(reference, candidate, suite): ...
 ```
 
+### `generate_comparison`
+
+[Source](../src/nexus_atom_science/io.py#L78)
+
+Plot aligned 1-D/2-D fields and their difference without geographic inference.
+
+```python
+def generate_comparison(reference: FieldData, candidate: FieldData, path: Path, *, title: str='Field comparison') -> Artifact: ...
+```
+
 ## `nexus_atom_science.statistics`
 
 Small dependency-free distribution, time-series and uncertainty diagnostics.

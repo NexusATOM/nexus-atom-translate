@@ -11,7 +11,14 @@ from .fields import (
     calculate_rmse,
     compare_fields,
 )
-from .io import PlotArtifact, generate_diagnostics, generate_maps, generate_profiles, load_dataset
+from .io import (
+    PlotArtifact,
+    generate_comparison,
+    generate_diagnostics,
+    generate_maps,
+    generate_profiles,
+    load_dataset,
+)
 from .statistics import (
     UncertaintyEstimate,
     bootstrap_mean,
@@ -34,6 +41,7 @@ __all__ = [
     "PlotArtifact",
     "generate_diagnostics",
     "generate_maps",
+    "generate_comparison",
     "generate_profiles",
     "load_dataset",
     "UncertaintyEstimate",

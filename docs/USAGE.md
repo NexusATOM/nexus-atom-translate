@@ -38,3 +38,18 @@ With `[plots]`, `generate_profiles(field, path)` plots a one-dimensional field a
 NetCDF/NumPy binary wheels are platform-dependent. The initial macOS test environment emitted a NetCDF4 binary-size warning while round-trip tests passed. Validate your Discover scientific-data stack before production use; ATOM does not suppress dependency warnings.
 
 See [API](API.md), [numeric tests](../tests/test_science.py), [I/O tests](../tests/test_io.py) and the [main example](https://github.com/NexusATOM/nexus-atom-controller/blob/main/docs/QUICKSTART.md).
+
+## Comparing fields visually
+
+Install the `plots` extra to use `generate_comparison(reference, candidate, path,
+title="Field comparison")`. It returns a hash-verifiable `Artifact` with kind
+`plot`. Inputs are `FieldData` with identical units, shapes, dimension names, and
+coordinates. Select a one- or two-dimensional field before calling it; it does
+not silently slice, regrid, or convert units.
+
+One-dimensional plots overlay both fields and show candidate minus reference,
+using supplied dimension coordinates when present. Two-dimensional plots show
+reference, candidate, and difference in grid-index space, with a shared scale
+for the first two and a symmetric difference scale. They do not imply a
+geographic projection. A plot is evidence for inspection, not an acceptance
+criterion; use the configured validation suite for numerical decisions.
