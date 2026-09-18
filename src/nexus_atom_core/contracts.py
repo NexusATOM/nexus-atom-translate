@@ -233,6 +233,7 @@ class ExecutionContext(Contract):
     experiment_id: Identifier
     directory: Path
     parent_experiment: Experiment | None = None
+    history: tuple[Experiment, ...] = ()
     previous_results: dict[str, TaskResult] = Field(default_factory=dict)
     remaining: Budget = Field(default_factory=Budget)
 
