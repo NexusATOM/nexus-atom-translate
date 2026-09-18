@@ -232,13 +232,14 @@ class ExecutionContext(Contract):
     goal: Goal
     experiment_id: Identifier
     directory: Path
+    parent_experiment: Experiment | None = None
     previous_results: dict[str, TaskResult] = Field(default_factory=dict)
     remaining: Budget = Field(default_factory=Budget)
 ```
 
 ### `Capability`
 
-[Source](../src/nexus_atom_core/contracts.py#L239)
+[Source](../src/nexus_atom_core/contracts.py#L240)
 
 ```python
 class Capability(ABC):
@@ -249,7 +250,7 @@ class Capability(ABC):
 
 ### `Evaluator`
 
-[Source](../src/nexus_atom_core/contracts.py#L248)
+[Source](../src/nexus_atom_core/contracts.py#L249)
 
 ```python
 class Evaluator(ABC):
@@ -259,7 +260,7 @@ class Evaluator(ABC):
 
 ### `Plugin`
 
-[Source](../src/nexus_atom_core/contracts.py#L258)
+[Source](../src/nexus_atom_core/contracts.py#L259)
 
 ```python
 class Plugin(ABC):
@@ -270,7 +271,7 @@ class Plugin(ABC):
 
 ### `CapabilityRegistry`
 
-[Source](../src/nexus_atom_core/contracts.py#L272)
+[Source](../src/nexus_atom_core/contracts.py#L273)
 
 ```python
 class CapabilityRegistry():

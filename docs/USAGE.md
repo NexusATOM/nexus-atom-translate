@@ -46,3 +46,9 @@ Pydantic validates types, required fields, extra-field rejection and finite metr
 ResourceRequest describes nodes, CPUs, GPUs, memory, walltime, allocation and partition. HPC translates these into scheduler requests. Budget contains total experiment/task/wall/token/cost/GPU limits. Usage records consumed quantities; `budget.exhausted(usage)` reports whether any limit was reached. The controller owns enforcement, and runtime accounting completeness depends on the adapters.
 
 See [API](API.md) for every public field/signature and [the extension tutorial](https://github.com/NexusATOM/nexus-atom-controller/blob/main/docs/EXTENDING.md) for a complete executable plugin. Schemas are available through standard Pydantic `Model.model_json_schema()`; the generated examples under `schemas/` document the shipped version.
+
+
+`ExecutionContext.parent_experiment` optionally carries the controller-selected
+best accepted experiment. It defaults to `None` for existing callers. This is
+execution evidence, not a planner-controlled task parameter; capabilities must
+verify referenced artifacts before reusing source or data from that experiment.

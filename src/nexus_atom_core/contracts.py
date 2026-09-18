@@ -232,6 +232,7 @@ class ExecutionContext(Contract):
     goal: Goal
     experiment_id: Identifier
     directory: Path
+    parent_experiment: Experiment | None = None
     previous_results: dict[str, TaskResult] = Field(default_factory=dict)
     remaining: Budget = Field(default_factory=Budget)
 
