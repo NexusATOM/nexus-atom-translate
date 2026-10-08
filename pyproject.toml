@@ -12,6 +12,8 @@ requires-python = ">=3.12,<3.14"
 dependencies = ["nexus-atom-core>=0.1,<0.2"]
 
 [project.optional-dependencies]
+translation = ["nexus-atom-hpc>=0.1,<0.2", "jax[cpu]==0.8.0"]
+apl-test = ["pydantic-ai==2.42.0", "python-dotenv>=1,<2"]
 agents = ["nexus-atom-agents>=0.1,<0.2"]
 demo = ["nexus-atom-hpc>=0.1,<0.2", "nexus-atom-science>=0.1,<0.2"]
 dev = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "ruff>=0.14,<1", "build>=1,<2"]
@@ -23,7 +25,7 @@ atom = "nexus_atom_controller.cli:main"
 Repository = "https://github.com/NexusATOM/nexus-atom-controller"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/nexus_atom_controller"]
+packages = ["src/nexus_atom_controller", "src/nexus_atom_translation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -75,3 +75,7 @@ Agent-driven task graph planning is available through the optional
 It supplies prior evaluation feedback to NOOA or another configured runtime;
 ATOM validates the graph, executes registered capabilities and records planning
 usage. The CLI accepts `--planner-config` and restores that configuration on resume. Its default and the offline demo retain predefined workflows.
+
+## APL integration and scientific translation
+
+The new [offline APL integration](docs/APL_OFFLINE_INTEGRATION.md) exposes a bounded, model-independent translation component to APL Stateful-Orchestration. Its first qualified fixture is a restricted Fortran AXPY routine translated to JAX CPU, checked against compiled Fortran. ECCO, ModelE and Julia extension scaffolds are explicitly unimplemented. Existing Controller and GEOS APIs remain available; APL owns project-level coordination in this deployment.
