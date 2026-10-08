@@ -148,3 +148,41 @@ def test_protocol_rejects_false_completion(change):
         rows.append({"type": "new_unknown_event"})
     with pytest.raises(ValueError):
         parse_events("\n".join(json.dumps(r) for r in rows).encode())
+
+
+@pytest.mark.skipif(
+    __import__("platform").system() != "Darwin"
+    or __import__("os").environ.get("ATOM_TEST_MACOS_SANDBOX") != "1",
+    reason="Explicit macOS sandbox opt-in required",
+)
+@pytest.mark.asyncio
+async def test_runtime_protected_paths_block_direct_and_symlink_reads(tmp_path):
+    protected = tmp_path / "withheld"
+    protected.mkdir()
+    (protected / "solution.py").write_text("secret canary")
+    alias = tmp_path / "alias"
+    alias.symlink_to(protected, target_is_directory=True)
+    runtime = CodexRuntime("unused", protected_paths=(protected,))
+    script = """import pathlib,sys,json
+checks=[]
+for p in sys.argv[1:]:
+ try:
+  pathlib.Path(p).read_text()
+  checks.append('allowed')
+ except PermissionError:
+  checks.append('denied')
+print(json.dumps(checks))
+"""
+    out, _ = await runtime._process(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            script,
+            str(protected / "solution.py"),
+            str(alias / "solution.py"),
+        ],
+        tmp_path,
+    )
+    assert json.loads(out) == ["denied", "denied"]
+    assert runtime.calls == 0  # This is an OS probe, not a model request.

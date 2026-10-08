@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 import signal
 import tempfile
 import time
@@ -106,6 +107,7 @@ class CodexRuntime(AgentRuntime):
         timeout=180,
         max_bytes=2_000_000,
         max_calls=2,
+        protected_paths: tuple[Path, ...] = (),
     ):
         if not model or reasoning not in {"low", "medium", "high", "xhigh", "max"}:
             raise ValueError("Explicit model and supported reasoning required")
@@ -114,6 +116,18 @@ class CodexRuntime(AgentRuntime):
         self.model, self.executable, self.reasoning = model, executable, reasoning
         self.timeout, self.max_bytes, self.max_calls = timeout, max_bytes, max_calls
         self.calls = 0
+        self.protected_paths = tuple(Path(p).resolve() for p in protected_paths)
+        if self.protected_paths and platform.system() != "Darwin":
+            raise RuntimeError("Protected-path Codex launcher currently requires macOS")
+
+    def isolation_prefix(self):
+        if not self.protected_paths:
+            return []
+        profile = "(version 1)\n(allow default)\n" + "\n".join(
+            f"(deny file-read* file-write* (subpath {json.dumps(str(path))}))"
+            for path in self.protected_paths
+        )
+        return ["/usr/bin/sandbox-exec", "-p", profile]
 
     async def _process(self, argv, cwd, request=b"", capture=None):
         # Keep native login locations, never inject an API key or dump credentials.
@@ -123,6 +137,7 @@ class CodexRuntime(AgentRuntime):
             if k in {"HOME", "PATH", "TMPDIR", "LANG", "LC_ALL", "CODEX_HOME"}
         }
         process = await asyncio.create_subprocess_exec(
+            *self.isolation_prefix(),
             *argv,
             cwd=cwd,
             env=env,
@@ -197,6 +212,13 @@ class CodexRuntime(AgentRuntime):
             "call_number": self.calls,
             "token_limit_enforced": False,
             "isolation_verified": False,
+            "isolation_mode": "macos-protected-paths" if self.protected_paths else "none",
+            "protected_paths": [str(p) for p in self.protected_paths],
+            "isolation_profile_sha256": hashlib.sha256(
+                self.isolation_prefix()[-1].encode()
+            ).hexdigest()
+            if self.protected_paths
+            else None,
         }
         receipt_path = record / "receipt.json"
         receipt_path.write_text(json.dumps(receipt, indent=2))
