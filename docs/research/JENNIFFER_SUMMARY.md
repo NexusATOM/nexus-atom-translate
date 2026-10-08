@@ -1,7 +1,7 @@
 # ATOM-Translate: integration and experimental findings
 
 Prepared for discussion with Jenniffer; not sent or submitted. Updated 8 October
-2026 from the completed 28-trial comparison and three supplemental audits.
+2026 from the completed comparison, supplemental audits and registered follow-ups.
 
 ATOM-Translate is the code translation component of ATOM, the modernization
 project developed for the Nexus modeling office. It builds on **State Machine
@@ -80,8 +80,14 @@ at interface contracts. The team provides one concrete trace: a requested probe
 fails despite passing smoke and physical checks, a later role repairs the source,
 and all 128 final checks pass. General repair and independent proposals also
 correct the mutation. This demonstrates executable collaboration, not a team
-advantage. The interface defects have subsequent tested fixes, without rewriting
-trial outcomes or claiming a new live evaluation.
+advantage. A separately registered replication with the corrected interfaces accepts 7/8
+trials. The earlier Courant-domain and source-retention errors do not recur.
+The remaining failure exposed a transport parser that rejected a progress message
+before the final structured response. That parser was fixed and checked against
+the recorded stream; the failed outcome remains failed. Focused checks pass
+42 tests, with one pre-existing opt-in isolation test skipped. This establishes
+live qualification of the corrected scientific interfaces, not a causal estimate
+of one fix or a guarantee of error-free future execution.
 
 Before publication, agree on author contributions, attribution and the external
 checkout's relationship to the published method, artifact access, and a venue.
@@ -91,3 +97,18 @@ scientific generalization is claimed.
 
 See the [paper](paper.tex), [review PDF](../../output/pdf/atom-translate-paper.pdf),
 [claim audit](CLAIM_AUDIT.md) and [data verification](paper-data-verification.json).
+
+## Completed compound-defect comparison
+
+A separate prospective eight-trial comparison repairs four authored mutations of
+one FV3 transport implementation. General repair and the role team each accept
+4/4, with four paired ties. General repair uses 597,235 reported tokens and the
+team 598,351; each uses 16 calls. All eight final accepted source hashes are
+already present after action one, so later actions do not correct the source.
+This does not support multi-agent superiority or a complexity-dependent benefit.
+
+All four starting mutations pass the existing physical-invariant checks while
+failing 64, 16, 72 and 75 of 128 numerical reference cases. This strengthens the
+case for complementary local-reference and physical checks. The mutations are
+correlated, the final split is reused, and each workflow has one observation per
+case; these are repair challenges, not eight new GEOS translations.

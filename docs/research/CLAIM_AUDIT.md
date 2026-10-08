@@ -1,7 +1,7 @@
 # Current publication claim audit
 
 Evidence snapshot: 28 trials in `fv3-role-comparison-v2` and `fv3-complexity-v1`,
-plus three explicitly separate audits. Earlier studies remain historical records.
+plus three explicitly separate audits and separately registered follow-ups. Earlier studies remain historical records.
 This is a claim boundary, not a publication acceptance certificate.
 
 | Claim | Evidence and defensible interpretation |
@@ -35,5 +35,24 @@ repairs, four probe-contract failures and one proposal-contract failure. It used
 executed counterexample-to-repair trace with 128 final passes. General repair and
 independent proposals also correct the mutation; this is not team superiority.
 The same unique failing probe persists across two actions and must not be counted
-as two discoveries. Subsequent contract fixes pass 19 focused tests, but have no
-new live-model qualification. The frozen results remain unchanged.
+as two discoveries. The corrected-interface replication accepts 7/8, with no recurrence of the earlier
+Courant/null-retention errors. Its remaining transport-contract failure is retained;
+the recorded response passes offline replay after a parser fix. Forty-two focused
+tests pass, with one existing opt-in sandbox test skipped. The original frozen
+results remain unchanged; improved rates across registrations do not isolate a
+causal effect of a single software fix.
+
+## Completed compound-defect comparison
+
+A separate prospective eight-trial comparison repairs four authored mutations of
+one FV3 transport implementation. General repair and the role team each accept
+4/4, with four paired ties. General repair uses 597,235 reported tokens and the
+team 598,351; each uses 16 calls. All eight final accepted source hashes are
+already present after action one, so later actions do not correct the source.
+This does not support multi-agent superiority or a complexity-dependent benefit.
+
+All four starting mutations pass the existing physical-invariant checks while
+failing 64, 16, 72 and 75 of 128 numerical reference cases. This strengthens the
+case for complementary local-reference and physical checks. The mutations are
+correlated, the final split is reused, and each workflow has one observation per
+case; these are repair challenges, not eight new GEOS translations.

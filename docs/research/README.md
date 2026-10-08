@@ -1,7 +1,7 @@
 # ATOM-Translate research artifacts
 
 The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
-with embedded references and seven editable vector figures. Authorship is
+with embedded references and eight editable vector figures. Authorship is
 unassigned at the user's request; no venue or page limit is imposed. The existing
 LaTeX editor compiles this file directly. The exported
 [review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
@@ -46,9 +46,12 @@ general and independent workflows also correct the mutation. The paper describes
 this pilot separately, including every failure; it is not pooled with the 28
 fresh-translation trials. The corrected-interface replication completed 7/8 acceptances; a new transport
 parsing defect was repaired and verified without changing that failed outcome.
-The subsequent compound study is paused at user request with six completed
-acceptances and two unrun trials. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.md)
-for exact status and resume constraints.
+The compound study completed all eight trials: both workflows repair all four
+starting implementations, with four paired ties, 32 calls and 1,195,586 reported
+tokens. Every final accepted source is already present after action one. These
+correlated authored mutations do not establish multi-agent superiority or
+complexity-dependent benefit. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.md).
+
 
 ## Verify the manuscript data
 
@@ -60,7 +63,8 @@ python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 
 This checks exact generated sources and artifact hashes for all 28 trials,
 measured calls/tokens, outcome and effort plot coordinates, the six review pairs,
-delayed audits, the arithmetic-audit figure cells, and the separate pilot trace. It writes
+delayed audits, the arithmetic-audit figure cells, the separate pilot trace, both
+eight-trial follow-ups, paired outcomes and the compound-result figure. It writes
 [paper-data-verification.json](paper-data-verification.json). These are explicit
 data checks, not automatic verification of every prose claim. No inference runs.
 The raw private orchestration output and oracle arrays are not publication assets.

@@ -178,6 +178,10 @@ def verify(geos, base):
     ):
         assert text in tex
     inputs["fv3-mechanism-v1/sha256.json"] = sha(pilot_root / "sha256.json")
+    from verify_followup_data import verify_followups
+
+    followups, followup_inputs = verify_followups(geos, base, tex)
+    inputs.update(followup_inputs)
     record = {
         "manuscript_sha256": sha(base / "paper.tex"),
         "input_sha256": inputs,
@@ -189,7 +193,9 @@ def verify(geos, base):
             "two unchanged delayed candidates; original timeouts retained",
             "controlled arithmetic rejection and all flux figure cells",
             "eight separate pilot outcomes and exact counterexample-to-repair trace",
+            "eight corrected-interface trials and eight compound-defect trials, paired outcomes and figure coordinates",
         ],
+        "followups": followups,
         "pilot": pilot,
         "totals": totals,
         "trials": rows,
@@ -199,7 +205,7 @@ def verify(geos, base):
         json.dumps(record, indent=2) + "\n"
     )
     print(
-        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays, three audit sets, and the separate eight-trial pilot."
+        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays, three audit sets, the original eight-trial pilot, and both eight-trial follow-ups."
     )
 
 

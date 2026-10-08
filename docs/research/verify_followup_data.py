@@ -74,6 +74,26 @@ def verify_followups(geos, base, tex):
         else:
             paired["team_wins" if rows["team"]["accepted"] else "repair_wins"] += 1
     assert compound["paired"] == paired
+    for arm, expected in (("repair", 597235), ("team", 598351)):
+        assert (
+            sum(r["tokens"] for r in compound["trials"] if r["arm"] == arm) == expected
+        )
+        assert f"{expected:,}" in tex
+    for row in compound["trials"]:
+        history = read(
+            geos
+            / "research_artifacts/fv3-compound-v2"
+            / row["id"]
+            / "evidence-history.json"
+        )
+        assert row["accepted"]
+        assert (
+            history[0]["evidence"]["candidate_sha256"] == row["final_candidate_sha256"]
+        )
+        assert all(
+            item["evidence"]["candidate_sha256"] == row["final_candidate_sha256"]
+            for item in history
+        )
     qualification = read(
         geos / "research_artifacts/fv3-compound-v1-starts/qualification.json"
     )

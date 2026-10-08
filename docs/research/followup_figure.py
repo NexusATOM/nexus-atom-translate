@@ -39,7 +39,7 @@ def series(coords):
 s = r"""\begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[name=compounderrors,width=8.1cm,height=6.0cm,ybar,bar width=9pt,ymin=0,ymax=88,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Failed reference cases / 128},title={A. Starting defects and final outcomes},nodes near coords,every node near coord/.append style={font=\scriptsize},legend style={at={(.5,-.22)},anchor=north,legend columns=3,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
+\begin{axis}[name=compounderrors,width=7.7cm,height=6.0cm,ybar,bar width=9pt,ymin=0,ymax=88,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Failed reference cases / 128},title={A. Starting defects and final outcomes},nodes near coords,every node near coord/.append style={font=\scriptsize},legend style={at={(.5,-.22)},anchor=north,legend columns=3,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
 """
 for color, label, coords in [
     ("amber", "Starting source", pre),
@@ -48,7 +48,7 @@ for color, label, coords in [
 ]:
     s += f"\\addplot[fill={color},draw={color}] coordinates {{{series(coords)}}};\n\\addlegendentry{{{label}}}\n"
 s += r"""\end{axis}
-\begin{axis}[at={(compounderrors.east)},anchor=west,xshift=.8cm,width=7.9cm,height=6.0cm,ybar,bar width=13pt,ymin=0,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Reported tokens (thousands)},title={B. Effort under four-call ceilings},legend style={at={(.5,-.22)},anchor=north,legend columns=2,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
+\begin{axis}[at={(compounderrors.east)},anchor=west,xshift=1.3cm,width=7.5cm,height=6.0cm,ybar,bar width=13pt,ymin=0,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Reported tokens (thousands)},title={B. Effort under four-call ceilings},legend style={at={(.5,-.22)},anchor=north,legend columns=2,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
 """
 for arm, color, label in [
     ("repair", "teal", "General repair"),
