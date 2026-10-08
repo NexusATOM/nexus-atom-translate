@@ -20,8 +20,8 @@ requirements before submission. The prior revision's PDF (not updated by the cur
 
 - [Architecture and ownership](../ARCHITECTURE.md): two active Nexus repositories,
   external APL coordination, and candidate/evaluator boundaries.
-- [Publication plan](PUBLICATION_PLAN.md): scope and completion requirements;
-  dated progress statements should be read alongside actual trial exports.
+- [Active research goal](ATOM_TRANSLATE_GOAL.md) and [same-day closure](SAME_DAY_PUBLICATION_PLAN.md): current scope and acceptance criteria.
+- [Original publication plan](PUBLICATION_PLAN.md): historical scope; dated progress statements should be read alongside actual trial exports.
 - [Claim audit](CLAIM_AUDIT.md): what the evidence can and cannot support.
 - [Completion audit](COMPLETION_AUDIT.md): requirement-level evidence and exact
   scope of the executed checks.
@@ -35,6 +35,12 @@ Actual scientific trial evidence belongs in the GEOS repository:
 `docs/FV3_STUDY.md`, `docs/FV3_RESULTS.md`, and
 `research_artifacts/fv3-exploratory-v1/`. Keep exact generated source unchanged;
 private APL exports and oracle arrays must not be copied into this repository.
+The separately registered NOOA pilot is retained under
+`research_artifacts/fv3-nooa-pilot-v1/`. Run
+`python docs/research/analyze_nooa_pilot.py --geos ../nexus-atom-geos` to verify
+registration, artifact hashes, exact generated source and physical-call usage.
+The resulting [analysis](nooa-pilot-analysis.json) explicitly identifies unexported
+trials; these must not be counted as failures or successes.
 No manuscript has been submitted or sent to anyone by this workflow.
 
 ## Scientific-paper revision
