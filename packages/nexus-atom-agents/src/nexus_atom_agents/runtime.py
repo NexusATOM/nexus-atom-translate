@@ -19,6 +19,7 @@ class AgentContext(Contract):
     evidence: dict[str, Any] = Field(default_factory=dict)
     directory: Path
     max_output_tokens: int = Field(default=4096, gt=0)
+    response_schema: dict[str, Any] | None = None
 
 
 class AgentResult(Contract):

@@ -129,7 +129,10 @@ else:
     assert "forced_login_method=\\"chatgpt\\"" in sys.argv
     request = json.load(sys.stdin)
     assert request["evidence"]["response_schema"]["properties"]["value"]["type"] == "integer"
-    answer = json.dumps({{"proposal_json": json.dumps({{"value": 42}}), "rationale": "fixture"}})
+    schema = json.load(open(sys.argv[sys.argv.index("--output-schema") + 1]))
+    assert schema["properties"]["value"]["type"] == "integer"
+    assert "proposal_json" not in schema["properties"]
+    answer = json.dumps({{"value": 42}})
     print(json.dumps({{"type": "item.completed", "item": {{"type": "agent_message", "text": answer}}}}))
     print(json.dumps({{"type": "turn.completed", "usage": {{"input_tokens": 30, "cached_input_tokens": 0, "output_tokens": 7}}}}))
 """)
