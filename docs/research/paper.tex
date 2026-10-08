@@ -327,6 +327,15 @@ The state-machine foundation makes this separation expressible at the workflow b
 
 The observed protocol failures show that reliable composition is itself an experimental concern. A syntactically valid outer JSON envelope can still violate the semantics of an inner proposal field. Review adds opportunities for informative critique but also adds schema transitions. A revised interface could remove unnecessary nested encodings or adopt stronger structured-output contracts. Such changes should be evaluated under a new protocol, preserving the original failures rather than correcting their historical responses after the fact.
 
+\subsection{Physical Budgets Beyond Reference Agreement}
+A translated routine can reproduce a defect in its reference implementation. Physical acceptance therefore requires checks derived independently of source agreement. For an extensive inventory $Q$ and signed, interval-integrated forcing or boundary terms $B_j$, a budget residual is
+\begin{equation}
+ R = Q_{\mathrm{final}}-Q_{\mathrm{initial}}-\sum_j B_j .
+\end{equation}
+Positive terms add to the inventory; negative terms remove from it. The common science library implements this accounting with explicit units, named terms and a versioned tolerance policy. It rejects inconsistent unit labels, duplicate terms, nonfinite values and arithmetic overflow. The model adapter must supply complete terms, correct spatial measures and time integration; the evaluator neither infers missing physics nor converts units automatically.
+
+A synthetic water-budget check illustrates the distinction: an initial inventory of 100 units, precipitation of 7, evaporation of 2 and outflow of 1 requires a final inventory of 104. Both 105 and an unchanged inventory of 100 violate that accounting. This fixture verifies the evaluator; it is not a GEOS experiment. The reported FV3 cases retain their original frozen checks, including the independent pressure-weighted tracer-mass test for \code{fillz}. Connecting general budgets to GEOS water and energy diagnostics requires model-specific adapters and expert-approved policies.
+
 \subsection{Domain Knowledge, Generalization, and Staged Acceptance}
 The broader GEOS roles offer a way to organize domain questions: repository agents locate evidence, architecture agents identify coupling, validation agents formulate scientific requirements, and adversarial agents seek counterexamples. The experiment does not quantify the value of every role. Its successful examples instead show how a small number of explicitly configured reasoning steps can be coupled to independent checks. The \code{fillz} mass control is especially instructive: nonnegative output alone would reward an incorrect clipping implementation, whereas a physically motivated invariant rejects it.
 
