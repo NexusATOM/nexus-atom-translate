@@ -62,7 +62,12 @@ class _Translate(Capability):
             if Path(name).name != name or name in {".", ".."}:
                 raise ValueError("Adapter file names must be single safe components")
         (root / self.model.source_name).write_bytes(self.source)
-        candidate = self.backend.translate(self.source.decode("utf-8"))
+        if callable(getattr(self.backend, "translate_in_workspace", None)):
+            candidate = await self.backend.translate_in_workspace(
+                self.source.decode("utf-8"), root, self.model, context
+            )
+        else:
+            candidate = self.backend.translate(self.source.decode("utf-8"))
         (root / self.backend.output_name).write_text(candidate)
         report = await self.model.validate(root, context.remaining.wall_seconds, self.backend)
         (root / "validation.json").write_bytes(canonical(report))
