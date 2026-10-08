@@ -1,11 +1,11 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "8e5b8fae799acdb2a97e93c9166d57566f2dc8ae4b4a00bf761feac18659d38a",
+  "source_sha256": "1ec20c0685e0a8225431ba8e59d1891ccda3b604b250599ea54911cae47ec1ff",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "9fa19f2bc5bb3b06fa0593fff88bbe05869ef30d4e45090d1d1019c8628db228",
-  "pages": 11,
+  "pdf_sha256": "680821061fa6e934cc53413495d14c1fb6b2d191e842c42676e1d3fd8855824f",
+  "pages": 12,
   "compiler": "existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources",
-  "visual_check": "All 11 rendered pages inspected; no clipping or overlapping content observed.",
+  "visual_check": "All 12 pages rendered and inspected; revised spatial repair and tracer-column panels rechecked after final spacing changes. No clipping or overlapping content observed.",
   "authorization": "User requested current paper PDF for review on 2026-10-08.",
   "sent_to_collaborator": false
 }

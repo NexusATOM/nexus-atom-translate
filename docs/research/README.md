@@ -48,9 +48,10 @@ No manuscript has been submitted or sent to anyone by this workflow.
 The current manuscript expands the supplied ATOM text into an
 Introduction, Background and Related Work, Translation Component Design,
 Materials and Methods, Results, Discussion, and Conclusion. State Machine Structured Agents for Physical Science Reasoning
-is explicitly the orchestration foundation. Four diagrams explain architecture,
-seven GEOS roles, repair/evaluation flow, and state/provenance; five graphs show observed PPM repair, experimental token use, workflow time,
-NOOA trial resource use and the precision-specific failure. All graphics are editable
+is explicitly the orchestration foundation. Five diagrams explain architecture, seven GEOS roles, repair/evaluation flow,
+state/provenance, and conservation-based rejection. Four graphs show historical
+PPM repair, the spatial localization and correction of NOOA PPM errors,
+NOOA trial resource use, and the precision-specific failure. All graphics are editable
 vector elements in the standalone source. See [revision notes](REVISION_NOTES.md).
 
 Verify the graph data without inference:
@@ -59,8 +60,13 @@ Verify the graph data without inference:
 python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 ```
 
-This verifies the eight exported artifact sets and graph coordinates, and writes
-`paper-data-verification.json`. It does not alter the frozen experiments.
+This verifies the eight historical exported artifact sets and the spatial graph
+coordinates against `repair-spatial-evidence.json`, and writes
+`paper-data-verification.json`. The spatial aggregate can be recomputed with
+`derive_spatial_repair.py --experiment <retained-private-experiment-directory>`;
+its receipt records hashes of the four input files. Raw reference arrays remain
+private. The conservation diagram is illustrative arithmetic, explicitly distinct
+from executed trials. These operations do not alter the frozen experiments.
 
 The active [ATOM-Translate goal](ATOM_TRANSLATE_GOAL.md) defines the
 model-independent architecture and separates new NOOA experiments from the
@@ -69,7 +75,7 @@ frozen earlier study. Nexus is the modeling office; ATOM is the project.
 ## Current review PDF
 
 At the user's request on 8 October 2026, the current source was exported to
-[the 11-page ATOM-Translate review PDF](../../output/pdf/atom-translate-paper.pdf).
+[the 12-page ATOM-Translate review PDF](../../output/pdf/atom-translate-paper.pdf).
 All pages were rendered and visually inspected. The adjacent JSON receipt records
 source and PDF hashes. This explicitly requested export supersedes the earlier
 no-export restriction for this deliverable; the LaTeX editor remains open.

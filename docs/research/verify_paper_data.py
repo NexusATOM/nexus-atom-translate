@@ -8,7 +8,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import re
+import math
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -30,30 +30,16 @@ summaries = {
     for p in evidence.glob("*/summary.json")
 }
 tex = (base / "paper.tex").read_text()
-order = ["single", "specialist", "adversarial", "combined"]
-for metric, digits in [("TOKEN", 3), ("TIME", 2)]:
-    block = tex.split(f"% BEGIN GENERATED {metric} FIGURE")[1].split(
-        f"% END GENERATED {metric} FIGURE"
-    )[0]
-    actual = re.findall(r"coordinates \{([^}]+)\}", block)
-    assert len(actual) == 2
-    for kernel, plotted in zip(["ppm", "fillz"], actual):
-        expected = []
-        for i, condition in enumerate(order, 1):
-            row = next(
-                r for r in rows if r["kernel"] == kernel and r["condition"] == condition
-            )
-            summary = summaries[f"fv3-exploratory-v1-{kernel}-{condition}-1"]
-            value = (
-                row["tokens"] / 1000
-                if metric == "TOKEN"
-                else summary["elapsed_seconds_including_inspection"]
-            )
-            expected.append((i, round(value, digits)))
-        parsed = [
-            (int(i), float(v)) for i, v in re.findall(r"\((\d+),([\d.]+)\)", plotted)
-        ]
-        assert parsed == expected, (metric, kernel, parsed, expected)
+spatial = json.loads((base / "repair-spatial-evidence.json").read_text())
+
+expected = " ".join(
+    f"({i},{math.log10(1 + x):.6f})"
+    for i, x in enumerate(spatial["initial_max_ratio_per_face"], 1)
+)
+assert "coordinates {" + expected + "}" in tex
+assert max(spatial["repaired_max_ratio_per_face"]) == 0
+assert len(spatial["initial_max_ratio_per_face"]) == 9
+assert "fig:conservation" in tex and "M'=2" in tex and "M'=1" in tex
 repair = json.loads(
     (evidence / "ppm-single-1/development-1/validation.json").read_text()
 )
@@ -67,8 +53,8 @@ record = {
     "manuscript_sha256": hashlib.sha256((base / "paper.tex").read_bytes()).hexdigest(),
     "checks": [
         "all eight artifact exports verified",
-        "token plot coordinates match reported usage",
-        "workflow time plot coordinates match retained elapsed times",
+        "spatial repair coordinates match retained derived evidence",
+        "illustrative mass accounting distinguishes clipping from redistribution",
         "repair counts match numerical reports",
     ],
     "trials": rows,
@@ -76,5 +62,5 @@ record = {
 }
 (base / "paper-data-verification.json").write_text(json.dumps(record, indent=2) + "\n")
 print(
-    "All three graphs verified against original evidence; 8 trials, 20 calls, 458829 tokens."
+    "Historical exports and redesigned repair/conservation figures verified; 8 historical trials, 20 calls, 458829 tokens."
 )

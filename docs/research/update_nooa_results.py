@@ -72,7 +72,7 @@ ROWS
 \end{tabular}
 \end{table*}
 
-The first single-agent PPM trial failed 216 of 1,368 development cases. A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
+The first single-agent PPM trial failed 216 of 1,368 development cases (Fig.~\ref{fig:spatial-repair}). A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
 
 The first combined PPM trial timed out during its adversarial review. Its initial proposal and completed review are retained, but neither establishes numerical acceptance; the proposed source was not evaluated. The interrupted call has unknown token usage and remains part of the trial's consumed-call count. Additional reasoning therefore creates both an opportunity for critique and an additional failure point under bounded execution.
 

@@ -1,10 +1,10 @@
 {
   "registration_sha256": "833710fd228ffd293ade71c66d66eb678792c54fa23fc80d0fbb3a53d5b1e2d6",
-  "manuscript_sha256": "8e5b8fae799acdb2a97e93c9166d57566f2dc8ae4b4a00bf761feac18659d38a",
+  "manuscript_sha256": "1ec20c0685e0a8225431ba8e59d1891ccda3b604b250599ea54911cae47ec1ff",
   "checks": [
     "all eight artifact exports verified",
-    "token plot coordinates match reported usage",
-    "workflow time plot coordinates match retained elapsed times",
+    "spatial repair coordinates match retained derived evidence",
+    "illustrative mass accounting distinguishes clipping from redistribution",
     "repair counts match numerical reports"
   ],
   "trials": [

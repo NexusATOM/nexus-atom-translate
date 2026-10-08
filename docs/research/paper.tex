@@ -288,42 +288,78 @@ The combined PPM condition passes both splits on its first evaluated candidate a
 \subsection{RQ2: Review Paths, Failures, and Resource Use}
 Review increases the number of interfaces that must succeed before a candidate can be evaluated. In the PPM specialist condition, the initial generator response fails the proposal schema, so no specialist critique occurs. In the PPM adversarial condition, the critique returns a list where bounded text is required. Both \code{fillz} single-review conditions reach revision but return raw Python where a JSON-encoded proposal object is required. These are failures of protocol conformance at different stages. Retaining their assigned conditions supports failure-inclusive analysis while avoiding attribution of an early generator failure to a review that never ran.
 
-Figures~\ref{fig:tokens} and~\ref{fig:time} summarize resource use. The eight trials consume 20 role calls and 458,829 reported input-plus-output tokens. The largest consumption is the combined PPM trial at 133,510 tokens. The single-agent PPM repair uses 69,457 tokens across two calls; accepted \code{fillz} single generation uses 14,262. These differences reflect distinct source lengths, generated outputs, critique paths, and early terminations. They cannot be interpreted as an estimate of the cost-effectiveness of review from this sample.
+Table~\ref{tab:results} records resource use alongside terminal outcomes. The eight trials consume 20 role calls and 458,829 reported input-plus-output tokens. The largest consumption is the combined PPM trial at 133,510 tokens. The single-agent PPM repair uses 69,457 tokens across two calls; accepted \code{fillz} single generation uses 14,262. These differences reflect distinct source lengths, generated outputs, critique paths, and early terminations. They cannot be interpreted as an estimate of the cost-effectiveness of review from this sample.
 
-% BEGIN GENERATED TOKEN FIGURE
-\begin{figure}[t]
+% BEGIN SPATIAL REPAIR FIGURE
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.59\textwidth}
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=.98\columnwidth,height=5.5cm,ybar,bar width=10pt,ymin=0,ymax=155,ytick={0,50,100,150},xtick={1,2,3,4},xticklabels={Single,Specialist,Adversarial,Combined},xmin=.5,xmax=4.5,ylabel={Reported tokens (thousands)},ymajorgrids,legend style={at={(.02,.98)},anchor=north west,draw=none,font=\footnotesize},nodes near coords,nodes near coords style={font=\scriptsize},every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=1}]
-\addplot[fill=ink!80,draw=ink] coordinates {(1,69.457) (2,32.375) (3,64.749) (4,133.510)};
-\addplot[fill=teal!65,draw=teal] coordinates {(1,14.262) (2,43.725) (3,42.091) (4,58.660)};
-\legend{PPM,fillz}
+\begin{axis}[width=\linewidth,height=5.9cm,xmin=.6,xmax=9.4,ymin=-.25,ymax=12.6,
+ xtick={1,2,3,4,5,6,7,8,9},ytick={0,3,6,9,12},
+ xlabel={Reconstructed face (normalized tile)},ylabel={$\log_{10}(1+\mathrm{error}/\mathrm{tolerance})$},
+ title={\textbf{A. Where the translation failed}},ymajorgrids=true,
+ legend style={at={(.03,.97)},anchor=north west,draw=none,font=\scriptsize}]
+\addplot[ybar,bar width=14pt,fill=amber!80,draw=amber] coordinates {(1,0.000000) (2,0.000000) (3,0.000000) (4,0.000000) (5,0.000000) (6,10.381683) (7,11.114993) (8,11.452345) (9,11.429953)};
+\addplot[teal,very thick,mark=*,mark size=2pt] coordinates {(1,0)(2,0)(3,0)(4,0)(5,0)(6,0)(7,0)(8,0)(9,0)};
+\addplot[ink,dashed,domain=.6:9.4] {0.30103};
+\legend{Initial candidate,Repaired candidate,Acceptance threshold}
 \end{axis}
 \end{tikzpicture}
-\caption{Observed experimental role-call tokens, including failed trials. Each bar is one trial; there are no uncertainty estimates. Supervising-assistant and development usage are excluded. Common call ceilings do not equalize actual token consumption.}
-\label{fig:tokens}
-\end{figure}
-% END GENERATED TOKEN FIGURE
-
-% BEGIN GENERATED TIME FIGURE
-\begin{figure}[t]
+\end{minipage}\hfill
+\begin{minipage}{0.39\textwidth}
 \centering
-\begin{tikzpicture}
-\begin{axis}[width=.98\columnwidth,height=5.1cm,ybar,bar width=10pt,ymin=0,ymax=340,ytick={0,100,200,300},xtick={1,2,3,4},xticklabels={Single,Specialist,Adversarial,Combined},xmin=.5,xmax=4.5,ylabel={Workflow elapsed time (s)},ymajorgrids,legend style={at={(.02,.98)},anchor=north west,draw=none,font=\footnotesize}]
-\addplot[fill=ink!80,draw=ink] coordinates {(1,267.12) (2,75.72) (3,114.16) (4,293.02)};
-\addplot[fill=teal!65,draw=teal] coordinates {(1,76.24) (2,117.59) (3,79.46) (4,169.46)};
-\legend{PPM,fillz}
-\end{axis}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[note,font=\sffamily\small\bfseries] at (0,0) {B. What the workflow adds};
+\node[box,fill=lightamber,text width=5.3cm] (fail) at (0,-1) {\textbf{216 / 1,368 cases fail}\\Executed development evidence};
+\node[box,text width=5.3cm] (repair) at (0,-2.5) {\textbf{Bounded model repair}\\Failure identities returned;\\reference outputs withheld};
+\node[box,fill=lightteal,text width=5.3cm] (accept) at (0,-4.25) {\textbf{0 development failures}\\1,368 / 1,368 held-out passes\\Recorded result returned};
+\draw[arr] (fail)--(repair);\draw[arr] (repair)--(accept);
 \end{tikzpicture}
-\caption{Elapsed workflow time includes inference, source inspection, and evaluation on a non-exclusive host. Contract failures can terminate before numerical execution. These measurements are neither kernel timings nor acceleration comparisons. Each bar is one observation.}
-\label{fig:time}
-\end{figure}
-% END GENERATED TIME FIGURE
+\end{minipage}
+\caption{Numerical feedback makes a translation error actionable. Panel A aggregates the maximum elementwise error divided by its registered tolerance at each face across all 1,368 development cases, both axes and precisions, for the first NOOA PPM single trial. The plotted transform is $\log_{10}(1+\mathrm{ratio})$ so exact zeros remain visible; the dashed line denotes ratio one. Errors concentrate at faces 6--9; the repaired candidate has zero recorded development discrepancy. Panel B distinguishes feedback-visible development checks from the final held-out acceptance. This is one repair trajectory, not a new trial or a causal comparison with an unexecuted baseline.}
+\label{fig:spatial-repair}
+\end{figure*}
+% END SPATIAL REPAIR FIGURE
+
+
+% BEGIN CONSERVATION FIGURE
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[note,font=\sffamily\small\bfseries] at (-5.2,1.5) {Initial tracer column};
+\node[note,font=\sffamily\small\bfseries] at (0,1.5) {Clip negative values};
+\node[note,font=\sffamily\small\bfseries] at (5.2,1.5) {Redistribute mass};
+\filldraw[fill=lightamber,draw=amber] (-6.5,0) rectangle (-3.9,1);
+\node[note] at (-5.2,.5) {$q_1=-1$};
+\filldraw[fill=teal!35,draw=teal] (-6.5,-1) rectangle (-3.9,0);
+\node[note] at (-5.2,-.5) {$q_2=2$};
+\filldraw[fill=ink!3,draw=ink!35] (-1.3,0) rectangle (1.3,1);
+\node[note] at (0,.5) {$q'_1=0$};
+\filldraw[fill=teal!35,draw=teal] (-1.3,-1) rectangle (1.3,0);
+\node[note] at (0,-.5) {$q'_2=2$};
+\filldraw[fill=ink!3,draw=ink!35] (3.9,0) rectangle (6.5,1);
+\node[note] at (5.2,.5) {$q'_1=0$};
+\filldraw[fill=teal!15,draw=teal] (3.9,-1) rectangle (6.5,0);
+\node[note] at (5.2,-.5) {$q'_2=1$};
+\draw[arr,draw=amber] (-3.7,.5)--(-1.5,.5) node[midway,above,note] {erase deficit};
+\draw[arr,draw=teal] (-5.2,-1.2)--(-5.2,-1.6)--(5.2,-1.6)--(5.2,-1.2);
+\node[note,fill=white,text=teal] at (0,-1.6) {Alternative: use available mass to remove the deficit};
+\node[box,text width=3.4cm] at (-5.2,-2.7) {Equal positive layer weights\\Initial mass $M=1$};
+\node[box,fill=lightamber,text width=3.4cm] at (0,-2.7) {Nonnegative: \textbf{yes}\\Mass $M'=2$: \textbf{not conserved}\\\textbf{Reject: mass invented}};
+\node[box,fill=lightteal,text width=3.4cm] at (5.2,-2.7) {Nonnegative: \textbf{yes}\\Mass $M'=1$: \textbf{conserved}\\\textbf{Both criteria satisfied}};
+\end{tikzpicture}
+\caption{Why scientific acceptance needs independent invariants. This illustrative two-layer column has equal positive weights and sufficient total mass. Clipping and redistribution both remove negative values, but only redistribution preserves the inventory. The arithmetic illustrates the rejection mechanism, not an additional model experiment or complete scientific certification. In the executed \code{fillz} negative control, clipping violates the registered mass criterion in ten cases.}
+\label{fig:conservation}
+\end{figure*}
+% END CONSERVATION FIGURE
+
 
 There is one trial per configuration and algorithm, and the execution order is fixed. The observed four-of-eight numerical acceptance count describes this run set; it is not a population success-rate estimate. In particular, the two accepted combined trials do not establish superiority over either single-review condition. A comparative study would require repeated trials, a declared treatment of interface failures, and resource accounting appropriate to the question being tested.
 
 \subsection{RQ3: Rejection Behavior and Reproducibility}
-Offline controls distinguish mechanical workflow reliability from model quality. The zero-output PPM candidate is rejected, the candidate's oracle-read attempt is denied, and clipping negative \code{fillz} values violates the mass criterion in ten cases. A scripted combined \code{fillz} workflow rejects two wrong candidates while retaining eight scripted calls and 67 component artifacts. The adapter rejects an unexecuted success claim and returns an unchanged result on terminal replay. These results support the specified gates, without treating scripted agents as live translation evidence.
+Offline controls distinguish mechanical workflow reliability from model quality. Figure~\ref{fig:conservation} illustrates why a physical invariant can reject an apparently desirable transformation. The zero-output PPM candidate is rejected, the candidate's oracle-read attempt is denied, and clipping negative \code{fillz} values violates the mass criterion in ten cases. A scripted combined \code{fillz} workflow rejects two wrong candidates while retaining eight scripted calls and 67 component artifacts. The adapter rejects an unexecuted success claim and returns an unchanged result on terminal replay. These results support the specified gates, without treating scripted agents as live translation evidence.
 
 All four accepted candidate files from the exploratory study were checked against their exact recorded final-response source strings. No differences were found. A separate, provider-free replay of the accepted PPM single-agent candidate reproduces all 1,368 held-out passes with the same precision-specific maximum errors. This verifies reproducibility of the numerical evaluation for a fixed candidate in the documented environment. It does not add an independent translation trial or promise that a stochastic model alias will regenerate identical code.
 
@@ -353,7 +389,7 @@ PPM & Combined 2 & TimeoutError & 8 & 264,611$^{\dagger}$ \\
 \end{tabular}
 \end{table*}
 
-The first single-agent PPM trial failed 216 of 1,368 development cases. A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
+The first single-agent PPM trial failed 216 of 1,368 development cases (Fig.~\ref{fig:spatial-repair}). A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
 
 The first combined PPM trial timed out during its adversarial review. Its initial proposal and completed review are retained, but neither establishes numerical acceptance; the proposed source was not evaluated. The interrupted call has unknown token usage and remains part of the trial's consumed-call count. Additional reasoning therefore creates both an opportunity for critique and an additional failure point under bounded execution.
 
