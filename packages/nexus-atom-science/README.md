@@ -1,3 +1,5 @@
+> This package now lives in the [Nexus ATOM platform repository](../../README.md). Use the root installation instructions; historical multi-repository commands below are superseded.
+
 # Nexus ATOM Science
 
 Reusable scientific diagnostics independent of GEOS and agent providers. `DatasetArtifact` contains finite fields with explicit units, shape, coordinates, dimensions and optional cell weights. Field comparisons require matching metadata and layouts.
@@ -32,7 +34,7 @@ python3 -m venv .venv
 .venv/bin/atom plugins
 ```
 
-Run package tests with `python -m pytest tests` after installing the `dev` extra and sibling dependencies. The GEOS legacy tests also require the `nooa` extra; GEOS integration tests require the controller. CI tests Python 3.12 and 3.13 and builds wheel/sdist artifacts. See the [architecture and implementation map](https://github.com/NexusATOM/nexus-atom-controller/blob/main/docs/ARCHITECTURE.md).
+Run package tests with `python -m pytest tests` after installing the `dev` extra and sibling dependencies. The GEOS legacy tests also require the `nooa` extra; GEOS integration tests require the controller. CI tests Python 3.12 and 3.13 and builds wheel/sdist artifacts. See the [architecture and implementation map](https://github.com/NexusATOM/nexus-atom/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).
 
 Apache-2.0. This is an independent implementation for model orchestration, not an official NASA model distribution or endorsement.
 

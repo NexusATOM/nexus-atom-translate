@@ -1,0 +1,112 @@
+[
+  {
+    "id": 12253392655,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvDw",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/accessibility",
+    "name": "accessibility",
+    "color": "f143ab",
+    "default": true,
+    "description": "Barrier affecting people with disabilities",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392679,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvJw",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/bug",
+    "name": "bug",
+    "color": "d73a4a",
+    "default": true,
+    "description": "Something isn't working",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392690,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvMg",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/documentation",
+    "name": "documentation",
+    "color": "0075ca",
+    "default": true,
+    "description": "Improvements or additions to documentation",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392702,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvPg",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/duplicate",
+    "name": "duplicate",
+    "color": "cfd3d7",
+    "default": true,
+    "description": "This issue or pull request already exists",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392714,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvSg",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/enhancement",
+    "name": "enhancement",
+    "color": "a2eeef",
+    "default": true,
+    "description": "New feature or request",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392724,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvVA",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/good%20first%20issue",
+    "name": "good first issue",
+    "color": "7057ff",
+    "default": true,
+    "description": "Good for newcomers",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392738,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvYg",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/help%20wanted",
+    "name": "help wanted",
+    "color": "008672",
+    "default": true,
+    "description": "Extra attention is needed",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392749,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvvbQ",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/invalid",
+    "name": "invalid",
+    "color": "e4e669",
+    "default": true,
+    "description": "This doesn't seem right",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392761,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvveQ",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/question",
+    "name": "question",
+    "color": "d876e3",
+    "default": true,
+    "description": "Further information is requested",
+    "archived_at": null,
+    "archived_by": null
+  },
+  {
+    "id": 12253392776,
+    "node_id": "LA_kwDOUgWeNs8AAAAC2lvviA",
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-science/labels/wontfix",
+    "name": "wontfix",
+    "color": "ffffff",
+    "default": true,
+    "description": "This will not be worked on",
+    "archived_at": null,
+    "archived_by": null
+  }
+]

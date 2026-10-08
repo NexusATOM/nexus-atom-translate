@@ -37,7 +37,7 @@ With `[plots]`, `generate_profiles(field, path)` plots a one-dimensional field a
 
 NetCDF/NumPy binary wheels are platform-dependent. The initial macOS test environment emitted a NetCDF4 binary-size warning while round-trip tests passed. Validate your Discover scientific-data stack before production use; ATOM does not suppress dependency warnings.
 
-See [API](API.md), [numeric tests](../tests/test_science.py), [I/O tests](../tests/test_io.py) and the [main example](https://github.com/NexusATOM/nexus-atom-controller/blob/main/docs/QUICKSTART.md).
+See [API](API.md), [numeric tests](../tests/test_science.py), [I/O tests](../tests/test_io.py) and the [main example](https://github.com/NexusATOM/nexus-atom/blob/main/packages/nexus-atom-controller/docs/QUICKSTART.md).
 
 ## Comparing fields visually
 

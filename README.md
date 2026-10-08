@@ -1,3 +1,52 @@
 # Nexus ATOM
 
-Shared platform packages for APL-orchestrated scientific code translation and evidence-based validation.
+Nexus provides scientific code translation components, local/HPC execution, deterministic validation and persistent evidence for ATOM. **APL Stateful-Orchestration owns project orchestration.** The included Controller supplies bounded engineering execution and a standalone compatibility CLI.
+
+## Repositories to keep
+
+| Repository | Ownership |
+|---|---|
+| **[nexus-atom](https://github.com/NexusATOM/nexus-atom)** | Shared platform, contracts, runtimes, execution, diagnostics, translation service, main documentation and roadmap |
+| **[nexus-atom-geos](https://github.com/NexusATOM/nexus-atom-geos)** | Canonical GEOS agents, model integration, reference harnesses and GEOS acceptance cases, including FV3 PPM → JAX |
+| **APL Stateful-Orchestration** (external) | Jennifer/APL's planning, coordination and shared workflow state; no ownership transfer or upstream pushes |
+
+Five shared distributions retain their package names and import APIs under `packages/`: `nexus-atom-core`, `nexus-atom-agents`, `nexus-atom-hpc`, `nexus-atom-science`, and `nexus-atom-controller`. Repository consolidation does not remove functionality or combine state databases. See [architecture](docs/ARCHITECTURE.md), [migration](docs/MIGRATION.md), and [production readiness](docs/PRODUCTION_READINESS.md).
+
+## Start locally
+
+Python 3.12/3.13:
+
+```bash
+git clone https://github.com/NexusATOM/nexus-atom.git
+cd nexus-atom
+python3 scripts/bootstrap.py --dev
+.venv/bin/atom demo --state /tmp/atom-demo
+```
+
+The demo uses prepared candidates and no model API. The platform libraries are not published to PyPI; install the local packages together. Repository access requires your existing GitHub authorization.
+
+For GEOS, clone its canonical repository alongside this one and install it explicitly:
+
+```bash
+git clone https://github.com/NexusATOM/nexus-atom-geos.git ../nexus-atom-geos
+python3 scripts/bootstrap.py --dev --jax --geos ../nexus-atom-geos
+JAX_ENABLE_X64=1 JAX_PLATFORMS=cpu .venv/bin/python -m nexus_atom_geos.ppm.demo --output /tmp/fv3-ppm
+```
+
+GNU Fortran is required for the independent PPM reference. The [GEOS guide](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/PPM_JAX.md) describes its 2,736-case CPU qualification and limitations. The optional APL example uses `packages/nexus-atom-controller/examples/translation/apl_demo.py` and an authorized local APL checkout. It uses a scripted model, not a paid provider.
+
+## Package map
+
+| Directory | Responsibility |
+|---|---|
+| [Core](packages/nexus-atom-core) | Typed goals, capabilities, artifacts, budgets and contracts |
+| [Agents](packages/nexus-atom-agents) | Optional NOOA/OpenAI/local proposal runtimes and routing |
+| [HPC](packages/nexus-atom-hpc) | Local/Slurm execution, logs, receipts and resource accounting |
+| [Science](packages/nexus-atom-science) | Reusable numerical comparisons and diagnostics |
+| [Controller](packages/nexus-atom-controller) | Bounded execution, evidence store, recovery, CLI and translation/APL boundary |
+
+Useful detail: [translation integration](packages/nexus-atom-controller/docs/APL_OFFLINE_INTEGRATION.md), [APL comparison](packages/nexus-atom-controller/docs/APL_INTEGRATION_ANALYSIS.md), [original plan](packages/nexus-atom-controller/docs/NexusATOM-Plan.md). Historical package documents may describe the old six-repository layout; this README and the migration guide define current installation and ownership.
+
+Run `python scripts/test.py` after installing the test extras. Root CI installs all platform packages from one checkout. GEOS integration remains a separate test job requiring access to this private repository. No package extraction or repo split is needed until an independent owner/release lifecycle justifies it.
+
+**Status:** supervised offline pilot, not production autonomous translation. Prepared/reviewed candidate ports, numerical checks and persisted workflow execution work; live-agent quality and production GEOS acceptance remain unqualified.

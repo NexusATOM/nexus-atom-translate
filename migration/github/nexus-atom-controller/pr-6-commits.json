@@ -1,0 +1,84 @@
+[
+  {
+    "sha": "2740611d64c41c46baf4652beccb9a2ac615968b",
+    "node_id": "C_kwDOUgWddNoAKDI3NDA2MTFkNjRjNDFjNDZiYWY0NjUyYmVjY2I5YTJhYzYxNTk2OGI",
+    "commit": {
+      "author": {
+        "name": "Jordan A Caraballo-Vega",
+        "email": "jordan.a.caraballo-vega@nasa.gov",
+        "date": "2026-10-08T02:30:51Z"
+      },
+      "committer": {
+        "name": "Jordan A Caraballo-Vega",
+        "email": "jordan.a.caraballo-vega@nasa.gov",
+        "date": "2026-10-08T02:30:51Z"
+      },
+      "message": "Allow registered scientific cases in the offline APL example",
+      "tree": {
+        "sha": "3151fa43bbdecddf5be1e8765a02fd38b3c8a114",
+        "url": "https://api.github.com/repos/NexusATOM/nexus-atom-controller/git/trees/3151fa43bbdecddf5be1e8765a02fd38b3c8a114"
+      },
+      "url": "https://api.github.com/repos/NexusATOM/nexus-atom-controller/git/commits/2740611d64c41c46baf4652beccb9a2ac615968b",
+      "comment_count": 0,
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "url": "https://api.github.com/repos/NexusATOM/nexus-atom-controller/commits/2740611d64c41c46baf4652beccb9a2ac615968b",
+    "html_url": "https://github.com/NexusATOM/nexus-atom-controller/commit/2740611d64c41c46baf4652beccb9a2ac615968b",
+    "comments_url": "https://api.github.com/repos/NexusATOM/nexus-atom-controller/commits/2740611d64c41c46baf4652beccb9a2ac615968b/comments",
+    "author": {
+      "login": "jordancaraballo",
+      "id": 21181813,
+      "node_id": "MDQ6VXNlcjIxMTgxODEz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/21181813?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/jordancaraballo",
+      "html_url": "https://github.com/jordancaraballo",
+      "followers_url": "https://api.github.com/users/jordancaraballo/followers",
+      "following_url": "https://api.github.com/users/jordancaraballo/following{/other_user}",
+      "gists_url": "https://api.github.com/users/jordancaraballo/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/jordancaraballo/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/jordancaraballo/subscriptions",
+      "organizations_url": "https://api.github.com/users/jordancaraballo/orgs",
+      "repos_url": "https://api.github.com/users/jordancaraballo/repos",
+      "events_url": "https://api.github.com/users/jordancaraballo/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/jordancaraballo/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "jordancaraballo",
+      "id": 21181813,
+      "node_id": "MDQ6VXNlcjIxMTgxODEz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/21181813?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/jordancaraballo",
+      "html_url": "https://github.com/jordancaraballo",
+      "followers_url": "https://api.github.com/users/jordancaraballo/followers",
+      "following_url": "https://api.github.com/users/jordancaraballo/following{/other_user}",
+      "gists_url": "https://api.github.com/users/jordancaraballo/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/jordancaraballo/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/jordancaraballo/subscriptions",
+      "organizations_url": "https://api.github.com/users/jordancaraballo/orgs",
+      "repos_url": "https://api.github.com/users/jordancaraballo/repos",
+      "events_url": "https://api.github.com/users/jordancaraballo/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/jordancaraballo/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "df53f8f0f7bdb1725b6389e2736eca3b88a29139",
+        "url": "https://api.github.com/repos/NexusATOM/nexus-atom-controller/commits/df53f8f0f7bdb1725b6389e2736eca3b88a29139",
+        "html_url": "https://github.com/NexusATOM/nexus-atom-controller/commit/df53f8f0f7bdb1725b6389e2736eca3b88a29139"
+      }
+    ]
+  }
+]

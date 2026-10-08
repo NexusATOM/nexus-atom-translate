@@ -1,0 +1,37 @@
+name: Platform CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python: ['3.12', '3.13']
+    env:
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      MPLCONFIGDIR: /tmp/atom-matplotlib
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y gfortran
+      - name: Install all local platform packages
+        run: >-
+          python -m pip install
+          -e './packages/nexus-atom-core[dev]'
+          -e './packages/nexus-atom-agents[dev,nooa,openai]'
+          -e './packages/nexus-atom-hpc[dev]'
+          -e './packages/nexus-atom-science[dev,netcdf,plots]'
+          -e './packages/nexus-atom-controller[dev,translation]'
+      - run: ruff check packages/*/src packages/*/tests scripts
+      - run: ruff format --check packages/*/src packages/*/tests scripts
+      - run: python scripts/test.py
+      - name: Build distributions
+        run: for package in packages/*; do python -m build "$package"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-wheels-${{ matrix.python }}
+          path: packages/*/dist/*

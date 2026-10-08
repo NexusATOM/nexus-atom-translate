@@ -1,0 +1,37 @@
+[
+  {
+    "repository": "nexus-atom-core",
+    "main": "a0c115958555884bc5eaf15bf6f345250c3e9d46",
+    "original_tree": "bfbcb9402be354ca42beca111d399d912ebf55bc",
+    "import_commit": "720ba65006e1903f7383ef35e52da07b9c96724a",
+    "bundle": "migration/history/nexus-atom-core.bundle"
+  },
+  {
+    "repository": "nexus-atom-agents",
+    "main": "ada79d81a39693bdbfd14b1187441087612c1b84",
+    "original_tree": "26c1cb878848fdd7e0c9a23054ab94f8bd3cec04",
+    "import_commit": "cea9833d771637b0607afa3e397da35bcf2e9c7b",
+    "bundle": "migration/history/nexus-atom-agents.bundle"
+  },
+  {
+    "repository": "nexus-atom-hpc",
+    "main": "ec72d662cbf64f8852296bf3e3c1421b020fcbb2",
+    "original_tree": "84425982931a8658520666f6314fd0c30d64620d",
+    "import_commit": "a6691685c4480f0d7f849f33af478970e9c69e7f",
+    "bundle": "migration/history/nexus-atom-hpc.bundle"
+  },
+  {
+    "repository": "nexus-atom-science",
+    "main": "7e52eec095148aeeb02ee8ea353b2c88298b5008",
+    "original_tree": "21427966f5cfd957ce87f1432c2d8f76d77cea0a",
+    "import_commit": "26a8b5afeb478cac6e6c9de0cad1f06f91c49f87",
+    "bundle": "migration/history/nexus-atom-science.bundle"
+  },
+  {
+    "repository": "nexus-atom-controller",
+    "main": "6f92b8299172af92c53e1369537d8d0402ad023d",
+    "original_tree": "3151fa43bbdecddf5be1e8765a02fd38b3c8a114",
+    "import_commit": "ad054895c035d7abb59c9a2c5d9ad726a7abb4bb",
+    "bundle": "migration/history/nexus-atom-controller.bundle"
+  }
+]

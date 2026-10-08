@@ -1,14 +1,16 @@
+> Repository consolidation supersedes this historical six-repository map. See the [current platform map](../../../README.md) and [ownership diagram](../../../docs/ARCHITECTURE.md). Package responsibilities and import names remain valid.
+
 # Repository map
 
 **Start here:** `nexus-atom-controller` is the main documentation and command-line entry point. It is not a monorepo; each sibling is an independently built Python distribution. Install matching release versions together.
 
 | Repository | Python package | Responsibility | Dependencies within ATOM |
 |---|---|---|---|
-| [Core](https://github.com/NexusATOM/nexus-atom-core) | `nexus_atom_core` | Protocol: goals, task DAGs, budgets, resources, plugins, artifacts, evaluations, experiments and provenance | None |
-| [Controller](https://github.com/NexusATOM/nexus-atom-controller) | `nexus_atom_controller` | Planning/execution loop, deterministic acceptance, checkpointing, ledger, CLI and local inspection service | Core; demo extra uses HPC and Science |
-| [Agents](https://github.com/NexusATOM/nexus-atom-agents) | `nexus_atom_agents` | NOOA, OpenAI and local proposal runtimes; explicit routing and context | Core |
-| [HPC](https://github.com/NexusATOM/nexus-atom-hpc) | `nexus_atom_hpc` | Local and Slurm job execution, resources, modules, containers, logs and accounting | Core |
-| [Science](https://github.com/NexusATOM/nexus-atom-science) | `nexus_atom_science` | Reusable diagnostics, numerical comparison, weighted conservation, statistics, datasets and plots | Core |
+| [Core](https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-core) | `nexus_atom_core` | Protocol: goals, task DAGs, budgets, resources, plugins, artifacts, evaluations, experiments and provenance | None |
+| [Controller](https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-controller) | `nexus_atom_controller` | Planning/execution loop, deterministic acceptance, checkpointing, ledger, CLI and local inspection service | Core; demo extra uses HPC and Science |
+| [Agents](https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-agents) | `nexus_atom_agents` | NOOA, OpenAI and local proposal runtimes; explicit routing and context | Core |
+| [HPC](https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-hpc) | `nexus_atom_hpc` | Local and Slurm job execution, resources, modules, containers, logs and accounting | Core |
+| [Science](https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-science) | `nexus_atom_science` | Reusable diagnostics, numerical comparison, weighted conservation, statistics, datasets and plots | Core |
 | [GEOS](https://github.com/NexusATOM/nexus-atom-geos) | `nexus_atom_geos`, retained `geos_agents` | GEOS federation/worktrees, configured build/run/profile/optimization workflows, evaluators and legacy tools | Core, Agents, HPC, Science |
 
 ## Using the GEOS specialists

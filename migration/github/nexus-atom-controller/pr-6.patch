@@ -1,0 +1,62 @@
+From 2740611d64c41c46baf4652beccb9a2ac615968b Mon Sep 17 00:00:00 2001
+From: Jordan A Caraballo-Vega <jordan.a.caraballo-vega@nasa.gov>
+Date: Wed, 7 Oct 2026 22:30:51 -0400
+Subject: [PATCH] Allow registered scientific cases in the offline APL example
+
+---
+ examples/translation/apl_demo.py | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/examples/translation/apl_demo.py b/examples/translation/apl_demo.py
+index c8ac490..3a4b0d4 100644
+--- a/examples/translation/apl_demo.py
++++ b/examples/translation/apl_demo.py
+@@ -40,7 +40,7 @@ def export_apl(checkout, output):
+     return destination
+ 
+ 
+-async def main(checkout, output):
++async def main(checkout, output, *, request=None, source=None, models=None, backends=None):
+     output = output.resolve()
+     output.mkdir(parents=True, exist_ok=True)
+     export_apl(checkout, output)
+@@ -53,8 +53,8 @@ async def main(checkout, output):
+     class State(TranslationState, OrchestrationState):
+         pass
+ 
+-    source = Path(__file__).with_name("axpy.f90")
+-    request = TranslationRequest(
++    source = source or Path(__file__).with_name("axpy.f90")
++    request = request or TranslationRequest(
+         request_id="axpy-offline",
+         idempotency_key="axpy-offline-v1",
+         apl_run_id="offline-apl",
+@@ -71,8 +71,8 @@ class State(TranslationState, OrchestrationState):
+     service = TranslationService(
+         output / "component",
+         source.parent,
+-        models={"fortran-axpy-fixture": FortranAxpyFixture()},
+-        backends={"jax-axpy-v1": JaxAxpyBackend()},
++        models=models or {"fortran-axpy-fixture": FortranAxpyFixture()},
++        backends=backends or {"jax-axpy-v1": JaxAxpyBackend()},
+     )
+     adapter = APLTranslationAgent(state, service)
+     turn = 0
+@@ -126,7 +126,7 @@ async def require_execution(ctx, text):
+ 
+     try:
+         await runner.run(
+-            "Execute the approved axpy-offline request and return its recorded outcome."
++            f"Execute the approved {request.request_id} request and return its recorded outcome."
+         )
+         result = adapter.require_completed([request.request_id], require_validated=True)[0]
+         resumed = await service.run(result.receipt.job_id)
+@@ -137,7 +137,7 @@ async def require_execution(ctx, text):
+             "rejected_unexecuted_success_claims": rejected_claims,
+             "completed_resume_unchanged": True,
+             "result": result.model_dump(mode="json"),
+-            "limitations": "Scripted offline coordinator; restricted fixture translator; CPU only; no GEOS/ECCO/ModelE, live model, gradient or GPU qualification.",
++            "limitations": "Scripted offline coordinator; registered pinned-source backend; CPU only; no live model, gradient, GPU or full-model science qualification.",
+         }
+         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+         print(

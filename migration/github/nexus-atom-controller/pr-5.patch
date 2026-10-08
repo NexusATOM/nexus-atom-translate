@@ -1,0 +1,2527 @@
+From 7053d1b5a87a35cef93ceae13e275034e4e4f876 Mon Sep 17 00:00:00 2001
+From: Jordan A Caraballo-Vega <jordan.a.caraballo-vega@nasa.gov>
+Date: Wed, 7 Oct 2026 21:50:06 -0400
+Subject: [PATCH 1/3] Document APL integration audit and ownership boundaries
+
+---
+ docs/APL_INTEGRATION_ANALYSIS.md | 429 +++++++++++++++++++++++++++++++
+ 1 file changed, 429 insertions(+)
+ create mode 100644 docs/APL_INTEGRATION_ANALYSIS.md
+
+diff --git a/docs/APL_INTEGRATION_ANALYSIS.md b/docs/APL_INTEGRATION_ANALYSIS.md
+new file mode 100644
+index 0000000..e10c8bd
+--- /dev/null
++++ b/docs/APL_INTEGRATION_ANALYSIS.md
+@@ -0,0 +1,429 @@
++**NexusATOM and APL Stateful-Orchestration: implementation comparison and integration plan**
++
++Prepared October 7, 2026. Scope: the checked-in implementations, their documented examples, current upstream revisions, and a small offline integration experiment. Intended division of responsibility: Jennifer/APL owns project orchestration; NexusATOM supplies the code translation/modernization component and its engineering evidence.
++
++**Recommendation**
++
++Use APL Stateful-Orchestration as the project’s top-level coordinator. Register a bounded NexusATOM translation component with it. Preserve NexusATOM’s source isolation, checked proposals, execution, evaluators, and durable engineering evidence behind that interface. Keep one authority for project planning and one authority for each component’s execution state. Do not combine both autonomous planning loops into a single uncontrolled loop, and do not replace deterministic acceptance with an LLM summary.
++
++The immediate integration is feasible with the existing interfaces. An offline probe executed an actual NexusATOM toy optimization workflow through APL’s coordinator, rejected an incorrect candidate, accepted a correct candidate, and reused the saved result on resume. This is interface evidence, not a production adapter, a model-quality evaluation, or a GEOS translation demonstration.
++
++Our code currently provides an **agent-assisted modernization and validation framework**. It is not yet a qualified general-purpose Fortran-to-GPU translator. Adopting APL orchestration would establish the intended ownership boundary; it would not by itself supply the missing translation strategy, GEOS validation datasets, or Discover qualification.
++
++**1. What was inspected and how to interpret this report**
++
++All seven local checkouts matched their remote default-branch HEAD when checked on October 7. They were clean before this analysis. The older `nexus-geos-agent` checkout was excluded because its maintained implementation lives in `NexusATOM/nexus-atom-geos`.
++
++| Repository | Reviewed revision | Role in the comparison |
++|---|---|---|
++| [APL Stateful-Orchestration](https://github.com/JHUAPL-ATOM/Stateful-Orchestration/tree/69623c4e7acaddea2e0f2db56873bf3bd81d621a) | `69623c4` | Stateful Pydantic AI runner, coordinator, example agents/skills, research tutorial |
++| [Nexus Core](https://github.com/NexusATOM/nexus-atom-core/tree/a0c115958555884bc5eaf15bf6f345250c3e9d46) | `a0c1159` | Typed contracts, DAGs, budgets, artifacts, evaluator/plugin interfaces |
++| [Nexus Controller](https://github.com/NexusATOM/nexus-atom-controller/tree/f57c7c8c207e0fa514dd034b7c8885dc4103a9b3) | `f57c7c8` | Experiment execution, planning, ledger, recovery, CLI, inspection API |
++| [Nexus GEOS](https://github.com/NexusATOM/nexus-atom-geos/tree/3e4410be4c499dde7e2c37aa4f9acda4c3368274) | `3e4410b` | GEOS repository tooling, specialists, proposals, workflows and evaluators |
++| [Nexus Agents](https://github.com/NexusATOM/nexus-atom-agents/tree/ada79d81a39693bdbfd14b1187441087612c1b84) | `ada79d8` | NOOA, OpenAI and local proposal runtimes |
++| [Nexus HPC](https://github.com/NexusATOM/nexus-atom-hpc/tree/ec72d662cbf64f8852296bf3e3c1421b020fcbb2) | `ec72d66` | Local/Slurm jobs, resource discovery, environment and accounting |
++| [Nexus Science](https://github.com/NexusATOM/nexus-atom-science/tree/7e52eec095148aeeb02ee8ea353b2c88298b5008) | `7e52eec` | Numerical comparisons, diagnostics, scientific data and plots |
++
++“Present” below means code exists at these revisions. “Not present” means no implementation was found in the inspected repositories; it does not imply APL has no additional private work or that the underlying Pydantic AI library cannot support it. Tutorial code is distinguished from importable modules. An API being asynchronous does not establish parallel workflow execution. Passing synthetic tests does not establish GEOS scientific correctness.
++
++I read APL’s runtime modules, all included agent/skill/state implementations, packaging and full tutorial; compared the six Nexus packages’ relevant execution, state, runtime, GEOS, HPC and science code and tests; checked remote HEADs and CI; and ran 16 offline behavioral observations in APL’s locked environment. No hosted model was called. The integration probe uses current Nexus source imports and scripted Pydantic AI routing, with actual local execution and actual Nexus evaluators.
++
++The previously recorded Nexus workspace suite had 162 passing tests. It was not rerun in full for this analysis. Current GitHub CI is successful at each reviewed Nexus HEAD: [Core](https://github.com/NexusATOM/nexus-atom-core/actions/runs/35623105389), [Controller](https://github.com/NexusATOM/nexus-atom-controller/actions/runs/35623072260), [GEOS](https://github.com/NexusATOM/nexus-atom-geos/actions/runs/35623042517), [Agents](https://github.com/NexusATOM/nexus-atom-agents/actions/runs/35623176411), [HPC](https://github.com/NexusATOM/nexus-atom-hpc/actions/runs/35623135380), and [Science](https://github.com/NexusATOM/nexus-atom-science/actions/runs/35623208649). APL’s inspected checkout contains no automated test suite or CI workflow, and GitHub returned no workflow runs. The offline observations here supplement that evidence; they are not an exhaustive test suite.
++
++**2. The systems operate at different levels**
++
++APL has two related layers. `StatefulOrchestrator` runs caller-provided Pydantic AI agents with shared Pydantic state, conversation history, events and transcripts. `agents.orchestrator.Orchestrator` builds a model-driven coordinator with one delegation tool per registered agent. It delegates to ordinary objects exposing `async run(task: str)`. Thus a delegated component does not itself have to be a Pydantic AI agent: its included MathAgent calls deterministic Python directly. This is the simplest integration seam for Nexus. [APL runner][A1]; [APL coordinator][A2]; [MathAgent][A5].
++
++Nexus has several execution surfaces, and they should not be conflated:
++
++| Surface | What it actually does | Integration consequence |
++|---|---|---|
++| `geos_agents.WorkflowRunner` / `GEOSAgent.solve` | Inspects selected repositories, invokes typed NOOA specialists, checks citation identifiers and optionally proposes changes. Does not itself build, apply patches, or certify science. | Useful for a proposal-only or investigation capability. |
++| `geos_agents.EngineeringRunner.work` | Isolates a repository federation; runs baseline checks/measurements, applies proposals, validates and optionally repairs. | A standalone bounded engineering workflow is already available, with a different policy model from the ATOM plugin. |
++| `geos_agents.GEOSSession` / `SessionStore` | Durable task blackboard, dependencies, decisions, findings and explicitly promoted memory. | Existing standalone persistence; do not make this a second authoritative store for the same ATOM execution. |
++| `nexus_atom_geos.GEOSPlugin` | Exposes individual engineering capabilities and evaluators, default task plans, specialist review tasks, regression/debug workflows and candidate continuation. | Best current route to the richer ATOM HPC/science/evidence pipeline. |
++| `nexus_atom_controller.Controller` | Repeatedly plans, executes, evaluates, records candidates and stops under goal/budget policy. | Overlaps APL if used as another open-ended project planner. Can be retained internally as a bounded engineering executor. |
++
++These distinctions matter: the ATOM plugin does not automatically run the complete legacy NOOA specialist sequence. It constructs a proposal runtime and can insert configured optional specialist review tasks. The two paths reuse GEOS tooling but are not identical. [GEOS reasoning][N7]; [engineering][N8]; [sessions][N9]; [plugin][N6]; [specialist adapter][N10].
++
++**3. Features APL has that Nexus does not have in the same form**
++
++| Feature | APL implementation | Nexus comparison | How to use it |
++|---|---|---|---|
++| General conversational agent coordinator | Model selects registered agents from capability descriptions and delegates bounded text tasks. | Nexus has an optional model-backed plan generator, but its default execution is a validated task graph, not ongoing conversational handoffs. | Let APL choose which project component to invoke. |
++| Required shared-state read after handoff | A control flag, sequential tool registration and output validator require `read_shared_state` after a delegated result/error before another delegation or final answer. | Nexus passes structured results/history into tasks/planners; no corresponding conversational read barrier. | Preserve APL’s barrier; put a concise component receipt/result in state. |
++| Per-agent conversational continuity | Runner keeps `_messages_by_agent`; example wrappers also keep their own message histories. | Generic Nexus proposal runtimes use explicit evidence per call; standalone GEOS intentionally does not persist or share private NOOA conversations. | Use APL continuity for project dialogue; use explicit evidence for reproducible translation requests. |
++| Generic mutable workflow state | Accepts a plain `BaseModel` or `OrchestrationState` subclass with arbitrary domain fields. | Nexus uses prescribed Goal/Plan/Experiment/TaskResult contracts and separate GEOS session state. | Define a small APL state extension containing typed translation references/results. |
++| Native Pydantic AI tool integration | Agent tools receive `RunContext.deps`, and skills operate on that shared state. | Nexus’s `AgentRuntime` interface supplies proposals; capability descriptions are not an executable Pydantic AI toolset. | Wrap our component as an APL agent/tool without rewriting the translator in Pydantic AI. |
++| Live model/tool event capture | Captures function calls/results, output parts, provider-emitted thinking parts, agent labels and optional nested skill relationships as JSON files. | Nexus has task/experiment events and GEOS trace spans; no equivalent generic live Pydantic AI event hook. | Project-level observability can use APL events plus bridged component event references. |
++| Streamed terminal interaction | `run_stream` streams text and falls back before tracked tools start when streaming fails. | Nexus offers CLI progress and reports, not a general conversational streaming runner. | Keep APL as the interactive front end. |
++| Human follow-up example | CLI asks for missing numeric input and supports interactive turns; `awaiting_user` is available. | Nexus requires explicit config/targets and has no comparable general interactive clarification workflow. | APL can collect missing translation inputs before submitting an approved request. |
++| Model-based chart/summary agents | Plotting agent selects chart form; SummaryAgent summarizes current-request state/history. | Nexus produces deterministic engineering reports and scientific comparison plots rather than generic conversational summarization. | APL can present returned evidence, preserving evaluator verdicts and caveats. |
++| Included hosted web-search agent | `WebSearchAgent` uses Pydantic AI’s hosted search and optional domain/context configuration. It is not registered by the main numeric demo. | No first-party equivalent in the inspected Nexus packages. | Use for project research, not as a substitute for source/runtime evidence. |
++| Explicit model/gateway factory | Example factory configures an OpenAI Responses model and Portkey routing via environment variables. Generic runner accepts caller-injected models. | Nexus has its own OpenAI/NOOA/local abstractions; no matching APL factory or Pydantic AI adapter. | Keep provider configuration at each runtime boundary; no mandatory NOOA migration. |
++| Research question/evidence/revision example | Detailed tutorial with phase-checked skills, sources, hypothesis revision and confidence-based completion. | Nexus focuses on engineering hypotheses and numerical acceptance, not a general literature-research workflow. | APL should own this broader scientific investigation pattern. |
++| Simple custom skill contract | `Skill.run(state, typed_inputs) -> str`; independent of the LLM, usable directly. | Nexus Capability/Evaluator are more structured and asynchronous, requiring execution context/results. | Adapt coarse component operations; avoid making long HPC work a synchronous skill. |
++| Conversation reset and history controls | Clear one/all runner conversations without resetting workflow state; configurable state-event retention. | No matching generic conversational interface. | Useful for the user-facing session, with explicit distinction between chat and durable experiment state. |
++
++Sources: [runner][A1], [coordinator][A2], [state][A3], [events][A4], [example agents][A5], [CLI][A6], [tutorial][A7], [skills][A8], [model factory][A9], [Nexus runtimes][N4], [Nexus planner][N5].
++
++The tutorial’s research-specific modules are instructions/code blocks for the user to create; `states/research_state.py`, `skills/research_skills.py`, `agents/research_agents.py` and `tutorial/run_research.py` are not shipped as modules in this checkout. Its “strong” confidence is model-proposed, not a numerical acceptance test. The tutorial explicitly recommends Python-enforced stopping policies for guarantees. It is evidence of an extensibility pattern, not a completed tipping-point analysis system.
++
++**4. Features Nexus has that APL does not implement in this checkout**
++
++| Feature | Nexus implementation | APL comparison | Keep or adapt |
++|---|---|---|---|
++| Typed engineering goals | Immutable Goal with explicit constraints and metric targets; conflicting persisted goal specs rejected. | Free-form goal text in shared state. | Preserve typed component requests beneath APL intent. |
++| Validated dependency graph | TaskGraph rejects cycles, duplicate IDs and unknown dependencies. | Sequential conversational delegation; no explicit persisted task DAG contract. | Keep for bounded engineering stages or transfer into an APL-owned durable execution layer later. |
++| Explicit capability allowlist | Registry resolves exact implementations; Controller can reject forbidden capabilities. | Registration selects available agents/tools, but there is no equivalent versioned engineering execution policy. | Backend must enforce allowed repositories, commands and edits. |
++| Deterministic evaluator authority | Registered evaluators decide success; task/model verdicts cannot substitute for them. | Output validator checks state-read sequencing, not scientific/software success. | Essential part of component contract. |
++| Multiple resource budgets | Experiments, tasks, wall time, tokens, cost and GPU-seconds tracked/enforced with adapter limitations. | No project-specific run budget/accounting layer exposed by runner. Underlying model/SDK limits remain possible. | Keep component limits; add APL aggregate limits. |
++| Task deadlines/retries | Per-task timeout/retry fields, dependency gating and remaining-budget checks. | Delegation catches exceptions; no generic scheduled retry/backoff/deadline policy in wrapper. | Preserve bounded retries; define ownership to avoid duplicate retry loops. |
++| Durable engineering checkpoints | SQLite WAL, goal state, events and experiment ledger. | In-memory state/message history, JSON events and human transcript. No built-in checkpoint loader/resume API. | Retain current durable store until an equivalent exists. |
++| Journaled experiment sealing | Pending-seal journal reconciles file/ledger publication; recovery tests exercise failure boundaries. | Atomic event/transcript writes, but no corresponding multi-resource transaction/reconciliation. | Preserve sealing and expose immutable references. |
++| Integrity-checked evidence | Metadata/content hashes and artifact verification on history/resume. | Paths and state snapshots; no artifact checksum manifest/read verification. | Return hashes and verify content on import. |
++| Explicit interrupted-work handling | Avoids silently replaying active work; can seal an interrupted attempt and start a new one. | No built-in reattachment to interrupted component/HPC work. | Expose interrupted/unknown states and a deliberate recovery operation. |
++| Candidate lineage/selection | Baseline/latest/best-valid pointers; opt-in reconstruction of accepted cumulative proposals. | No engineering candidate model or source lineage. | Keep within translation component. |
++| Immutable acceptance history | Saved goals and sealed experiment records; GEOS rejects config drift against available sealed policy history. | Mutable shared state; no equivalent policy pinning/revalidation. | Pin complete request/input identity at the adapter. |
++| GEOS federation understanding | Curated repositories/aliases/relationships, mepo workspace binding and repository ownership boundaries. | Domain-neutral agents/state. | Retain as GEOS-specific expertise. |
++| Bounded source context | Lexical retrieval, source excerpts, Git fingerprints, current evidence IDs and truncation notices. | No included codebase inspection/indexing. | Translation component should own code retrieval. |
++| GEOS specialist reasoning | Repository, architecture, CUDA, validation, performance and coordinator roles; optional scoped profiles. | General agent registration but no GEOS-specific roles. | Keep specialists behind the component initially. |
++| Repository/objective scoped reviews | Profile filtering, per-role local/NOOA routing, checked citation IDs and source-change guards. | Capability descriptions route tasks; no built-in GEOS evidence scoping policy. | Preserve scopes; expose only summaries to project state. |
++| Structured edit proposals | Whole-file replacements with repository/path/before-hash, rationale and validation requirements. | No code-edit proposal contract. | Reuse PatchProposal; add target-language/backend metadata in new request contract. |
++| Guarded patch application | Reject stale/duplicate/out-of-scope/nested-repo targets, bounded UTF-8 replacements, diff/backups, rollback on write failure. | No patch engine. | Retain as deterministic code tooling. |
++| Source isolation | Detached worktrees preserving nested repository layout and original checkout contents. | Output path confinement, not source worktree isolation. | Retain; worktrees are not a process security sandbox. |
++| Configured build/test/sanitizer stages | Explicit command policies and software evaluators. | Skills could call these, but none are included. | Wrap the existing execution service. |
++| Baseline/candidate runs | Fresh generated outputs, baseline/candidate artifacts and repeated measurement. | Numeric example analyzes supplied lists, not compiled model variants. | Keep with translation validation. |
++| Performance evidence | Warmups/repeated trials, matched benchmark identities, timing artifacts, speedup metric and candidate profiles. | Descriptive input-data statistics, not code benchmarking. | Keep measurement and comparability checks. |
++| Numerical comparison | Aligned fields, units, shape/coordinates/metadata, tolerance or float-level bitwise comparison. | No baseline/candidate numerical acceptance framework. | Preserve; qualify actual GEOS restart/output formats separately. |
++| Scientific diagnostics | Configured RMSE/bias/weighted conservation; time-series/distribution comparison and bootstrap utility. | Generic descriptive statistics and research tutorial. | Keep diagnostics; approved GEOS policy remains domain-owner work. |
++| Scientific data/plot artifacts | JSON/NetCDF utilities and aligned reference/candidate/difference plots, sealed as evidence. | General Matplotlib line/scatter/bar SVG skills. | Complementary plotting roles. |
++| Verified debug/repair lifecycle | Required failure signature/exit status, protected harness, hashed reference dataset, repair recheck. | Exception records only; no source-repair workflow. | Keep as component capability. |
++| Regression workflow | Prepared patch or repeat-run comparison with required gates. | No regression workflow. | Expose separately from speculative code generation. |
++| Local process execution | Controlled argv, time/output bounds and process-group cleanup. | No general subprocess/job execution layer. | Retain. |
++| Slurm lifecycle | Submit/status/cancel/wait, saved receipts, restore, accounting interpretation. | No scheduler integration. | Retain; site validation still outstanding. |
++| HPC environment/resources | Nodes/CPUs/GPUs, account/partition, modules, containers and descriptive inventory. | No HPC contracts. | Keep as execution policy chosen from approved site profiles. |
++| Explicit multi-runtime proposal routing | NOOA/OpenAI/local runtime interfaces and AgentRouter. | Injected Pydantic AI models and arbitrary wrapped agents, not Nexus’s proposal protocol. | Adapt at boundary; avoid provider lock-in. |
++| Offline engineering demonstrations | Prepared/scripted candidates plus real build/run/evaluation and saved resume. | Numeric skills run without a model, but full included coordinator examples require model routing. | Use for initial integration acceptance. |
++| Read-only inspection service | Loopback goal/experiment/health endpoints and CLI ledger/events. | Event files; no included inspection HTTP service or viewer. | Reuse locally; it is not a remote submission API. |
++| Standalone durable findings/decisions | GEOS sessions store dependencies, decisions, historical findings and explicit memory promotion. | Shared live state/history; no comparable cross-session memory store. | Reuse only where needed, without duplicating ATOM job authority. |
++| Packaged/plugin ecosystem and CI | Six wheels/sdists, plugin entry points, documented schemas and Python 3.12/3.13 CI. | Flat source layout, uv project with `package=false`, Python 3.11–3.13, no inspected tests/CI. | Define a supported installation boundary before deployment. |
++
++Sources: [Core][N1], [Controller][N2], [Store][N3], [runtimes][N4], [GEOS plugin][N6], [reasoning][N7], [engineering][N8], [sessions][N9], [specialists][N10], [patches][N11], [workspace][N12], [HPC][N13], [Slurm][N14], [Science][N15], [I/O][N16], [inspection service][N17].
++
++This table identifies reusable capabilities; it does not mean Nexus should remain the project orchestrator. Most of these are exactly the capabilities a code translation component needs in order to return defensible results to someone else’s orchestrator.
++
++**5. Important overlaps and things neither system currently guarantees**
++
++| Area | Actual overlap or limitation | Integration decision |
++|---|---|---|
++| Pydantic | Both use Pydantic models. APL additionally uses Pydantic AI as its agent runtime. Nexus uses Pydantic contracts and optional NOOA/runtime adapters. | Shared validation technology helps, but their schemas and lifecycle semantics are different. |
++| Planning | APL chooses conversational handoffs; Nexus RuntimePlanner can propose a task graph, and GEOS supplies fixed workflow plans. | APL owns project planning. Keep inner engineering plans bounded and explicit. |
++| State | Both record state, but APL live conversation state, Nexus experiment state and GEOS session state have different meanings. | Do not synchronize all three databases/objects as peers. |
++| Agent extensibility | Both allow additional specialists. | Expose one GEOS translation component first; expose selected subroles only if APL needs that control. |
++| Events | Both have event records. | Bridge identifiers and summaries instead of rewriting every event into a common mutable state. |
++| Validation | APL skills can enforce domain rules; Nexus already implements engineering gates. | Reuse Nexus gates; APL consumes structured verdicts. |
++| Concurrency | APL serializes delegation with a lock and sequential tools. Nexus selects the first ready DAG task. | Neither inspected engine is a distributed parallel workflow scheduler. Introduce bounded worker concurrency deliberately. |
++| Parallel safety | APL shares mutable state and a coordinator flag; Nexus takes a single writer lock per state directory. | Do not concurrently call one runner/state or share one component store between uncontrolled workers. |
++| Long-lived jobs | Nexus has stronger local persistence and Slurm receipts; APL has no durable external-job manager. | Neither supplies the complete end-to-end APL→worker→Slurm recovery protocol yet. |
++| Exactly-once behavior | Neither guarantees exactly-once model billing or remote job submission under every crash/network failure. | Add idempotency, reconciliation and honest unknown-outcome states. |
++| Natural language to executable science | APL can converse and route; Nexus requires explicit site config/criteria. | Neither can safely infer accepted GEOS datasets, policies or allocations from “get me 3×.” |
++| Real code translation quality | Nexus has proposal mechanisms and checks; APL has no translator. | No measured representative GEOS translation success rate, coverage or production GPU benefit established. |
++| Full scientific validity | Neither checked-out system establishes domain-approved GEOS climate/science validity. | Domain owners must define data, metrics, tolerances and acceptance scope. |
++| Multi-model physical coupling | Nexus secondary models are toy plugin examples; APL research scope names tipping elements. | Neither repository demonstrates a production coupled Earth-system digital twin by itself. |
++| Security boundary | Configured tools execute trusted code. Worktrees and path checks are not an OS/container security boundary; containers are configured execution aids. | Keep permissions/site restrictions outside model prose. Do not advertise a sandbox guarantee. |
++| Authentication / remote service | Nexus service is read-only and loopback-only; APL has local runner/event files. | A remote submission/worker service, authentication and artifact transfer are new integration work if needed. |
++| Human approval | APL has interactive input and an awaiting-user flag; Nexus has explicit config/execution options. | Neither is a complete durable approval/signoff workflow for deployment or upstream merges. |
++| UI and visualization | APL events are suitable for a viewer, but no graph-viewer application is included. Nexus has reports and inspection endpoints. | Avoid claiming a shipped shared dashboard. |
++| Context compression | APL truncates recorded state history; Nexus bounds selected evidence/history. | Neither inspected code implements Headroom integration. GEOS issue #6 is currently only a link, not implementation evidence. |
++
++**6. Findings that materially affect the integration**
++
++**6.1 APL “stateful” does not currently mean restartable execution.**
++
++The runner keeps `_messages_by_agent` in memory. `save_results()` creates a human-readable `run.log`; JSON events are emitted as the run progresses. There is no loader that reconstructs a runner, child message histories, pending operations and side-effect receipts after process restart. Serializing an `OrchestrationState` manually is possible, but it does not serialize these runner/child histories or private runtime hooks. The probe recreated a state from JSON and constructed a new runner: state fields survived, runner conversation history did not. [Runner][A1]; [state][A3].
++
++Nexus’s Controller store does have durable experiment recovery, but it does not resume arbitrary machine instructions or automatically reconnect every active GEOS task. An interrupted attempt can be recorded and replaced; outstanding scheduler jobs still need reconciliation. APL session restart and Nexus job restart must be designed separately, with stable IDs connecting them. [Store][N3]; [engine recovery][N2].
++
++**6.2 The read barrier is valuable, but it is not an execution/success guarantee.**
++
++APL’s flag becomes true after a delegated task finishes or raises. Reading state clears it. The output validator checks that flag; it does not require that any delegation occurred, that a requested operation ran, or that evaluators passed. A scripted model returned a final answer with zero delegated calls and the runner accepted it. This verifies a control-flow property, not the frequency of such behavior in a real model. [Coordinator][A2].
++
++Add an application-level completion check: a translation request is complete only when the corresponding component receipt has a terminal execution status and the required validation fields. The final answer may describe rejection/failure, but it must not convert it into success.
++
++**6.3 APL errors can leave partial state changes.**
++
++Delegation catches exceptions, records an error, and returns an acknowledgment instead of raising through the coordinator. It does not roll back state mutations made before the error. The probe verified a child’s state mutation remained after it failed. The runner’s `current_step="done"` describes completion of the conversational invocation, not success of every delegated operation. A later delegation also clears the shared `error` field before starting. Use per-request typed results with durable error/status records, not a single mutable `error` field as the authoritative job status. [Coordinator][A2]; [runner][A1].
++
++**6.4 History retention is not context budgeting or a durable ledger.**
++
++APL keeps the latest five recorded state events by default. That cap does not bound per-agent model message histories. The coordinator serializes current state plus retained events, so a large dataset or growing result field can still create large prompts. Prior results can fall out of the five-event history. The example’s new-input path resets numeric arrays but does not clear every prior result field. For integration, store results by request ID and keep large source, logs and arrays in referenced artifacts. Do not rely on the current-request history filter alone to isolate all prior mutable fields. [State][A3]; [coordinator][A2]; [CLI][A6].
++
++**6.5 Event correlation needs an explicit bridge.**
++
++APL events include thread/run/message IDs, agent names and a sequence counter local to the capability instance. Nexus uses goal/experiment/task/job IDs and separate event sequences. APL’s nested skill parent linkage depends on a supplied `parent_tool` matching an active call; ordinary nested skill calls do not automatically get a parent ID. The probe observed null parent IDs without that input. Preserve both namespaces and use a correlation/request ID, rather than assuming the two event streams already form one execution graph. Provider-emitted thinking/output records are diagnostic text, not acceptance evidence. [Events][A4].
++
++**6.6 The existing Nexus HTTP service cannot submit translation work.**
++
++It only implements loopback GET inspection. APL cannot call an existing `POST /translate`, cancel a job through this server, or safely use it as a shared remote worker API. Start in-process for a bounded demonstration; design a worker interface if APL and Discover run in different environments. [Service][N17].
++
++**6.7 Our translation layer is incomplete even though much of its engineering support is present.**
++
++`gpu_port_plan` and `optimize_plan` are aliases of `modernization_plan`. The pipeline can accept model-generated whole-file proposals and evaluate them, but no dedicated Fortran parsing/IR transformation engine, demonstrated CUDA/OpenACC/OpenMP-target lowering strategy, or GEOS GPU translation corpus was found. The CUDA specialist is an advisory reasoning role. Citation-ID checks establish that an ID was supplied, not that the conclusion semantically follows from it. [Workflow plans][N18]; [specialist roles][N19]; [reasoning][N7].
++
++Before treating this as the project’s code translation deliverable, define the supported source/target boundary, representative kernels, unsupported constructs, build integration and science-preservation tests. An AST/IR engine may or may not be needed for the chosen scope; it is not a prerequisite to every LLM-assisted edit, but the current implementation must not be described as an already validated compiler/transpiler.
++
++**6.8 Budgets and job recovery remain incomplete across the combined system.**
++
++Nexus checks recorded usage, but LocalRuntime deliberately ignores subprocess-reported money/token claims; OpenAIRuntime records response tokens without computing cost; NOOARuntime accepts usage on its returned typed result rather than providing a complete independent billing ledger. Failures/cancellation can lose usage before a result reaches the controller. APL’s wrapper does not aggregate usage from coordinator plus child agents. Count APL reasoning and Nexus reasoning/execution against an explicit project policy; distinguish measured usage from estimates/unavailable values. [Runtimes][N4]; [engine][N2].
++
++Slurm has saved receipts and restoration, but there is still a crash window between scheduler submission and writing a receipt. GPU-seconds are allocation-time estimates from elapsed seconds × allocated GPUs × nodes, not sampled utilization. LocalScheduler process ownership is in memory. These are reasons for a reconciliation protocol and a Discover test, not grounds for saying the existing schedulers are unusable. [Slurm][N14]; [scheduler][N13].
++
++**6.9 Installation and public API boundaries need work.**
++
++APL is a flat source checkout with imports such as `agents`, `skills`, and `orchestration`; uv marks it as a non-package project. Nexus is a set of namespaced distributions. The probe used explicit source paths, which proves a local call boundary but not a supported combined installation. Package/namespace APL or isolate it behind a process/service boundary. The current common declared Python range is 3.12–3.13. APL’s lock resolves Pydantic AI 2.42.0 and Pydantic 2.13.5; use a tested lock rather than assuming arbitrary newer agent-library versions remain compatible. NOOA/Pydantic AI coexistence with live providers was not exercised in the probe. [APL packaging][A10]; [Nexus GEOS packaging][N20].
++
++**7. Recommended architecture and ownership**
++
++```mermaid
++flowchart TD
++    U[User and project science objectives] --> A[APL Stateful-Orchestration]
++    A --> R[Research and other project agents]
++    A --> W[GEOS translation adapter]
++    W --> Q[Validated bounded translation request]
++    Q --> N[Nexus engineering executor]
++    N --> P[Source context and proposal specialists]
++    N --> H[Local or Discover worker]
++    H --> E[Build numerical science and performance gates]
++    P --> N
++    E --> S[Durable experiment store and artifacts]
++    S --> T[Typed component result]
++    T --> W
++    W --> A
++```
++
++This is a proposed production boundary. The audit probe validates only the in-process APL→Nexus call path with a toy workload; there is no shipped `GEOSTranslationAdapter` yet.
++
++| Decision or data | Authoritative owner | Other side’s access |
++|---|---|---|
++| User conversation, project objective, which component to call next | APL | Nexus receives the specific bounded request. |
++| Project-level planning and scientific investigation loop | APL | Nexus may return recommendations/unknowns; it does not invent a new project agenda. |
++| Translation target, allowed repositories/files, transformation scope | Explicit request/policy agreed with component owner | APL proposes/selects approved options; Nexus validates them. |
++| Translation method and repository expertise | Nexus translation component | APL can request a supported operation or inspect capabilities. |
++| Candidate source, patch application, builds and measurements | Nexus execution worker | APL receives receipts/progress and can request cancellation through the defined API. |
++| Numerical/scientific acceptance thresholds and reference data | Named domain/site owners, expressed in pinned policy | APL and Nexus cannot silently weaken them. Nexus runs the checks. |
++| Whether a candidate passes the configured checks | Deterministic evaluators and their verified evidence | APL reports the verdict; prose cannot overwrite it. |
++| Overall project success | APL workflow’s explicit completion policy | A component’s “validated” result is one input, not universal science certification. |
++| Model/tool usage | Each runtime reports its own measured/estimated usage | APL aggregates project budget; Nexus enforces its delegated budget. |
++| Component restart/job identity | Durable worker/component store | APL stores IDs and queries; does not recreate jobs from a remembered sentence. |
++| Publication/upstream merge | Separate authorized release/review action | A validated candidate is not automatically merged or deployed. |
++
++Keep the retained Controller behind the component API as an implementation detail initially. Disable its use as an independent project-level RuntimePlanner. Use a fixed, validated workflow and a finite request budget. This is legitimate internal execution logic for a translator, like a compiler/build/test pipeline. If the project requires APL to own every stage transition, move the same stage contracts and evaluators into APL-owned tools after APL has durable execution/recovery support. Do not discard those safeguards merely to remove the word “controller.”
++
++**8. Integration options and tradeoffs**
++
++| Option | What APL calls | Advantages | Limitations | Recommendation |
++|---|---|---|---|---|
++| A. Bounded workflow component | One async wrapper around a finite Nexus engineering request | Smallest change; keeps existing tests, evaluator authority and state/evidence; compatible with APL’s existing `run(task)` seam | Internal engineering sequencing remains; long calls hold APL’s delegation lock unless work is submitted separately | Start here. Make scope and limits visible. |
++| B. Fine-grained GEOS tools | Inspect/propose/build/test/run/profile/validate tools individually | APL directly chooses stage transitions; finer project observability/control | Must enforce prerequisite DAG, source identity, evaluator completeness, budgets, restart and policy invariants outside model discretion | Later, if APL needs this granularity. |
++| C. Proposal-only component | Typed investigation/translation request → PatchProposal and rationale | Cleanest narrow responsibility; easiest reuse of WorkflowRunner/NOOA agents | APL or another worker must implement source isolation/execution/acceptance; current APL repo does not provide these | Valid if the agreed deliverable is explicitly proposal generation. Keep our validation toolkit available. |
++| D. Merge both frameworks into one repository/loop | Combined state, planners and agents | Could eventually simplify deployment | High refactoring cost, duplicate authority, subtle recovery and budget conflicts; no immediate translation benefit | Do not start with a repository or database merger. |
++
++Avoid giving both APL and Nexus unrestricted authority to retry indefinitely. For example, one APL request could allow one candidate and at most one repair, with a hard execution budget. Nexus returns the evidence and a terminal outcome. APL then decides whether a new bounded request is justified. The current Controller is a goal loop, not a dedicated `execute_one` API; narrowing it should be explicit and tested. A one-experiment budget is usable initially, but `budget_exhausted` must be mapped honestly to a stopped attempt rather than mislabeled as execution failure or successful translation.
++
++Initially keep the NOOA specialists inside the translation component. APL’s delegated objects need only expose `async run(task)`, so there is no requirement to rewrite them as Pydantic AI agents. Later, selected specialist roles can be exposed individually if their requests, evidence scopes and results are stable. Exposing all internal specialists immediately would create extra model calls and transfer our local workflow sequencing into APL before the contract is settled.
++
++**9. The interface to agree with Jennifer**
++
++The following contracts are proposed, not existing public APIs. Reuse Core/GEOS types where they fit; introduce a small versioned boundary rather than exporting all internal Python objects.
++
++| Request field/group | Required meaning |
++|---|---|
++| `schema_version`, `request_id`, `idempotency_key` | Stable request identity, including retries of the same submission. Reusing a key with different content must fail. |
++| `apl_run_id`, `apl_task_id` or equivalent | Correlation to APL’s conversation/workflow; keep separate from Nexus goal/experiment/job IDs. |
++| `operation` | Explicit supported operation: investigate, propose translation, execute bounded modernization, regression, or debug repair. |
++| `objective` and optional tags | Human intent plus explicit specialist selectors. Text alone cannot authorize paths/commands. |
++| Source manifest | Canonical repo IDs, commits, selected files and digests; a workspace/site profile ID, not arbitrary model-selected host paths. |
++| Translation specification | Source language, target language/backend, supported transformation class and explicitly unsupported constructs. Not currently a first-class Nexus contract. |
++| Execution policy | Allowed commands/capabilities, resource profile, limits, protected files, repair allowance and candidate continuation policy. |
++| Validation policy | Immutable reference data identifiers/hashes, numerical tolerance/bitwise policy, required tests/sanitizers/science checks and performance target. |
++| Budget | Component-level task/attempt/time/model/GPU limits; clarify treatment of queue time and unavailable billing usage. |
++| Input artifacts | References with content hashes, media/schema types and authorized access; keep data/source blobs out of APL shared chat state. |
++| Required permissions | Named approved execution/publication policies enforced by the backend; not a model-generated approval boolean. |
++
++Pin the content of workspace profiles and reference inputs as well as their path strings. GEOS currently records configuration and source evidence, but a path-valued field by itself does not guarantee the referenced file’s contents remain unchanged. Scope claims must match what was actually hashed/verified.
++
++| Result field/group | Required meaning |
++|---|---|
++| Identity and receipt | Request ID, component job ID, attempt/experiment IDs, source manifest and implementation/runtime versions. |
++| `execution_status` | Distinguish queued/running/completed/failed/cancelled/interrupted/unknown; failed execution is different from a scientifically rejected candidate. |
++| `candidate_status` | Not proposed/proposed/rejected/validated under named policy. Do not overload a string such as “done.” |
++| `target_met` | Explicit deterministic result; a numerically valid candidate can still miss the performance target. |
++| Proposal/diff references | Checked PatchProposal, diff and cumulative lineage where applicable, with hashes. |
++| Evaluations | Named checks, pass/fail, reasons, measured values, thresholds, units, evidence refs and skipped/not-run checks. |
++| Performance | Comparable baseline/candidate identities, raw samples, timing scope and measured ratio; uncertainty where actually estimated. |
++| Usage | Values with measured/estimated/unavailable attribution, covering execution and model calls without double counting. |
++| Errors and recovery | Structured error type, failed stage, external job IDs, whether retry is safe and what reconciliation is required. |
++| Scientific scope/limitations | Exact case/resolution/data/MPI layout tested; explicit lack of broader certification. |
++| Artifact manifest | Stable accessible URIs or controlled relative paths, hashes, sizes and retention policy. Absolute Discover paths alone are not portable access. |
++
++For the first adapter, an APL wrapper can read a typed request from a dedicated state field and call the existing Python workflow. Its `run(task: str)` text is a delegation cue, not the authoritative specification. It writes the typed result into `state.translation_results[request_id]`, calls `state.record(...)` with a bounded summary, and returns a short acknowledgment. APL then reads shared state using its existing mechanism.
++
++For long jobs, add a durable submission interface: `submit(request) -> receipt`, `status(id)`, `result(id)`, `cancel(id)`, and explicit `recover(id, policy)`. These do not exist as one unified public API today. Submission should return promptly; polling should be paced or event-driven, not repeated model-generated status calls. APL’s current delegation lock otherwise remains held for the entire awaited HPC operation. Keep Discover credentials, provider keys, modules and filesystem configuration out of prompts and shared serialized state.
++
++Cancellation needs a precise definition: a cancellation request is not proof a remote process stopped. Report `cancel_requested`/unknown status until scheduler reconciliation confirms it. Retried submissions should find the existing receipt; an ambiguous submission should trigger lookup/reconciliation rather than blind resubmission. Do not promise exactly-once behavior until crash-window tests support it.
++
++**10. What to retain, narrow, transfer, and defer**
++
++| Repository/surface | Proposed next role |
++|---|---|
++| `nexus-atom-geos` | Main code translation/modernization component: context, specialists, proposals, source management, engineering stages, domain adapters and component-facing documentation. Retain canonical home. |
++| `nexus-atom-agents` | Provider/proposal-runtime library. Keep NOOA/local support; add a Pydantic AI runtime only if a concrete need arises. APL registration does not require one. |
++| `nexus-atom-hpc` | Execution library or Discover worker backend. Qualify status/recovery/accounting and expose durable receipts. |
++| `nexus-atom-science` | Deterministic comparison/diagnostics library. Separate generic mechanisms from domain-approved GEOS acceptance policy. |
++| `nexus-atom-core` | Shared engineering contracts. Publish a small adapter contract instead of requiring APL to adopt all Nexus orchestration types. |
++| `nexus-atom-controller` | Retain as standalone engineering CLI/test harness and initially as a bounded internal executor. Transfer project-level routing/conversation/planning ownership to APL. |
++| APL Stateful-Orchestration | Authoritative project coordination, dialogue, inter-component agent registration, research loop and project-facing progress/results. |
++| New adapter location | Start as a small documented adapter/example in the GEOS repo or APL integration module, with agreed ownership. A seventh production repository is not yet necessary. |
++
++Do not maintain both GEOS SessionStore and Controller Store as authoritative for the same new request. For the recommended ATOM-backed path, Controller Store owns engineering attempts; APL stores references and concise outcomes. Standalone GEOS sessions can remain supported for independent CLI users. Migrating their historical data is a separate decision, not a prerequisite for an adapter.
++
++Keep prior standalone APIs working while establishing the new boundary. Change project documentation to state the division of responsibility and distinguish old standalone orchestration from the integrated deployment. Renaming packages immediately would introduce migration work without improving translation. The main documentation can point users to APL for the overall workflow and GEOS for the translation component.
++
++**11. Phased next steps with concrete completion criteria**
++
++| Phase | Work | Primary owner to agree | Exit criteria |
++|---|---|---|---|
++| 0. Responsibility and interface agreement | Choose bounded workflow vs proposal-only scope; choose supported translation target; freeze request/result schemas and success semantics. | You + Jennifer + science/site representatives | One worked request/result example; written ownership table; supported operations and non-goals. |
++| 1. Offline integration harness | Replace audit-only path injection/scripted wrapper with a supported adapter; one APL delegate invokes a bounded existing Nexus workflow. | Component adapter: you; APL registration/completion checks: Jennifer | Correct candidate accepted, incorrect fast candidate rejected; no-delegation answer cannot report success; structured result visible through `read_shared_state`; no paid calls needed for CI. |
++| 2. Durable handoff | Idempotency, receipt persistence, source/policy hashes, worker lifecycle, status/cancel/recover, event IDs and artifact access. | Shared interface; APL session owner + execution worker owner | Restart either side without silently duplicating work; reconcile ambiguous jobs; corrupted/missing artifacts fail closed; changed policy requires a new request. |
++| 3. Translation quality on a small real target | Select a representative GEOS/Fortran kernel and a supported backend; construct fixtures/oracle and compiler integration; compare prompted translation strategies. | You, with domain reviewer | Compiles/runs from clean inputs; real output equivalence under approved policy; target transformation actually present; unsupported constructs rejected honestly; reproducible artifacts. |
++| 4. Discover qualification | Approved host/allocation/modules/compiler/MPI/GPU/data; scheduler failure/accounting tests and matched performance runs. | You + Discover/site operator; domain owner signs acceptance | Reproducible GEOS case; correct job recovery/cancel behavior; numerical/scientific checks passed; measured performance with exact scope and resource identity. |
++| 5. Release and documentation | Supported Python/dependency lock, packaged integration, user guide, full integration CI, versions and installation path. | Both teams | Clean installation and documented APL-driven example; bounded cost behavior; release notes distinguish proven capabilities from future work. |
++
++Phase 1 and defining the Phase 3 benchmark can proceed together after Phase 0. Production work on Discover should wait for the durable handoff and a defined validation policy; it need not wait for broad cross-model features. Do not spend the next iteration building another general-purpose coordinator or adding many specialist prompts before measuring one real translation task.
++
++A useful first demonstration is **one small Fortran kernel**, an explicit translation target (for example one agreed accelerator programming model), a CPU reference, checked numerical outputs, a build command and a repeatable timing harness. A Python synthetic example proves integration plumbing; a small real Fortran case starts proving the actual responsibility you described. A full GEOS application speedup is a later claim.
++
++**12. Integration acceptance tests to plan**
++
++These are proposed requirements, not assertions that all already pass.
++
++| Boundary | Required test |
++|---|---|
++| Routing and completion | APL can register the component and read its result; a direct ungrounded final answer cannot count as completed translation. |
++| Request validation | Unknown operation, malformed schema, wrong repo/path, stale source, missing policy/dataset and unsupported target fail before execution. |
++| Policy immutability | Changes to tolerance, targets, file scope, runtime route, source commit or reference data cannot reuse an old request identity. |
++| Deterministic acceptance | Faster wrong results fail; correct slower results remain distinguishable from target success; absent mandatory tests are not treated as passes. |
++| Editing | Unauthorized files/harness edits, stale before-hashes and nested repository mistakes are rejected; partial writes do not leave accepted inconsistent candidates. |
++| Evidence scope | Source text cannot become policy; specialists see only approved evidence; fabricated citation IDs fail; summaries retain limitations. |
++| Retry/idempotency | Repeated APL tool call with the same key returns the same receipt/result; incompatible key reuse fails; rejected candidate does not trigger unlimited retry. |
++| Crash windows | Crash before/after submission, before/after receipt persistence, during result import and during evidence sealing; restart/reconcile without blind replay. |
++| Cancellation | Queued/running jobs, process descendants, scheduler lag and APL disconnect; report confirmed vs requested cancellation distinctly. |
++| Budget | APL+component usage, nested model calls, tool retries, GPU allocations and queue time follow explicit limits; missing usage remains unknown. |
++| State | New APL turn/restart retains request references; old results cannot satisfy a new task accidentally; short chat history does not delete durable job evidence. |
++| Events | Stable cross-system IDs, duplicate-event handling, ordering, bounded payloads and parent correlation; events do not leak credentials. |
++| Artifacts | Integrity verified locally and after transfer; paths authorized; large logs/source/data are referenced; retention supports later reproduction. |
++| Parallel use | Independent jobs cannot mutate each other’s state/worktrees or contend silently for one store; per-run limits enforced. |
++| Installation | Supported Python versions and exact runtime dependencies; no accidental generic-module import collision; offline CI and separate opt-in live evaluation. |
++| Translation/science | Representative actual source constructs, integration builds, MPI/layout/restart cases, sanitizer failures, approved fields/units and performance scope. |
++
++**13. Existing issues and how the changed responsibility affects them**
++
++No issues were changed during this analysis.
++
++| Existing issue | Relevance now |
++|---|---|
++| [Controller #1: natural-language goals/site profiles](https://github.com/NexusATOM/nexus-atom-controller/issues/1) | Redirect project-level language interpretation toward APL. Keep component-side validation and approved profile resolution; do not duplicate a conversational coordinator. |
++| [Controller #2: coordinated release](https://github.com/NexusATOM/nexus-atom-controller/issues/2) | Still needed, but release scope should include the agreed APL adapter and supported component role. |
++| [Controller #3: broader multi-model workflows](https://github.com/NexusATOM/nexus-atom-controller/issues/3) | Project orchestration responsibility belongs with APL. Defer Nexus production model plugins unless required by the code translation scope. |
++| [Controller #4: completion tracker](https://github.com/NexusATOM/nexus-atom-controller/issues/4) | Revise success criteria after the joint ownership decision; the original broad plan is no longer the sole definition of your deliverable. |
++| [GEOS #1: Discover qualification](https://github.com/NexusATOM/nexus-atom-geos/issues/1) | Remains a component acceptance milestone. |
++| [GEOS #2: scientific acceptance](https://github.com/NexusATOM/nexus-atom-geos/issues/2) | Essential, with named domain ownership and real reference inputs. |
++| [GEOS #3: GPU modernization strategy](https://github.com/NexusATOM/nexus-atom-geos/issues/3) | Most directly aligned with your stated code translation responsibility; prioritize a bounded representative target. |
++| [GEOS #4: optional specialists](https://github.com/NexusATOM/nexus-atom-geos/issues/4) | Implementation is present at the reviewed HEAD and CI is now green; live usefulness/qualification remains. Avoid confusing its open status with absence of the adapter code. |
++| [GEOS #5: real failures/regression](https://github.com/NexusATOM/nexus-atom-geos/issues/5) | Needed for reliable translation/repair evaluation. |
++| [GEOS #6: Headroom integration](https://github.com/NexusATOM/nexus-atom-geos/issues/6) | Currently a link-only request. Decide whether context-management ownership is APL-wide or translation-specific before adding another dependency. |
++| [Agents #1: live runtime/specialist evaluation](https://github.com/NexusATOM/nexus-atom-agents/issues/1) | Measure translation quality, useful review contribution and cost; interface tests alone are insufficient. |
++| [HPC #1: Discover recovery/accounting](https://github.com/NexusATOM/nexus-atom-hpc/issues/1) | Direct prerequisite for robust external orchestration of long-running jobs. |
++
++Suggested new work items after agreement: a versioned translation request/result contract; an APL registration adapter and deterministic completion check; a durable worker handoff/idempotency protocol; a shared event/artifact mapping; and an APL+Nexus integration test suite. Their scope should follow the ownership agreement rather than creating more autonomous orchestration infrastructure by default.
++
++**14. Questions to settle with Jennifer and the science/site team**
++
++1. Is this APL commit the intended integration baseline, or is a newer/private branch already implementing persistence, jobs, budgets or a service interface?
++2. Should the component return only a proposed translation, or a built/tested candidate with numerical/science/performance evidence? Who owns execution if it is proposal-only?
++3. What is the first source/target transformation: a specific Fortran kernel to CUDA, OpenACC, OpenMP target, or another agreed form? What constructs and interfaces must it preserve?
++4. Must APL choose every engineering stage, or can it delegate one bounded modernization transaction with internal deterministic sequencing?
++5. Where will APL run relative to Discover? Can its process reach the worker and artifacts? Which credentials/network rules and scheduler allocations are available?
++6. Who approves scientific thresholds and reference datasets? Which fields, units, MPI layouts, restart checks, resolutions and integration durations define acceptance?
++7. What is the performance target’s scope: kernel, timestep, coupled application, throughput, energy or cost? What must remain comparable between baseline and candidate?
++8. Which IDs and persistence formats does APL intend to make stable? What should happen after process restart, user cancellation or ambiguous submission?
++9. How are project and component budgets allocated, and are coordinator/specialist model calls allowed on the target environment?
++10. What artifact-sharing/retention mechanism and release/installation process should both teams support?
++11. Which specialist decisions need to be visible to APL, and which can remain internal implementation details?
++12. Is a validated patch handed to a human reviewer, exported to another workflow, or proposed as a PR? That step needs its own explicit policy.
++
++**15. Offline experiment and reproducibility**
++
++The audit installed APL’s exact locked dependencies in `/tmp/nexus-apl-audit-venv` using uv with a temporary cache. It did not modify either project’s dependency configuration. Python was 3.13. The probe is saved in the workspace at `output/apl-integration-audit/probe.py`, with results under `output/apl-integration-audit/verified-run/` and the terminal log at `output/apl-integration-audit/probe.log`.
++
++It verified 16 observations:
++
++- The post-delegation read barrier blocks another delegation, blocks final output, and is cleared by `read_shared_state`.
++- A direct final answer with zero delegations is accepted by the current coordinator.
++- Recreating shared state does not recreate runner conversation history.
++- Default state history retains five entries; a zero-history setting still retains the latest output field; resetting conversation leaves state intact.
++- A failing delegated agent records its error but does not roll back its earlier state mutation.
++- The numeric statistics skill runs without a model.
++- Nested events need explicit parent-tool correlation; run-artifact traversal is rejected.
++- APL can delegate to a real Nexus local workflow; the incorrect fast candidate is rejected; completed resume reuses identical experiment IDs/results; 39 experiment artifacts verify across three experiments.
++
++The coordinator model in the probe is a local `FunctionModel`, with scripted routing. It does not establish real model planning ability. The delegated workload is the prepared Python integer-sum toy example, not GEOS, Fortran, GPU execution or an LLM-generated translation. Its very large toy speedups are not meaningful GEOS performance claims. The probe demonstrates compatibility of delegation with independent deterministic acceptance.
++
++To repeat from the workspace root, choose a fresh output directory:
++
++```bash
++UV_PROJECT_ENVIRONMENT=/tmp/nexus-apl-audit-venv \
++UV_CACHE_DIR=/tmp/nexus-apl-uv-cache \
++uv sync --frozen --project Stateful-Orchestration
++
++/tmp/nexus-apl-audit-venv/bin/python \
++  output/apl-integration-audit/probe.py "$PWD" \
++  "$PWD/output/apl-integration-audit/repeat-run"
++```
++
++The probe uses private Pydantic AI tool metadata for a few direct control-flow observations; it is pinned to this audit’s dependency lock and is not a production testing API. Its end-to-end delegation uses the public runner. Generated artifacts are redirected to the audit output directory. Product implementation code was not changed, no integration was published, and the previously stopped broad development goal was not resumed.
++
++**Source reference index — pinned to reviewed commits**
++
++[A1]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/orchestration.py
++[A2]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/agents/orchestrator.py
++[A3]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/orchestration_state.py
++[A4]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/event_stream.py
++[A5]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/tree/69623c4e7acaddea2e0f2db56873bf3bd81d621a/agents
++[A6]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/__main__.py
++[A7]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/tutorial/tutorial.md
++[A8]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/tree/69623c4e7acaddea2e0f2db56873bf3bd81d621a/skills
++[A9]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/agents/language_model.py
++[A10]: https://github.com/JHUAPL-ATOM/Stateful-Orchestration/blob/69623c4e7acaddea2e0f2db56873bf3bd81d621a/pyproject.toml
++[N1]: https://github.com/NexusATOM/nexus-atom-core/blob/a0c115958555884bc5eaf15bf6f345250c3e9d46/src/nexus_atom_core/contracts.py
++[N2]: https://github.com/NexusATOM/nexus-atom-controller/blob/f57c7c8c207e0fa514dd034b7c8885dc4103a9b3/src/nexus_atom_controller/engine.py
++[N3]: https://github.com/NexusATOM/nexus-atom-controller/blob/f57c7c8c207e0fa514dd034b7c8885dc4103a9b3/src/nexus_atom_controller/store.py
++[N4]: https://github.com/NexusATOM/nexus-atom-agents/blob/ada79d81a39693bdbfd14b1187441087612c1b84/src/nexus_atom_agents/runtime.py
++[N5]: https://github.com/NexusATOM/nexus-atom-controller/blob/f57c7c8c207e0fa514dd034b7c8885dc4103a9b3/src/nexus_atom_controller/planning.py
++[N6]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/nexus_atom_geos/plugin.py
++[N7]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/workflows.py
++[N8]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/engineering.py
++[N9]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/sessions.py
++[N10]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/nexus_atom_geos/specialist_adapter.py
++[N11]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/patches.py
++[N12]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/workspace.py
++[N13]: https://github.com/NexusATOM/nexus-atom-hpc/blob/ec72d662cbf64f8852296bf3e3c1421b020fcbb2/src/nexus_atom_hpc/scheduler.py
++[N14]: https://github.com/NexusATOM/nexus-atom-hpc/blob/ec72d662cbf64f8852296bf3e3c1421b020fcbb2/src/nexus_atom_hpc/slurm.py
++[N15]: https://github.com/NexusATOM/nexus-atom-science/blob/7e52eec095148aeeb02ee8ea353b2c88298b5008/src/nexus_atom_science/fields.py
++[N16]: https://github.com/NexusATOM/nexus-atom-science/blob/7e52eec095148aeeb02ee8ea353b2c88298b5008/src/nexus_atom_science/io.py
++[N17]: https://github.com/NexusATOM/nexus-atom-controller/blob/f57c7c8c207e0fa514dd034b7c8885dc4103a9b3/src/nexus_atom_controller/service.py
++[N18]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/nexus_atom_geos/workflows.py
++[N19]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/src/geos_agents/agents.py
++[N20]: https://github.com/NexusATOM/nexus-atom-geos/blob/3e4410be4c499dde7e2c37aa4f9acda4c3368274/pyproject.toml
+
+From 571b87b0c32d571940d3da6d7deec12e519d8ef6 Mon Sep 17 00:00:00 2001
+From: Jordan A Caraballo-Vega <jordan.a.caraballo-vega@nasa.gov>
+Date: Wed, 7 Oct 2026 22:05:36 -0400
+Subject: [PATCH 2/3] Integrate bounded offline APL translation with validated
+ JAX fixture
+
+---
+ .github/workflows/ci.yml                      |   4 +-
+ CHANGELOG.md                                  |   7 +
+ README.md                                     |   4 +
+ docs/APL_OFFLINE_INTEGRATION.md               | 165 ++++++++
+ docs/APL_OFFLINE_VALIDATION.md                |  28 ++
+ examples/translation/apl_demo.py              | 163 ++++++++
+ examples/translation/axpy.f90                 |  10 +
+ examples/translation/extensions.py            |  38 ++
+ pyproject.toml                                |   4 +-
+ schemas/translation/Receipt.schema.json       |  42 ++
+ .../TranslationRequest.schema.json            | 102 +++++
+ .../translation/TranslationResult.schema.json | 215 ++++++++++
+ src/nexus_atom_translation/__init__.py        |  21 +
+ src/nexus_atom_translation/apl.py             |  75 ++++
+ src/nexus_atom_translation/backends.py        |  86 ++++
+ src/nexus_atom_translation/contracts.py       |  59 +++
+ src/nexus_atom_translation/models.py          | 141 +++++++
+ src/nexus_atom_translation/service.py         | 392 ++++++++++++++++++
+ tests/translation/test_apl_integration.py     |  35 ++
+ tests/translation/test_component.py           | 266 ++++++++++++
+ 20 files changed, 1855 insertions(+), 2 deletions(-)
+ create mode 100644 docs/APL_OFFLINE_INTEGRATION.md
+ create mode 100644 docs/APL_OFFLINE_VALIDATION.md
+ create mode 100644 examples/translation/apl_demo.py
+ create mode 100644 examples/translation/axpy.f90
+ create mode 100644 examples/translation/extensions.py
+ create mode 100644 schemas/translation/Receipt.schema.json
+ create mode 100644 schemas/translation/TranslationRequest.schema.json
+ create mode 100644 schemas/translation/TranslationResult.schema.json
+ create mode 100644 src/nexus_atom_translation/__init__.py
+ create mode 100644 src/nexus_atom_translation/apl.py
+ create mode 100644 src/nexus_atom_translation/backends.py
+ create mode 100644 src/nexus_atom_translation/contracts.py
+ create mode 100644 src/nexus_atom_translation/models.py
+ create mode 100644 src/nexus_atom_translation/service.py
+ create mode 100644 tests/translation/test_apl_integration.py
+ create mode 100644 tests/translation/test_component.py
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e37d58f..23be438 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -29,11 +29,13 @@ jobs:
+               repo='nexus-atom-'+name
+               if not pathlib.Path(repo).exists():
+                   subprocess.run(['git','clone','--depth','1','https://github.com/NexusATOM/'+repo+'.git',repo],check=True)
++      - name: Install Fortran reference compiler
++        run: sudo apt-get update && sudo apt-get install -y gfortran
+       - name: Install workspace and test dependencies
+         run: >-
+           python -m pip install
+           -e './nexus-atom-core[dev]'
+-          -e './nexus-atom-controller[dev]'
++          -e './nexus-atom-controller[dev,translation]'
+           -e './nexus-atom-agents[dev,nooa,openai]'
+           -e './nexus-atom-hpc[dev]'
+           -e './nexus-atom-science[dev,netcdf,plots]'
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1a252b2..dd65247 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -16,3 +16,10 @@ Initial multi-repository Nexus ATOM implementation. See README for implemented c
+ - Automatically generate Markdown summaries, evaluation JSON, and metric CSV for
+   new attempts and interrupted recovery, then include them in the sealed manifest.
+ - Preserve existing sealed experiments without rewriting reports on resume.
++
++## Offline APL translation integration (unreleased)
++
++- Add optional `nexus_atom_translation` namespace, versioned contracts, persistent receipts and bounded execution over the existing experiment store.
++- Add APL wrapper/completion guard and private-checkout offline integration example.
++- Add restricted Fortran AXPY-to-JAX CPU backend, compiled reference and negative-control tests.
++- Document model/backend extension boundaries and explicit local recovery limitations.
+diff --git a/README.md b/README.md
+index be66e22..3428172 100644
+--- a/README.md
++++ b/README.md
+@@ -75,3 +75,7 @@ Agent-driven task graph planning is available through the optional
+ It supplies prior evaluation feedback to NOOA or another configured runtime;
+ ATOM validates the graph, executes registered capabilities and records planning
+ usage. The CLI accepts `--planner-config` and restores that configuration on resume. Its default and the offline demo retain predefined workflows.
++
++## APL integration and scientific translation
++
++The new [offline APL integration](docs/APL_OFFLINE_INTEGRATION.md) exposes a bounded, model-independent translation component to APL Stateful-Orchestration. Its first qualified fixture is a restricted Fortran AXPY routine translated to JAX CPU, checked against compiled Fortran. ECCO, ModelE and Julia extension scaffolds are explicitly unimplemented. Existing Controller and GEOS APIs remain available; APL owns project-level coordination in this deployment.
+diff --git a/docs/APL_OFFLINE_INTEGRATION.md b/docs/APL_OFFLINE_INTEGRATION.md
+new file mode 100644
+index 0000000..e0cef65
+--- /dev/null
++++ b/docs/APL_OFFLINE_INTEGRATION.md
+@@ -0,0 +1,165 @@
++# APL scientific translation integration: offline milestone
++
++APL owns project orchestration. Nexus supplies a bounded scientific translation component with separate model and target-backend interfaces. The new `nexus_atom_translation` namespace ships in the existing Controller distribution for now; no repository migration or existing API removal is required.
++
++This milestone implements a versioned request/result boundary, idempotent local receipts, controlled recovery, independent numerical evaluation, an APL agent wrapper, and an offline Fortran-to-JAX demonstration. It does **not** implement a general Fortran compiler/transpiler, production GEOS/ECCO/ModelE adapters, Julia translation, hosted model reasoning or Discover execution.
++
++## Architecture
++
++```mermaid
++flowchart TB
++  A[APL Stateful-Orchestration: project coordination] --> B[APLTranslationAgent: approved request ID]
++  B --> S[TranslationService: receipts and bounded execution]
++  M[Model adapter: reference inputs and acceptance policy] --> S
++  T[Target backend: translation and target runner] --> S
++  S --> E[Existing Nexus Controller and LocalScheduler]
++  E --> V[Deterministic numerical evaluator]
++  E --> D[(Verified experiment store)]
++  V --> D
++  D --> R[Structured result and artifact references]
++  R --> B
++  B --> A
++```
++
++The model adapter owns reference execution and acceptance. The backend owns emission and a target runner. Both are operator-trusted Python plugins, not model-selected executables. APL receives a concise outcome, not every source file and log. The request's model/backend identifiers must be in explicit registries; unknown identifiers fail, with no fallback to a toy example.
++
++## What works now
++
++| Area | Evidence / supported scope |
++|---|---|
++| Contract | `TranslationRequest`, `Receipt`, `TranslationResult`, schema version 1; published JSON schemas in `schemas/translation/` |
++| Request identity | Unique request ID and idempotency key; canonical digest; changed request/policy cannot reuse the identity |
++| Source | Operator-approved relative path, no traversal/symlinks, 256 KiB bound, SHA-256 pin, saved source copy; source revision is an operator label, not automatic Git verification |
++| Execution | One attempt at a time per service directory; one bounded local engineering task per attempt; no model/API/HPC allocation calls |
++| Results | Execution completion differs from candidate validation; validated means only the configured numerical fixture policy passed |
++| Evidence | Existing Nexus sealed metadata, artifact hashes, verified reads/resume and crash reconciliation |
++| Recovery | Explicit confirmation that abandoned local processes stopped; seal unfinished attempts or reconcile an already sealed result without re-executing |
++| Cancellation | Cancel queued receipts; cancel the owning asyncio task for active local work, then explicitly recover |
++| APL | Public `async run(task)` interface; task is exactly an approved request ID; completion guard reads authoritative stored results |
++| Backend | `jax-axpy-v1`: recognizes only the documented AXPY subroutine, allowing case/whitespace/comments, emits JAX JIT float64 CPU code |
++| Reference | Original Fortran compiled with GNU Fortran; target compared on six fixed/seeded cases |
++| Timing | First-call and five subsequent completed JAX timings per case; **no CPU/GPU or application speedup claim** |
++
++No pretense of broad grammar support: additional statements, renamed interfaces, altered expressions, other declarations, modules, MPI and general Fortran constructs are rejected. This backend is a fixture-specific deterministic translation baseline for the integration, not a learned translator. The input fixture is original project code; no GEOS/ECCO/ModelE source is distributed with it.
++
++## Installation
++
++Use Python 3.12 or 3.13, GNU Fortran (`gfortran` on PATH), and the existing sibling checkouts. From the Nexus workspace:
++
++```bash
++python3 -m venv .translation-venv
++.translation-venv/bin/python -m pip install \
++  -e ./nexus-atom-core -e ./nexus-atom-hpc \
++  -e './nexus-atom-controller[dev,translation,apl-test]'
++```
++
++The JAX CPU baseline is pinned to 0.8.0 and the APL example uses Pydantic AI 2.42.0. The private APL checkout is required only for the actual orchestration example/test. No APL source is included in this repository, and no credential is read or created by our demo.
++
++The APL example uses commit `69623c4e7acaddea2e0f2db56873bf3bd81d621a`. It reads that Git revision into an isolated output directory with its original license files. APL's own event/transcript writers therefore write in that output copy, never in the supplied APL checkout. Do not commit or upload the exported private source or generated APL transcripts to a public repository.
++
++## Run the actual APL integration without a model service
++
++From the workspace root, select a fresh output directory:
++
++```bash
++.translation-venv/bin/python nexus-atom-controller/examples/translation/apl_demo.py \
++  --apl-checkout Stateful-Orchestration \
++  --output /tmp/nexus-apl-jax-example
++```
++
++The local Pydantic AI `FunctionModel` scripts coordinator decisions. The demonstration first emits an unexecuted success claim; an added async output validator rejects it. The coordinator then delegates the approved request, reads shared state, and returns. GNU Fortran compiles/runs the original fixture, JAX executes the generated candidate, and the component computes numerical acceptance. The script verifies completed-result resume and writes `report.json`.
++
++No paid provider call occurs. This proves the APL integration and the restricted transformation; it does not evaluate real LLM planning or translation ability. A synchronous Pydantic AI output validator may run in a worker thread: use an **async** validator to access this thread-confined SQLite service, as the example does.
++
++To use a real coordinator later, retain the same adapter and deterministic completion validator, but select a model only after the project's explicit budget authorization. Do not remove the completion check: APL's existing read-after-delegation barrier does not require a delegation to occur.
++
++## Component API
++
++```python
++from pathlib import Path
++from nexus_atom_translation import TranslationService, FortranAxpyFixture, JaxAxpyBackend
++
++service = TranslationService(
++    Path("/tmp/component-state"),
++    source_root=Path("approved-source-directory"),
++    models={"fortran-axpy-fixture": FortranAxpyFixture()},
++    backends={"jax-axpy-v1": JaxAxpyBackend()},
++)
++# request = TranslationRequest.model_validate_json(...)
++# receipt = service.submit(request)       # persists without starting work
++# result = await service.run(receipt.job_id)
++# same = await service.run(receipt.job_id)  # completed work is verified and reused
++# service.status(receipt.job_id)
++# service.result(receipt.job_id)
++# service.close()
++```
++
++An APL state can inherit both `TranslationState` and `OrchestrationState`. Populate `translation_requests` outside the LLM with approved requests. Register `APLTranslationAgent(state, service)`. Its text task must equal a request ID; free-form instructions cannot change the approved source, policy or budget.
++
++Call `adapter.require_completed(required_ids)` before accepting the workflow's final answer. This allows honest terminal failures/rejections to be reported. Use `require_validated=True` only where the application specifically requires successful acceptance. The guard never accepts a model-written `translation_results` boolean as evidence; it verifies the component receipt and sealed artifacts.
++
++The boundary is currently in-process, not a remotely authenticated HTTP service. `atom serve` remains the existing read-only inspector. Do not expose this worker directly as a multi-tenant server.
++
++## State and failure semantics
++
++- `queued`: accepted source snapshot and request, no work started.
++- `running`: an attempt was reserved; a process crash can leave this status behind.
++- `completed`: the pipeline ran; candidate may be `validated` or `rejected`.
++- `failed`: execution failed, such as unsupported source, compiler error or timeout.
++- `cancelled`: a queued job was cancelled before execution.
++- `interrupted`: execution/receipt publication was interrupted and explicit recovery is required.
++
++`target_met` means the registered numerical acceptance policy passed. There is no performance target, gradient requirement or full-model science target in this milestone; those require future contracts/policies.
++
++`wall_seconds` is a per-attempt deadline. `max_attempts` caps all attempts for a request (1–3); only explicit interruption recovery can enable another attempt. There are no automatic quality retries or repair loops. Thus nominal execution time is bounded by `max_attempts × wall_seconds`, excluding caller idle time and final persistence overhead. No token/cost allowance is exposed because this component makes no model calls.
++
++Completed/failed/cancelled results are terminal and reused. To attempt a different translation/policy or retry a failed candidate, submit a new approved request. A changed model/backend implementation version requires a new request before fresh execution. Adapter authors must bump versions when their implementation/configuration changes; versions are not cryptographic attestations of arbitrary Python plugin code.
++
++For an abandoned attempt:
++
++```python
++await service.recover(job_id, previous_processes_stopped=True)
++```
++
++Only pass that flag after confirming the old local processes are stopped. Recovery never runs a new capability: it reconciles sealed results or seals the abandoned attempt. If another attempt is permitted, it returns the receipt to `queued`; otherwise it stays interrupted. A subsequent explicit `run` starts a new attempt.
++
++The service does not claim exactly-once OS side effects after SIGKILL. A hard process death can orphan local children; there is no remote job reattachment service here. An active writer lock prevents concurrent execution/recovery in the same directory; read-only status queries remain available. Graceful task cancellation propagates through LocalScheduler process cleanup. This is deliberately narrower than Discover/Slurm recovery.
++
++Source isolation is a copied input and generated output inside an experiment directory for this single-file fixture. Existing GEOS detached-worktree support remains available separately and is unchanged. Plugins/executables are trusted code, not an OS security sandbox.
++
++## Model/backend extensions
++
++[Extension scaffolds](../examples/translation/extensions.py) illustrate ECCO and ModelE model adapters and a Julia backend. They raise `NotImplementedError` and are **not registered**. Their purpose is to make the boundaries concrete without claiming production support.
++
++A new model adapter supplies its source filename, versioned policy, representative cases, reference build/run process and deterministic numerical/scientific checks. A backend supplies a supported transformation, generated filename, environment and target runner. For this initial AXPY protocol the runner reads `cases.json` and writes `observations.json` containing case IDs, candidate arrays and precision, plus optional timing information. A broader model will need an agreed data protocol; simply adding an identifier is not sufficient.
++
++To qualify ECCO/ModelE or Julia, first add a small real case and independent checks, then add an explicitly tested model/backend pair. Do not use these placeholders as aliases for the AXPY fixture. Validate JAX gradients separately if differentiability becomes an explicit requirement. Julia must establish its own precision, interoperability, compilation and allocation behavior.
++
++## Benchmarks and tests
++
++```bash
++# From the workspace root: fixture, failure, state and actual compiled-reference tests.
++.translation-venv/bin/python -m pytest nexus-atom-controller/tests/translation -q
++
++# Opt in to the private APL integration test with your existing checkout.
++NEXUS_APL_CHECKOUT="$PWD/Stateful-Orchestration" \
++.translation-venv/bin/python -m pytest nexus-atom-controller/tests/translation -q
++```
++
++Without `NEXUS_APL_CHECKOUT`, only the private integration test skips. Without JAX or GNU Fortran the two real translation cases skip; such a run is not full fixture qualification. Nexus CI installs JAX and GNU Fortran, so it exercises correct and deliberately wrong compiled-reference cases. It cannot access the private APL repository by default. Local opt-in execution supplies that integration evidence without exporting APL source.
++
++The negative control changes addition to subtraction in the emitted candidate and must be rejected by the same reference policy. Other tests cover identity conflicts, unsupported models/backends, unauthorized policy/path/source, source/artifact corruption, fabricated shared-state success, timeout, concurrent workers, cancellation, explicit recovery, receipt-publication crash and implementation version drift.
++
++For the AXPY fixture, acceptance is `abs(candidate - reference) <= 1e-12 + 1e-12 * abs(reference)`, with finite float64 values, exact case identity and matching lengths. The six cases cover zeros, signs, scale changes, and seeded arrays of lengths 7, 31 and 257. No held-out scientific task corpus or independent model-generated attempts are claimed. JAX code generation receives only source text, not the reference output.
++
++Timing records separate the first completed call from five subsequent calls, use float64, force CPU, and wait for completion. They measure JAX dispatch plus execution, not GPU acceleration, pure device-kernel time, application speedup or engineering cost. The first call of a later same-shaped case may reuse compiled code; it is not guaranteed to be a fresh compilation measurement. See [JAX benchmarking guidance](https://docs.jax.dev/en/latest/201/profiling.html) and [precision configuration](https://docs.jax.dev/en/latest/101/default_dtypes.html).
++
++## Stop boundary and next decisions
++
++This release stops at the offline milestone. No APL repository changes, paid model calls, Discover jobs, repository consolidation or breaking migrations are included. Next work needs a chosen real model routine, target requirements and expert-approved acceptance policy. Provider quality evaluation and Discover qualification remain separate, explicitly authorized milestones.
++
++The [earlier audit](APL_INTEGRATION_ANALYSIS.md) describes the pre-integration snapshot and broader gaps. It remains historical evidence; this guide describes the new offline component.
++
++## Recorded validation
++
++See [the offline validation checkpoint](APL_OFFLINE_VALIDATION.md) for executed test counts, numerical results, and qualification limits.
+diff --git a/docs/APL_OFFLINE_VALIDATION.md b/docs/APL_OFFLINE_VALIDATION.md
+new file mode 100644
+index 0000000..8d30de4
+--- /dev/null
++++ b/docs/APL_OFFLINE_VALIDATION.md
+@@ -0,0 +1,28 @@
++# Offline integration validation — 2026-10-07
++
++This checkpoint qualifies the bounded integration, not general scientific translation.
++
++## Local results
++
++- Translation suite with the actual local APL checkout: **18 passed** (15.05 seconds).
++- Existing Controller and new translation tests in the original workspace environment: **48 passed, 3 skipped** (8.46 seconds). The skips were the two real JAX cases and the opt-in private APL test; all three ran in the isolated integration environment above. Counts overlap and must not be added.
++- Ruff checks and formatting, workspace documentation checks, and source/wheel builds passed.
++- APL remained unchanged. No provider calls, Discover access, or APL pushes occurred.
++
++The integration environment used Python 3.13, JAX CPU 0.8.0, Pydantic AI 2.42.0, and GNU Fortran. APL was read at `69623c4e7acaddea2e0f2db56873bf3bd81d621a`.
++
++## Demonstration evidence
++
++The real APL orchestration classes ran against a scripted local FunctionModel. The completion guard rejected one unexecuted success claim, then accepted the delegated and independently validated result. Reopening the completed result returned the same receipt and evidence without another execution.
++
++The original Fortran AXPY reference and emitted JAX float64 CPU candidate matched on all six fixed/seeded cases: maximum absolute error **0.0**, under the configured absolute/relative tolerances of `1e-12`. The run sealed 22 artifacts. The negative-control test emitted subtraction instead of addition and was rejected by numerical validation.
++
++Tests also cover conflicting identities, unsupported model/backend/policy, stale source, artifact corruption, fabricated shared-state results, source grammar rejection, timeout, worker locking, cancellation, explicit bounded recovery, and a crash after evidence was sealed but before the result receipt was finalized.
++
++Run directories are local evidence, not release assets: they include private APL source exports and transcripts. They are deliberately excluded from this repository. Reproduce using [the integration guide](APL_OFFLINE_INTEGRATION.md); its opt-in APL test requires an authorized local checkout. Public CI exercises the component and real Fortran/JAX cases but does not fetch the private APL repository.
++
++## Limits and next gate
++
++This demonstrates a fixture-specific deterministic translator, not an LLM translator or general Fortran compiler. Timings are diagnostic JAX kernel measurements, not an application speedup claim. GEOS/ECCO/ModelE acceptance policies, Julia execution, gradients, GPU performance, and production orchestration remain unqualified.
++
++The next independent milestone should select a real model kernel and scientific acceptance policy with its owner. Paid model evaluation and Discover execution require a new authorized stage.
+diff --git a/examples/translation/apl_demo.py b/examples/translation/apl_demo.py
+new file mode 100644
+index 0000000..c8ac490
+--- /dev/null
++++ b/examples/translation/apl_demo.py
+@@ -0,0 +1,163 @@
++"""Offline APL -> Nexus -> compiled Fortran/JAX demonstration; no provider calls.
++
++Exports a pinned APL revision to the output directory so APL's artifact writers
++never write inside the supplied checkout. APL source is not redistributed here.
++"""
++
++import argparse
++import asyncio
++import hashlib
++import io
++import json
++import subprocess
++import sys
++import tarfile
++from pathlib import Path
++
++from nexus_atom_translation import (
++    APLTranslationAgent,
++    FortranAxpyFixture,
++    JaxAxpyBackend,
++    Source,
++    TranslationRequest,
++    TranslationService,
++    TranslationState,
++)
++
++APL_REVISION = "69623c4e7acaddea2e0f2db56873bf3bd81d621a"
++
++
++def export_apl(checkout, output):
++    destination = output / "apl-source"
++    if destination.exists():
++        raise ValueError("Choose a fresh --output directory; component resume is tested separately")
++    # Read only Git objects; ignore working files, credentials and untracked content.
++    archive = subprocess.check_output(["git", "-C", str(checkout), "archive", APL_REVISION])
++    destination.mkdir(parents=True)
++    with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
++        bundle.extractall(destination, filter="data")
++    sys.path.insert(0, str(destination))
++    return destination
++
++
++async def main(checkout, output):
++    output = output.resolve()
++    output.mkdir(parents=True, exist_ok=True)
++    export_apl(checkout, output)
++    from agents.orchestrator import create_stateful_runner
++    from orchestration_state import OrchestrationState
++    from pydantic_ai import ModelRetry
++    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
++    from pydantic_ai.models.function import DeltaToolCall, FunctionModel
++
++    class State(TranslationState, OrchestrationState):
++        pass
++
++    source = Path(__file__).with_name("axpy.f90")
++    request = TranslationRequest(
++        request_id="axpy-offline",
++        idempotency_key="axpy-offline-v1",
++        apl_run_id="offline-apl",
++        model="fortran-axpy-fixture",
++        backend="jax-axpy-v1",
++        source=Source(
++            path=source.name,
++            sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
++            revision="axpy-fixture-v1",
++        ),
++        validation_policy="axpy-f64-v1",
++    )
++    state = State(translation_requests={request.request_id: request})
++    service = TranslationService(
++        output / "component",
++        source.parent,
++        models={"fortran-axpy-fixture": FortranAxpyFixture()},
++        backends={"jax-axpy-v1": JaxAxpyBackend()},
++    )
++    adapter = APLTranslationAgent(state, service)
++    turn = 0
++
++    def scripted(messages, info):
++        nonlocal turn
++        turn += 1
++        if turn == 1:
++            # Deliberate unsupported success claim tests our added deterministic output gate.
++            return ModelResponse(parts=[TextPart("Translation succeeded without execution")])
++        if turn == 2:
++            return ModelResponse(
++                parts=[ToolCallPart("delegate_translation", {"task": request.request_id})]
++            )
++        if turn == 3:
++            return ModelResponse(parts=[ToolCallPart("read_shared_state", {})])
++        return ModelResponse(
++            parts=[TextPart("See the recorded component outcome and validation evidence.")]
++        )
++
++    async def stream(messages, info):
++        for part in scripted(messages, info).parts:
++            if isinstance(part, TextPart):
++                yield part.content
++            else:
++                yield {
++                    0: DeltaToolCall(
++                        name=part.tool_name,
++                        json_args=json.dumps(part.args),
++                        tool_call_id=part.tool_call_id,
++                    )
++                }
++
++    runner = create_stateful_runner(
++        model=FunctionModel(scripted, stream_function=stream),
++        state=state,
++        agents={"translation": adapter},
++        events_dir=output / "events",
++    )
++    rejected_claims = 0
++
++    @runner.resolve_agent().output_validator
++    async def require_execution(ctx, text):
++        nonlocal rejected_claims
++        try:
++            adapter.require_completed([request.request_id])
++        except ValueError as exc:
++            rejected_claims += 1
++            raise ModelRetry(str(exc)) from exc
++        return text
++
++    try:
++        await runner.run(
++            "Execute the approved axpy-offline request and return its recorded outcome."
++        )
++        result = adapter.require_completed([request.request_id], require_validated=True)[0]
++        resumed = await service.run(result.receipt.job_id)
++        assert resumed == result
++        assert rejected_claims == 1
++        report = {
++            "apl_revision": APL_REVISION,
++            "rejected_unexecuted_success_claims": rejected_claims,
++            "completed_resume_unchanged": True,
++            "result": result.model_dump(mode="json"),
++            "limitations": "Scripted offline coordinator; restricted fixture translator; CPU only; no GEOS/ECCO/ModelE, live model, gradient or GPU qualification.",
++        }
++        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
++        print(
++            json.dumps(
++                {
++                    "report": str(output / "report.json"),
++                    "candidate_status": result.candidate_status,
++                    "artifacts": len(result.artifacts),
++                    "rejected_unexecuted_success_claims": rejected_claims,
++                },
++                indent=2,
++            )
++        )
++    finally:
++        service.close()
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--apl-checkout", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    asyncio.run(main(args.apl_checkout, args.output))
+diff --git a/examples/translation/axpy.f90 b/examples/translation/axpy.f90
+new file mode 100644
+index 0000000..d75cc01
+--- /dev/null
++++ b/examples/translation/axpy.f90
+@@ -0,0 +1,10 @@
++subroutine axpy(n,a,x,y,out)
++implicit none
++integer,intent(in)::n
++real(kind=8),intent(in)::a,x(n),y(n)
++real(kind=8),intent(out)::out(n)
++integer::i
++do i=1,n
++out(i)=a*x(i)+y(i)
++end do
++end subroutine axpy
+diff --git a/examples/translation/extensions.py b/examples/translation/extensions.py
+new file mode 100644
+index 0000000..b975361
+--- /dev/null
++++ b/examples/translation/extensions.py
+@@ -0,0 +1,38 @@
++"""Unimplemented extension examples: never registered by the offline demo.
++
++Implement these only with real model fixtures, approved policy and target runners.
++They explicitly fail rather than passing the AXPY fixture off as ECCO or ModelE.
++"""
++
++
++class ECCOAdapter:
++    name = "ecco"
++    version = "unimplemented"
++    policy = "unapproved"
++    source_name = "source.f90"
++
++    async def validate(self, directory, seconds, backend):
++        raise NotImplementedError(
++            f"{self.name}: supply a compiled reference, approved ocean/model diagnostics, "
++            "coordinate/unit alignment and representative test inputs before registration"
++        )
++
++
++class ModelEAdapter(ECCOAdapter):
++    name = "modele"
++
++
++class JuliaBackend:
++    name = "julia"
++    version = "unimplemented"
++    output_name = "candidate.jl"
++    environment = {}
++
++    def translate(self, source):
++        raise NotImplementedError("Define supported source transformations and Julia emission")
++
++    def validation_command(self, directory):
++        raise NotImplementedError(
++            "Supply a Julia runner that reads model cases and writes the agreed observations schema; "
++            "separate compilation from execution timings and preserve the approved numeric precision"
++        )
+diff --git a/pyproject.toml b/pyproject.toml
+index 1a9d25c..7b64479 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -12,6 +12,8 @@ requires-python = ">=3.12,<3.14"
+ dependencies = ["nexus-atom-core>=0.1,<0.2"]
+ 
+ [project.optional-dependencies]
++translation = ["nexus-atom-hpc>=0.1,<0.2", "jax[cpu]==0.8.0"]
++apl-test = ["pydantic-ai==2.42.0", "python-dotenv>=1,<2"]
+ agents = ["nexus-atom-agents>=0.1,<0.2"]
+ demo = ["nexus-atom-hpc>=0.1,<0.2", "nexus-atom-science>=0.1,<0.2"]
+ dev = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "ruff>=0.14,<1", "build>=1,<2"]
+@@ -23,7 +25,7 @@ atom = "nexus_atom_controller.cli:main"
+ Repository = "https://github.com/NexusATOM/nexus-atom-controller"
+ 
+ [tool.hatch.build.targets.wheel]
+-packages = ["src/nexus_atom_controller"]
++packages = ["src/nexus_atom_controller", "src/nexus_atom_translation"]
+ 
+ [tool.pytest.ini_options]
+ testpaths = ["tests"]
+diff --git a/schemas/translation/Receipt.schema.json b/schemas/translation/Receipt.schema.json
+new file mode 100644
+index 0000000..04dc631
+--- /dev/null
++++ b/schemas/translation/Receipt.schema.json
+@@ -0,0 +1,42 @@
++{
++  "additionalProperties": false,
++  "properties": {
++    "job_id": {
++      "title": "Job Id",
++      "type": "string"
++    },
++    "request_id": {
++      "title": "Request Id",
++      "type": "string"
++    },
++    "request_sha256": {
++      "title": "Request Sha256",
++      "type": "string"
++    },
++    "execution_status": {
++      "enum": [
++        "queued",
++        "running",
++        "completed",
++        "failed",
++        "cancelled",
++        "interrupted"
++      ],
++      "title": "Execution Status",
++      "type": "string"
++    },
++    "attempt": {
++      "default": 0,
++      "title": "Attempt",
++      "type": "integer"
++    }
++  },
++  "required": [
++    "job_id",
++    "request_id",
++    "request_sha256",
++    "execution_status"
++  ],
++  "title": "Receipt",
++  "type": "object"
++}
+diff --git a/schemas/translation/TranslationRequest.schema.json b/schemas/translation/TranslationRequest.schema.json
+new file mode 100644
+index 0000000..c330e0f
+--- /dev/null
++++ b/schemas/translation/TranslationRequest.schema.json
+@@ -0,0 +1,102 @@
++{
++  "$defs": {
++    "Source": {
++      "additionalProperties": false,
++      "properties": {
++        "path": {
++          "minLength": 1,
++          "title": "Path",
++          "type": "string"
++        },
++        "sha256": {
++          "pattern": "^[a-f0-9]{64}$",
++          "title": "Sha256",
++          "type": "string"
++        },
++        "revision": {
++          "description": "Operator's source revision; digest is authoritative",
++          "minLength": 1,
++          "title": "Revision",
++          "type": "string"
++        }
++      },
++      "required": [
++        "path",
++        "sha256",
++        "revision"
++      ],
++      "title": "Source",
++      "type": "object"
++    }
++  },
++  "additionalProperties": false,
++  "properties": {
++    "schema_version": {
++      "const": 1,
++      "default": 1,
++      "title": "Schema Version",
++      "type": "integer"
++    },
++    "request_id": {
++      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
++      "title": "Request Id",
++      "type": "string"
++    },
++    "idempotency_key": {
++      "maxLength": 128,
++      "minLength": 1,
++      "title": "Idempotency Key",
++      "type": "string"
++    },
++    "apl_run_id": {
++      "maxLength": 128,
++      "minLength": 1,
++      "title": "Apl Run Id",
++      "type": "string"
++    },
++    "model": {
++      "minLength": 1,
++      "title": "Model",
++      "type": "string"
++    },
++    "backend": {
++      "minLength": 1,
++      "title": "Backend",
++      "type": "string"
++    },
++    "source": {
++      "$ref": "#/$defs/Source"
++    },
++    "validation_policy": {
++      "minLength": 1,
++      "title": "Validation Policy",
++      "type": "string"
++    },
++    "wall_seconds": {
++      "default": 120,
++      "description": "Per-attempt wall deadline; no automatic retries",
++      "exclusiveMinimum": 0,
++      "maximum": 600,
++      "title": "Wall Seconds",
++      "type": "number"
++    },
++    "max_attempts": {
++      "default": 1,
++      "maximum": 3,
++      "minimum": 1,
++      "title": "Max Attempts",
++      "type": "integer"
++    }
++  },
++  "required": [
++    "request_id",
++    "idempotency_key",
++    "apl_run_id",
++    "model",
++    "backend",
++    "source",
++    "validation_policy"
++  ],
++  "title": "TranslationRequest",
++  "type": "object"
++}
+diff --git a/schemas/translation/TranslationResult.schema.json b/schemas/translation/TranslationResult.schema.json
+new file mode 100644
+index 0000000..97e9306
+--- /dev/null
++++ b/schemas/translation/TranslationResult.schema.json
+@@ -0,0 +1,215 @@
++{
++  "$defs": {
++    "Artifact": {
++      "additionalProperties": false,
++      "properties": {
++        "path": {
++          "title": "Path",
++          "type": "string"
++        },
++        "sha256": {
++          "pattern": "^[a-f0-9]{64}$",
++          "title": "Sha256",
++          "type": "string"
++        },
++        "size": {
++          "minimum": 0,
++          "title": "Size",
++          "type": "integer"
++        },
++        "kind": {
++          "default": "file",
++          "title": "Kind",
++          "type": "string"
++        }
++      },
++      "required": [
++        "path",
++        "sha256",
++        "size"
++      ],
++      "title": "Artifact",
++      "type": "object"
++    },
++    "Evaluation": {
++      "additionalProperties": false,
++      "properties": {
++        "evaluator": {
++          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
++          "title": "Evaluator",
++          "type": "string"
++        },
++        "passed": {
++          "title": "Passed",
++          "type": "boolean"
++        },
++        "metrics": {
++          "additionalProperties": {
++            "type": "number"
++          },
++          "title": "Metrics",
++          "type": "object"
++        },
++        "reasons": {
++          "default": [],
++          "items": {
++            "type": "string"
++          },
++          "title": "Reasons",
++          "type": "array"
++        },
++        "evidence": {
++          "default": [],
++          "items": {
++            "type": "string"
++          },
++          "title": "Evidence",
++          "type": "array"
++        }
++      },
++      "required": [
++        "evaluator",
++        "passed"
++      ],
++      "title": "Evaluation",
++      "type": "object"
++    },
++    "Receipt": {
++      "additionalProperties": false,
++      "properties": {
++        "job_id": {
++          "title": "Job Id",
++          "type": "string"
++        },
++        "request_id": {
++          "title": "Request Id",
++          "type": "string"
++        },
++        "request_sha256": {
++          "title": "Request Sha256",
++          "type": "string"
++        },
++        "execution_status": {
++          "enum": [
++            "queued",
++            "running",
++            "completed",
++            "failed",
++            "cancelled",
++            "interrupted"
++          ],
++          "title": "Execution Status",
++          "type": "string"
++        },
++        "attempt": {
++          "default": 0,
++          "title": "Attempt",
++          "type": "integer"
++        }
++      },
++      "required": [
++        "job_id",
++        "request_id",
++        "request_sha256",
++        "execution_status"
++      ],
++      "title": "Receipt",
++      "type": "object"
++    }
++  },
++  "additionalProperties": false,
++  "properties": {
++    "schema_version": {
++      "const": 1,
++      "default": 1,
++      "title": "Schema Version",
++      "type": "integer"
++    },
++    "receipt": {
++      "$ref": "#/$defs/Receipt"
++    },
++    "candidate_status": {
++      "enum": [
++        "not_proposed",
++        "rejected",
++        "validated"
++      ],
++      "title": "Candidate Status",
++      "type": "string"
++    },
++    "target_met": {
++      "title": "Target Met",
++      "type": "boolean"
++    },
++    "experiment_id": {
++      "anyOf": [
++        {
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Experiment Id"
++    },
++    "evaluations": {
++      "default": [],
++      "items": {
++        "$ref": "#/$defs/Evaluation"
++      },
++      "title": "Evaluations",
++      "type": "array"
++    },
++    "artifacts": {
++      "default": [],
++      "items": {
++        "$ref": "#/$defs/Artifact"
++      },
++      "title": "Artifacts",
++      "type": "array"
++    },
++    "artifact_root": {
++      "anyOf": [
++        {
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Artifact Root"
++    },
++    "error": {
++      "anyOf": [
++        {
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Error"
++    },
++    "limitations": {
++      "default": [
++        "Offline CPU fixture qualification only; not GEOS/ECCO/ModelE science certification.",
++        "No speedup or gradient correctness target was evaluated."
++      ],
++      "items": {
++        "type": "string"
++      },
++      "title": "Limitations",
++      "type": "array"
++    }
++  },
++  "required": [
++    "receipt",
++    "candidate_status",
++    "target_met"
++  ],
++  "title": "TranslationResult",
++  "type": "object"
++}
+diff --git a/src/nexus_atom_translation/__init__.py b/src/nexus_atom_translation/__init__.py
+new file mode 100644
+index 0000000..23d8f97
+--- /dev/null
++++ b/src/nexus_atom_translation/__init__.py
+@@ -0,0 +1,21 @@
++"""Bounded scientific translation component, independent of the project orchestrator."""
++
++from .apl import APLTranslationAgent, TranslationState
++from .backends import JaxAxpyBackend, TranslationBackend
++from .contracts import Receipt, Source, TranslationRequest, TranslationResult
++from .models import FortranAxpyFixture, ModelAdapter
++from .service import TranslationService
++
++__all__ = [
++    "APLTranslationAgent",
++    "TranslationState",
++    "JaxAxpyBackend",
++    "TranslationBackend",
++    "Receipt",
++    "Source",
++    "TranslationRequest",
++    "TranslationResult",
++    "FortranAxpyFixture",
++    "ModelAdapter",
++    "TranslationService",
++]
+diff --git a/src/nexus_atom_translation/apl.py b/src/nexus_atom_translation/apl.py
+new file mode 100644
+index 0000000..595c41a
+--- /dev/null
++++ b/src/nexus_atom_translation/apl.py
+@@ -0,0 +1,75 @@
++"""APL's public async run(task) seam; no import or modification of APL source."""
++
++from pydantic import BaseModel, Field
++
++from .contracts import TranslationRequest
++
++
++class TranslationState(BaseModel):
++    translation_requests: dict[str, TranslationRequest] = Field(default_factory=dict)
++    translation_receipts: dict[str, dict] = Field(default_factory=dict)
++    translation_results: dict[str, dict] = Field(default_factory=dict)
++
++
++class APLTranslationAgent:
++    capabilities = (
++        "Execute an approved bounded scientific translation request. "
++        "Task must be exactly a request ID present in translation_requests. "
++        "Return completion, rejection or failure evidence; never infer scientific certification."
++    )
++
++    def __init__(self, state, service):
++        self.state, self.service = state, service
++
++    async def run(self, task: str) -> str:
++        request = TranslationRequest.model_validate(self.state.translation_requests[task])
++        if task != request.request_id:
++            raise ValueError("Request mapping identity mismatch")
++        receipt = self.service.submit(request)
++        self.state.translation_receipts[task] = receipt.model_dump(mode="json")
++        result = await self.service.run(receipt.job_id)
++        self.state.translation_receipts[task] = result.receipt.model_dump(mode="json")
++        # Large source/log/array values stay in verified artifacts, not shared chat state.
++        self.state.translation_results[task] = {
++            "receipt": result.receipt.model_dump(mode="json"),
++            "candidate_status": result.candidate_status,
++            "target_met": result.target_met,
++            "artifact_root": result.artifact_root,
++            "evaluations": [e.model_dump(mode="json") for e in result.evaluations],
++            "error": result.error,
++            "limitations": list(result.limitations),
++        }
++        summary = f"{task}: execution={result.receipt.execution_status}; candidate={result.candidate_status}; target_met={result.target_met}"
++        record = getattr(self.state, "record", None)
++        if callable(record):
++            record("translation.result", {"request_id": task, "job_id": receipt.job_id}, summary)
++        return summary
++
++    def require_completed(self, request_ids, *, require_validated=False):
++        """Deterministic application guard; never trust model-written result fields."""
++        if not request_ids:
++            raise ValueError("Explicit required request IDs are necessary")
++        results = []
++        for request_id in request_ids:
++            request = TranslationRequest.model_validate(self.state.translation_requests[request_id])
++            receipt_data = self.state.translation_receipts.get(request_id)
++            if receipt_data is None:
++                raise ValueError(f"Required translation was not executed: {request_id}")
++            receipt = self.service.status(receipt_data["job_id"])
++            # Submit is idempotent and rejects changed policy/request content.
++            expected = self.service.submit(request)
++            if receipt.job_id != expected.job_id:
++                raise ValueError("Receipt belongs to a different request")
++            result = self.service.result(receipt.job_id)
++            if result is None or result.receipt.execution_status not in {
++                "completed",
++                "failed",
++                "cancelled",
++            }:
++                raise ValueError(f"Translation has no terminal result: {request_id}")
++            if require_validated and (
++                result.candidate_status != "validated" or not result.target_met
++            ):
++                raise ValueError(f"Translation was not validated: {request_id}")
++            results.append(result)
++        return tuple(results)
+diff --git a/src/nexus_atom_translation/backends.py b/src/nexus_atom_translation/backends.py
+new file mode 100644
+index 0000000..c3e418b
+--- /dev/null
++++ b/src/nexus_atom_translation/backends.py
+@@ -0,0 +1,86 @@
++"""Explicit backend registry. The first translator accepts one small Fortran grammar."""
++
++import re
++import sys
++from pathlib import Path
++from typing import Protocol
++
++
++class TranslationBackend(Protocol):
++    name: str
++    version: str
++    output_name: str
++    environment: dict[str, str]
++
++    def validation_command(self, directory: Path) -> tuple[str, ...]: ...
++
++    def translate(self, source: str) -> str: ...
++
++
++# Full-match grammar, not a search/replace on arbitrary Fortran. Comments/spacing are ignored.
++SOURCE = """subroutine axpy(n,a,x,y,out)
++implicit none
++integer,intent(in)::n
++real(kind=8),intent(in)::a,x(n),y(n)
++real(kind=8),intent(out)::out(n)
++integer::i
++do i=1,n
++out(i)=a*x(i)+y(i)
++end do
++end subroutine axpy
++"""
++
++
++def normalized(source):
++    return re.sub(
++        r"\s+", "", "\n".join(line.split("!", 1)[0] for line in source.splitlines())
++    ).lower()
++
++
++class JaxAxpyBackend:
++    name = "jax-axpy-v1"
++    version = "1"
++    output_name = "candidate.py"
++    environment = {"JAX_PLATFORMS": "cpu", "JAX_ENABLE_X64": "true"}
++
++    def validation_command(self, directory):
++        (directory / "candidate_runner.py").write_text(JAX_RUNNER)
++        return (sys.executable, "candidate_runner.py")
++
++    def translate(self, source: str) -> str:
++        if normalized(source) != normalized(SOURCE):
++            raise ValueError(
++                "Unsupported Fortran: jax-axpy-v1 accepts only the documented AXPY routine"
++            )
++        return '''"""Generated from the supported Fortran AXPY routine; float64 CPU only."""
++import jax
++jax.config.update("jax_enable_x64", True)
++import jax.numpy as jnp
++
++@jax.jit
++def compute(a, x, y):
++    return jnp.asarray(a, dtype=jnp.float64) * x + y
++'''
++
++
++JAX_RUNNER = """import importlib.util,json,time,platform
++from pathlib import Path
++import jax
++jax.config.update("jax_enable_x64", True)
++import jax.numpy as jnp
++spec=importlib.util.spec_from_file_location("candidate", "candidate.py")
++m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
++records=[]
++for case in json.loads(Path("cases.json").read_text()):
++    x,y,a=case["x"],case["y"],case["a"]
++    dx=jnp.asarray(x,dtype=jnp.float64); dy=jnp.asarray(y,dtype=jnp.float64)
++    start=time.perf_counter(); value=m.compute(a,dx,dy); value.block_until_ready(); first=time.perf_counter()-start
++    samples=[]
++    for _ in range(5):
++        start=time.perf_counter(); value=m.compute(a,dx,dy); value.block_until_ready(); samples.append(time.perf_counter()-start)
++    records.append({"id":case["id"],"candidate":value.tolist(),"dtype":str(value.dtype),
++        "first_call_seconds":first,"steady_seconds":samples})
++Path("observations.json").write_text(json.dumps({"cases":records,"jax_version":jax.__version__,
++    "device":str(jax.devices()[0]),"python":platform.python_version(),
++    "timing_scope":"JAX CPU dispatch plus completed execution; first call includes compilation; no reference timing comparison"},allow_nan=False))
++"""
+diff --git a/src/nexus_atom_translation/contracts.py b/src/nexus_atom_translation/contracts.py
+new file mode 100644
+index 0000000..233e918
+--- /dev/null
++++ b/src/nexus_atom_translation/contracts.py
+@@ -0,0 +1,59 @@
++"""Versioned, provider-neutral component boundary; no natural-language authority."""
++
++from typing import Literal
++
++from nexus_atom_core import Artifact, Contract, Evaluation
++from pydantic import Field
++
++
++class Source(Contract):
++    path: str = Field(min_length=1)
++    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
++    revision: str = Field(
++        min_length=1, description="Operator's source revision; digest is authoritative"
++    )
++
++
++class TranslationRequest(Contract):
++    schema_version: Literal[1] = 1
++    request_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
++    idempotency_key: str = Field(min_length=1, max_length=128)
++    apl_run_id: str = Field(min_length=1, max_length=128)
++    model: str = Field(min_length=1)
++    backend: str = Field(min_length=1)
++    source: Source
++    validation_policy: str = Field(min_length=1)
++    wall_seconds: float = Field(
++        default=120,
++        gt=0,
++        le=600,
++        allow_inf_nan=False,
++        description="Per-attempt wall deadline; no automatic retries",
++    )
++    max_attempts: int = Field(default=1, ge=1, le=3)
++
++
++class Receipt(Contract):
++    job_id: str
++    request_id: str
++    request_sha256: str
++    execution_status: Literal[
++        "queued", "running", "completed", "failed", "cancelled", "interrupted"
++    ]
++    attempt: int = 0
++
++
++class TranslationResult(Contract):
++    schema_version: Literal[1] = 1
++    receipt: Receipt
++    candidate_status: Literal["not_proposed", "rejected", "validated"]
++    target_met: bool
++    experiment_id: str | None = None
++    evaluations: tuple[Evaluation, ...] = ()
++    artifacts: tuple[Artifact, ...] = ()
++    artifact_root: str | None = None
++    error: str | None = None
++    limitations: tuple[str, ...] = (
++        "Offline CPU fixture qualification only; not GEOS/ECCO/ModelE science certification.",
++        "No speedup or gradient correctness target was evaluated.",
++    )
+diff --git a/src/nexus_atom_translation/models.py b/src/nexus_atom_translation/models.py
+new file mode 100644
+index 0000000..c9b80c5
+--- /dev/null
++++ b/src/nexus_atom_translation/models.py
+@@ -0,0 +1,141 @@
++"""Model adapter boundary and independent compiled-Fortran fixture oracle."""
++
++import json
++import math
++import random
++import sys
++from pathlib import Path
++from typing import Protocol
++
++from nexus_atom_core import ResourceRequest
++from nexus_atom_hpc import Environment, JobSpec, LocalScheduler
++
++
++class ModelAdapter(Protocol):
++    name: str
++    policy: str
++    version: str
++    source_name: str
++
++    async def validate(self, directory: Path, seconds: float, backend) -> dict: ...
++
++
++DRIVER = """program reference
++implicit none
++integer :: n,i
++real(kind=8) :: a
++real(kind=8),allocatable :: x(:),y(:),out(:)
++read(*,*) n,a
++allocate(x(n),y(n),out(n))
++read(*,*) x
++read(*,*) y
++call axpy(n,a,x,y,out)
++do i=1,n
++write(*,'(ES26.17E3)') out(i)
++end do
++end program reference
++"""
++# Harness is operator-owned, not returned by the translator. Fortran runs in the same bounded process tree.
++REFERENCE_RUNNER = """import json,subprocess
++from pathlib import Path
++records=[]
++for case in json.loads(Path("cases.json").read_text()):
++    x,y,a=case["x"],case["y"],case["a"]
++    data=f"{len(x)} {a}\\n"+" ".join(map(str,x))+"\\n"+" ".join(map(str,y))+"\\n"
++    reference=subprocess.run(["./reference"],input=data,text=True,capture_output=True,check=True,timeout=10)
++    records.append({"id":case["id"],"values":[float(v) for v in reference.stdout.split()]})
++Path("reference.json").write_text(json.dumps(records,allow_nan=False))
++"""
++
++
++def cases():
++    rng = random.Random(1741)
++    data = [
++        {"id": "zeros", "a": 0.0, "x": [0.0], "y": [-0.0]},
++        {"id": "signs", "a": -2.0, "x": [-3.0, 0.0, 4.0], "y": [1.0, -5.0, 2.0]},
++        {"id": "scale", "a": 0.125, "x": [1e-9, 1e6, -1e6], "y": [2e-9, -3e6, 4e6]},
++    ]
++    for n in (7, 31, 257):
++        data.append(
++            {
++                "id": f"seeded-{n}",
++                "a": 1.75,
++                "x": [rng.uniform(-10, 10) for _ in range(n)],
++                "y": [rng.uniform(-10, 10) for _ in range(n)],
++            }
++        )
++    return data
++
++
++class FortranAxpyFixture:
++    name = "fortran-axpy-fixture"
++    policy = "axpy-f64-v1"
++    version = "1"
++    source_name = "source.f90"
++
++    def __init__(self, compiler="gfortran"):
++        self.compiler = compiler
++
++    async def validate(self, directory, seconds, backend):
++        (directory / "driver.f90").write_text(DRIVER)
++        (directory / "reference_runner.py").write_text(REFERENCE_RUNNER)
++        (directory / "cases.json").write_text(json.dumps(cases(), allow_nan=False))
++        scheduler = LocalScheduler()
++        for step, argv in (
++            ("compiler-version", (self.compiler, "--version")),
++            (
++                "build",
++                (
++                    self.compiler,
++                    "-O2",
++                    "-fno-fast-math",
++                    "source.f90",
++                    "driver.f90",
++                    "-o",
++                    "reference",
++                ),
++            ),
++            ("reference", (sys.executable, "reference_runner.py")),
++            ("validate", backend.validation_command(directory)),
++        ):
++            _, status = await scheduler.run(
++                JobSpec(
++                    argv=argv,
++                    cwd=directory,
++                    output_directory=directory / "jobs" / step,
++                    resources=ResourceRequest(walltime="00:10:00"),
++                    environment=Environment(variables=backend.environment),
++                )
++            )
++            if status.state != "succeeded":
++                raise ValueError(f"{step} failed: {status.state}; inspect job logs")
++        observed = json.loads((directory / "observations.json").read_text())
++        expected_cases = cases()
++        rows = observed["cases"]
++        reference_rows = json.loads((directory / "reference.json").read_text())
++        good = len(rows) == len(expected_cases)
++        max_error = 0.0
++        for row, case, oracle in zip(rows, expected_cases, reference_rows, strict=True):
++            a, b = oracle["values"], row["candidate"]
++            good &= (
++                row["id"] == case["id"] == oracle["id"]
++                and row["dtype"] == "float64"
++                and len(a) == len(b) == len(case["x"])
++            )
++            for x, y in zip(a, b, strict=True):
++                if not (math.isfinite(x) and math.isfinite(y)):
++                    good = False
++                    continue
++                error = abs(x - y)
++                max_error = max(max_error, error)
++                good &= error <= 1e-12 + 1e-12 * abs(x)
++        return {
++            "passed": bool(good),
++            "cases": len(rows),
++            "max_absolute_error": max_error,
++            "policy": self.policy,
++            "atol": 1e-12,
++            "rtol": 1e-12,
++            "reference": "independently compiled original Fortran",
++            "gradient_validation": "not_run",
++        }
+diff --git a/src/nexus_atom_translation/service.py b/src/nexus_atom_translation/service.py
+new file mode 100644
+index 0000000..301dbe0
+--- /dev/null
++++ b/src/nexus_atom_translation/service.py
+@@ -0,0 +1,392 @@
++"""Single-host durable component service over Nexus's verified experiment store.
++
++No remote worker or model service is started. Plugins are operator-trusted Python.
++"""
++
++import hashlib
++import json
++import os
++import tempfile
++from contextlib import contextmanager
++from pathlib import Path
++
++from nexus_atom_core import (
++    Budget,
++    Capability,
++    CapabilityRegistry,
++    Evaluation,
++    Evaluator,
++    Goal,
++    Plan,
++    Plugin,
++    Task,
++    TaskGraph,
++    TaskResult,
++    canonical,
++    uid,
++)
++
++from nexus_atom_controller.engine import Controller, SequencePlanner
++from nexus_atom_controller.store import Store
++
++from .contracts import Receipt, TranslationRequest, TranslationResult
++
++
++def digest(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def atomic(path, data):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".translation-")
++    try:
++        with os.fdopen(fd, "wb") as stream:
++            stream.write(data)
++            stream.flush()
++            os.fsync(stream.fileno())
++        os.replace(name, path)
++    finally:
++        if os.path.exists(name):
++            os.unlink(name)
++
++
++class _Translate(Capability):
++    name = "translation.execute"
++
++    def __init__(self, source, model, backend):
++        self.source, self.model, self.backend = source, model, backend
++
++    async def execute(self, task, context):
++        root = context.directory
++        for name in (self.model.source_name, self.backend.output_name):
++            if Path(name).name != name or name in {".", ".."}:
++                raise ValueError("Adapter file names must be single safe components")
++        (root / self.model.source_name).write_bytes(self.source)
++        candidate = self.backend.translate(self.source.decode("utf-8"))
++        (root / self.backend.output_name).write_text(candidate)
++        report = await self.model.validate(root, context.remaining.wall_seconds, self.backend)
++        (root / "validation.json").write_bytes(canonical(report))
++        return TaskResult(task_id=task.id, status="succeeded")
++
++
++class _Numerical(Evaluator):
++    name = "numerical"
++
++    async def evaluate(self, goal, results, directory):
++        report = json.loads((directory / "validation.json").read_text())
++        return Evaluation(
++            evaluator=self.name,
++            passed=report["passed"] is True,
++            metrics={"max_absolute_error": report["max_absolute_error"]},
++            evidence=("validation.json", "observations.json", "reference.json", "cases.json"),
++            reasons=() if report["passed"] else ("Compiled reference comparison failed",),
++        )
++
++
++class _Plugin(Plugin):
++    name = "translation"
++
++    def __init__(self, source, model, backend):
++        self.source, self.model, self.backend = source, model, backend
++
++    def capabilities(self):
++        return [_Translate(self.source, self.model, self.backend)]
++
++    def evaluators(self):
++        return [_Numerical()]
++
++
++class TranslationService:
++    """Explicit operator registry; requests cannot configure executables/providers."""
++
++    def __init__(self, root: Path, source_root: Path, *, models, backends):
++        self.root = Path(root).resolve()
++        self.source_root = Path(source_root).resolve(strict=True)
++        self.models, self.backends = dict(models), dict(backends)
++        self.store = Store(self.root)
++        self.store.db.execute("""CREATE TABLE IF NOT EXISTS translation_requests(
++            job TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, key TEXT UNIQUE NOT NULL,
++            sha TEXT NOT NULL, spec TEXT NOT NULL, state TEXT NOT NULL, attempt INTEGER NOT NULL,
++            result TEXT, result_sha TEXT)""")
++        self.store.db.commit()
++
++    def close(self):
++        self.store.close()
++
++    @contextmanager
++    def _lock(self):
++        import fcntl
++
++        with (self.root / ".translation.lock").open("a") as stream:
++            try:
++                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
++            except BlockingIOError as exc:
++                raise RuntimeError("Translation worker is active; query status instead") from exc
++            try:
++                yield
++            finally:
++                fcntl.flock(stream, fcntl.LOCK_UN)
++
++    def _row(self, job):
++        row = self.store.db.execute(
++            "SELECT * FROM translation_requests WHERE job=?", (job,)
++        ).fetchone()
++        if row is None:
++            raise KeyError(job)
++        if digest(row["spec"].encode()) != row["sha"]:
++            raise ValueError("Request integrity check failed")
++        return row
++
++    def _receipt(self, row):
++        return Receipt(
++            job_id=row["job"],
++            request_id=row["request_id"],
++            request_sha256=row["sha"],
++            execution_status=row["state"],
++            attempt=row["attempt"],
++        )
++
++    def _source(self, job):
++        path = self.root / "requests" / job / "source.f90"
++        if path.is_symlink():
++            raise ValueError("Symlinked source snapshot")
++        data = path.read_bytes()
++        request = TranslationRequest.model_validate_json(self._row(job)["spec"])
++        if digest(data) != request.source.sha256:
++            raise ValueError("Source snapshot integrity check failed")
++        return data
++
++    def submit(self, request: TranslationRequest):
++        # Revalidate nested mutable values; frozen models are not a security sandbox.
++        request = TranslationRequest.model_validate_json(request.model_dump_json())
++        raw = canonical(request)
++        with self._lock():
++            existing = self.store.db.execute(
++                "SELECT * FROM translation_requests WHERE key=? OR request_id=?",
++                (request.idempotency_key, request.request_id),
++            ).fetchall()
++            if existing:
++                if len(existing) != 1 or existing[0]["sha"] != digest(raw):
++                    raise ValueError("Request identity reused with different content")
++                return self.status(existing[0]["job"])
++            model = self.models.get(request.model)
++            backend = self.backends.get(request.backend)
++            if model is None or backend is None:
++                raise ValueError("Unsupported model/backend; no implicit fallback")
++            if request.validation_policy != model.policy:
++                raise ValueError("Unapproved validation policy")
++            relative = Path(request.source.path)
++            if relative.is_absolute() or ".." in relative.parts:
++                raise ValueError("Source must be an approved relative path")
++            path = self.source_root / relative
++            if any(
++                p.is_symlink() for p in (path, *path.parents)
++            ) or not path.resolve().is_relative_to(self.source_root):
++                raise ValueError("Source path escapes approved root or traverses a symlink")
++            if path.stat().st_size > 262144:
++                raise ValueError("Source exceeds 256 KiB")
++            source = path.read_bytes()
++            if digest(source) != request.source.sha256:
++                raise ValueError("Stale source digest")
++            job = uid()
++            atomic(self.root / "requests" / job / "source.f90", source)
++            # Pin implementation versions with the receipt, independently of the model-facing request.
++            atomic(
++                self.root / "requests" / job / "implementations.json",
++                canonical(
++                    {
++                        "model": model.version,
++                        "backend": backend.version,
++                    }
++                ),
++            )
++            with self.store.db:
++                self.store.db.execute(
++                    "INSERT INTO translation_requests VALUES(?,?,?,?,?,'queued',0,NULL,NULL)",
++                    (job, request.request_id, request.idempotency_key, digest(raw), raw.decode()),
++                )
++            return self.status(job)
++
++    def status(self, job):
++        return self._receipt(self._row(job))
++
++    def result(self, job):
++        row = self._row(job)
++        if row["result"] is None:
++            return None
++        if digest(row["result"].encode()) != row["result_sha"]:
++            raise ValueError("Result integrity check failed")
++        result = TranslationResult.model_validate_json(row["result"])
++        self._source(job)
++        if result.experiment_id:
++            goal_id = f"{job}-{result.receipt.attempt}"
++            history = self.store.history(goal_id)
++            if (
++                len(history) != 1
++                or history[0].id != result.experiment_id
++                or history[0].artifacts != result.artifacts
++            ):
++                raise ValueError("Result/experiment identity mismatch")
++        return result
++
++    def _finish(self, job, result):
++        raw = canonical(result)
++        with self.store.db:
++            self.store.db.execute(
++                "UPDATE translation_requests SET state=?,result=?,result_sha=? WHERE job=?",
++                (result.receipt.execution_status, raw.decode(), digest(raw), job),
++            )
++        return self.result(job)
++
++    async def run(self, job):
++        with self._lock():
++            row = self._row(job)
++            if row["state"] in {"completed", "failed", "cancelled"}:
++                return self.result(job)
++            if row["state"] in {"running", "interrupted"}:
++                raise ValueError(
++                    "Interrupted worker requires explicit recovery; never replay silently"
++                )
++            request = TranslationRequest.model_validate_json(row["spec"])
++            if row["attempt"] >= request.max_attempts:
++                raise ValueError("Request attempt budget exhausted")
++            source = self._source(job)
++            model, backend = self.models[request.model], self.backends[request.backend]
++            saved = json.loads((self.root / "requests" / job / "implementations.json").read_text())
++            if saved != {"model": model.version, "backend": backend.version}:
++                raise ValueError("Implementation changed; create a new request")
++            attempt = row["attempt"] + 1
++            with self.store.db:
++                self.store.db.execute(
++                    "UPDATE translation_requests SET state='running',attempt=?,result=NULL,result_sha=NULL WHERE job=?",
++                    (attempt, job),
++                )
++            goal = Goal(
++                id=f"{job}-{attempt}",
++                objective=f"Bounded {request.model} to {request.backend}",
++                constraints=("translation.numerical",),
++            )
++            registry = CapabilityRegistry()
++            registry.register(_Plugin(source, model, backend))
++            plan = Plan(
++                hypothesis="Translate supported source and compare independently compiled reference",
++                graph=TaskGraph(
++                    tasks=(
++                        Task(
++                            id="translate",
++                            capability="translation.execute",
++                            parameters={
++                                "request": request.model_dump(mode="json"),
++                                "implementations": saved,
++                            },
++                            timeout_seconds=request.wall_seconds,
++                        ),
++                    )
++                ),
++            )
++            try:
++                state = await Controller(
++                    registry,
++                    SequencePlanner([plan]),
++                    self.store,
++                    Budget(max_experiments=1, max_tasks=1, wall_seconds=request.wall_seconds),
++                    allowed_capabilities={"translation.execute"},
++                ).run(goal)
++                history = self.store.history(goal.id)
++                experiment = history[-1] if history else None
++                executed = bool(
++                    experiment
++                    and all(r.status == "succeeded" for r in experiment.results)
++                    and len(experiment.results) == 1
++                )
++                status = "completed" if executed else "failed"
++                valid = executed and state["status"] == "succeeded"
++                receipt = self.status(job).model_copy(update={"execution_status": status})
++                errors = [r.error for r in experiment.results if r.error] if experiment else []
++                result = TranslationResult(
++                    receipt=receipt,
++                    candidate_status="validated"
++                    if valid
++                    else "rejected"
++                    if executed
++                    else "not_proposed",
++                    target_met=valid,
++                    experiment_id=experiment.id if experiment else None,
++                    evaluations=experiment.evaluations if experiment else (),
++                    artifacts=experiment.artifacts if experiment else (),
++                    artifact_root=str(self.store.directory(experiment.id)) if experiment else None,
++                    error="; ".join(errors) or (None if executed else state["status"]),
++                )
++                return self._finish(job, result)
++            except BaseException:
++                with self.store.db:
++                    self.store.db.execute(
++                        "UPDATE translation_requests SET state='interrupted' WHERE job=?", (job,)
++                    )
++                raise
++
++    async def recover(self, job, *, previous_processes_stopped=False):
++        """Reconcile recorded evidence; caller must confirm abandoned local processes stopped."""
++        with self._lock():
++            row = self._row(job)
++            if row["state"] not in {"running", "interrupted"}:
++                raise ValueError("Only interrupted/running receipts can be recovered")
++            if not previous_processes_stopped:
++                raise ValueError("Confirm previous local processes stopped before recovery")
++            goal_id = f"{job}-{row['attempt']}"
++            try:
++                goal = self.store.load_goal(goal_id)
++            except KeyError:
++                pass
++            else:
++                # No new plan may execute during recovery. Preserve abandoned evidence.
++                await Controller(CapabilityRegistry(), SequencePlanner([]), self.store).run(
++                    goal, recover_interrupted=True
++                )
++                history = self.store.history(goal_id)
++                if history and history[-1].status != "interrupted":
++                    e = history[-1]
++                    executed = len(e.results) == 1 and all(
++                        r.status == "succeeded" for r in e.results
++                    )
++                    valid = executed and goal.satisfied(e.evaluations)
++                    return self._finish(
++                        job,
++                        TranslationResult(
++                            receipt=self.status(job).model_copy(
++                                update={"execution_status": "completed" if executed else "failed"}
++                            ),
++                            candidate_status="validated"
++                            if valid
++                            else "rejected"
++                            if executed
++                            else "not_proposed",
++                            target_met=valid,
++                            experiment_id=e.id,
++                            evaluations=e.evaluations,
++                            artifacts=e.artifacts,
++                            artifact_root=str(self.store.directory(e.id)),
++                        ),
++                    )
++            request = TranslationRequest.model_validate_json(row["spec"])
++            with self.store.db:
++                self.store.db.execute(
++                    "UPDATE translation_requests SET state=? WHERE job=?",
++                    ("queued" if row["attempt"] < request.max_attempts else "interrupted", job),
++                )
++            return self.status(job)
++
++    def cancel_queued(self, job):
++        with self._lock():
++            if self.status(job).execution_status != "queued":
++                raise ValueError(
++                    "Only queued jobs can be cancelled here; cancel the owning run coroutine for active local work"
++                )
++            return self._finish(
++                job,
++                TranslationResult(
++                    receipt=self.status(job).model_copy(update={"execution_status": "cancelled"}),
++                    candidate_status="not_proposed",
++                    target_met=False,
++                ),
++            )
+diff --git a/tests/translation/test_apl_integration.py b/tests/translation/test_apl_integration.py
+new file mode 100644
+index 0000000..a089d06
+--- /dev/null
++++ b/tests/translation/test_apl_integration.py
+@@ -0,0 +1,35 @@
++"""Opt-in test against a user-provided private APL checkout; never fetch credentials."""
++
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++
++def test_real_apl_delegation_and_completion_gate(tmp_path):
++    checkout = os.environ.get("NEXUS_APL_CHECKOUT")
++    if not checkout:
++        pytest.skip("Private APL checkout required: set NEXUS_APL_CHECKOUT")
++    pytest.importorskip("pydantic_ai")
++    script = Path(__file__).resolve().parents[2] / "examples" / "translation" / "apl_demo.py"
++    before = subprocess.check_output(["git", "-C", checkout, "status", "--porcelain"])
++    subprocess.run(
++        [
++            sys.executable,
++            str(script),
++            "--apl-checkout",
++            checkout,
++            "--output",
++            str(tmp_path / "demo"),
++        ],
++        check=True,
++        timeout=120,
++    )
++    assert subprocess.check_output(["git", "-C", checkout, "status", "--porcelain"]) == before
++    report = json.loads((tmp_path / "demo" / "report.json").read_text())
++    assert report["rejected_unexecuted_success_claims"] == 1
++    assert report["completed_resume_unchanged"]
++    assert report["result"]["candidate_status"] == "validated"
+diff --git a/tests/translation/test_component.py b/tests/translation/test_component.py
+new file mode 100644
+index 0000000..07d7c3b
+--- /dev/null
++++ b/tests/translation/test_component.py
+@@ -0,0 +1,266 @@
++import asyncio
++import hashlib
++import json
++from pathlib import Path
++
++import pytest
++
++from nexus_atom_translation import (
++    APLTranslationAgent,
++    FortranAxpyFixture,
++    JaxAxpyBackend,
++    Source,
++    TranslationRequest,
++    TranslationService,
++    TranslationState,
++)
++from nexus_atom_translation.backends import SOURCE
++
++
++class FastModel:
++    name = "fixture"
++    policy = "test-v1"
++    version = "1"
++    source_name = "source.f90"
++    calls = 0
++
++    async def validate(self, directory, seconds, backend):
++        self.calls += 1
++        return {"passed": True, "max_absolute_error": 0.0}
++
++
++@pytest.fixture
++def setup(tmp_path):
++    source = tmp_path / "inputs"
++    source.mkdir()
++    (source / "axpy.f90").write_text(SOURCE)
++    model = FastModel()
++    service = TranslationService(
++        tmp_path / "state", source, models={"fixture": model}, backends={"jax": JaxAxpyBackend()}
++    )
++    request = TranslationRequest(
++        request_id="r1",
++        idempotency_key="key1",
++        apl_run_id="apl1",
++        model="fixture",
++        backend="jax",
++        source=Source(
++            path="axpy.f90",
++            sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
++            revision="fixture-v1",
++        ),
++        validation_policy="test-v1",
++    )
++    yield service, request, model
++    service.close()
++
++
++async def test_idempotency_resume_and_policy_identity(setup):
++    s, r, m = setup
++    receipt = s.submit(r)
++    assert s.submit(r) == receipt
++    result = await s.run(receipt.job_id)
++    assert result.target_met
++    assert await s.run(receipt.job_id) == result
++    assert m.calls == 1
++    restarted = TranslationService(s.root, s.source_root, models=s.models, backends=s.backends)
++    try:
++        assert await restarted.run(receipt.job_id) == result
++    finally:
++        restarted.close()
++    with pytest.raises(ValueError, match="different content"):
++        s.submit(r.model_copy(update={"wall_seconds": 90}))
++
++
++@pytest.mark.parametrize(
++    "update",
++    [
++        {"model": "ecco"},
++        {"backend": "julia"},
++        {"validation_policy": "relaxed"},
++        {"source": Source(path="../axpy.f90", sha256="0" * 64, revision="bad")},
++        {"source": Source(path="axpy.f90", sha256="0" * 64, revision="bad")},
++    ],
++)
++def test_request_rejects_unapproved_inputs(setup, update):
++    s, r, _ = setup
++    with pytest.raises(ValueError):
++        s.submit(r.model_copy(update=update))
++
++
++async def test_apl_completion_is_independent_of_prose_and_mutable_state(setup):
++    s, r, _ = setup
++    state = TranslationState(translation_requests={"r1": r})
++    adapter = APLTranslationAgent(state, s)
++    state.translation_results["r1"] = {"target_met": True}
++    with pytest.raises(ValueError, match="not executed"):
++        adapter.require_completed(["r1"])
++    await adapter.run("r1")
++    assert adapter.require_completed(["r1"], require_validated=True)[0].target_met
++    state.translation_results["r1"]["target_met"] = False
++    assert adapter.require_completed(["r1"], require_validated=True)[0].target_met
++    state.translation_requests["r1"] = r.model_copy(update={"validation_policy": "relaxed"})
++    with pytest.raises(ValueError):
++        adapter.require_completed(["r1"])
++
++
++async def test_rejected_candidate_not_success(setup):
++    s, r, m = setup
++
++    async def reject(directory, seconds, backend):
++        return {"passed": False, "max_absolute_error": 1.0}
++
++    m.validate = reject
++    state = TranslationState(translation_requests={"r1": r})
++    adapter = APLTranslationAgent(state, s)
++    await adapter.run("r1")
++    result = adapter.require_completed(["r1"])[0]
++    assert result.receipt.execution_status == "completed"
++    assert result.candidate_status == "rejected" and not result.target_met
++    with pytest.raises(ValueError, match="not validated"):
++        adapter.require_completed(["r1"], require_validated=True)
++
++
++async def test_corrupt_evidence_and_source_fail_closed(setup):
++    s, r, _ = setup
++    receipt = s.submit(r)
++    result = await s.run(receipt.job_id)
++    (Path(result.artifact_root) / "candidate.py").write_text("tampered")
++    with pytest.raises(ValueError, match="corrupted"):
++        s.result(receipt.job_id)
++
++
++async def test_corrupt_source_snapshot_before_execution(setup):
++    s, r, m = setup
++    receipt = s.submit(r)
++    (s.root / "requests" / receipt.job_id / "source.f90").write_text("tampered")
++    with pytest.raises(ValueError, match="integrity"):
++        await s.run(receipt.job_id)
++    assert m.calls == 0
++
++
++def test_unsupported_fortran_never_silently_translates():
++    b = JaxAxpyBackend()
++    with pytest.raises(ValueError, match="Unsupported"):
++        b.translate(SOURCE.replace("a*x(i)+y(i)", "a*x(i)-y(i)"))
++    assert "jax.jit" in b.translate("! comment\n" + SOURCE)
++
++
++async def test_timeout_and_duplicate_worker(setup):
++    s, r, m = setup
++    entered = asyncio.Event()
++
++    async def slow(directory, seconds, backend):
++        entered.set()
++        await asyncio.sleep(60)
++
++    m.validate = slow
++    receipt = s.submit(r.model_copy(update={"wall_seconds": 0.15}))
++    task = asyncio.create_task(s.run(receipt.job_id))
++    await entered.wait()
++    with pytest.raises(RuntimeError, match="active"):
++        await s.run(receipt.job_id)
++    result = await task
++    assert result.receipt.execution_status == "failed" and not result.target_met
++
++
++async def test_cancel_and_recover_requires_confirmation_and_budget(setup):
++    s, r, m = setup
++    entered = asyncio.Event()
++    original = m.validate
++
++    async def slow(directory, seconds, backend):
++        entered.set()
++        await asyncio.sleep(60)
++
++    m.validate = slow
++    receipt = s.submit(r.model_copy(update={"max_attempts": 2}))
++    task = asyncio.create_task(s.run(receipt.job_id))
++    await entered.wait()
++    task.cancel()
++    with pytest.raises(asyncio.CancelledError):
++        await task
++    assert s.status(receipt.job_id).execution_status == "interrupted"
++    with pytest.raises(ValueError, match="Confirm"):
++        await s.recover(receipt.job_id)
++    await s.recover(receipt.job_id, previous_processes_stopped=True)
++    history = s.store.history(f"{receipt.job_id}-1")
++    assert len(history) == 1 and history[0].status == "interrupted"
++    m.validate = original
++    result = await s.run(receipt.job_id)
++    assert result.target_met and result.receipt.attempt == 2
++
++
++async def test_receipt_publication_crash_reconciles_without_rerunning(setup, monkeypatch):
++    s, r, m = setup
++    receipt = s.submit(r)
++    finish = s._finish
++
++    def crash(*args):
++        raise RuntimeError("simulated receipt commit crash")
++
++    monkeypatch.setattr(s, "_finish", crash)
++    with pytest.raises(RuntimeError, match="commit crash"):
++        await s.run(receipt.job_id)
++    monkeypatch.setattr(s, "_finish", finish)
++    result = await s.recover(receipt.job_id, previous_processes_stopped=True)
++    assert result.target_met and m.calls == 1
++    assert await s.run(receipt.job_id) == result
++
++
++async def test_queued_cancel_and_implementation_pin(setup):
++    s, r, _ = setup
++    receipt = s.submit(r)
++    s.backends["jax"].version = "2"
++    with pytest.raises(ValueError, match="Implementation changed"):
++        await s.run(receipt.job_id)
++    cancelled = s.cancel_queued(receipt.job_id)
++    assert cancelled.receipt.execution_status == "cancelled"
++    assert await s.run(receipt.job_id) == cancelled
++
++
++@pytest.mark.parametrize("wrong", [False, True])
++async def test_real_fortran_jax_reference_and_negative_control(tmp_path, wrong):
++    import shutil
++
++    pytest.importorskip("jax")
++    if not shutil.which("gfortran"):
++        pytest.skip("GNU Fortran required")
++    source = tmp_path / "inputs"
++    source.mkdir()
++    (source / "axpy.f90").write_text(SOURCE)
++
++    class WrongBackend(JaxAxpyBackend):
++        def translate(self, source):
++            return super().translate(source).replace("* x + y", "* x - y")
++
++    backend = WrongBackend() if wrong else JaxAxpyBackend()
++    s = TranslationService(
++        tmp_path / "state",
++        source,
++        models={"fixture": FortranAxpyFixture()},
++        backends={"jax": backend},
++    )
++    try:
++        r = TranslationRequest(
++            request_id="real",
++            idempotency_key="real",
++            apl_run_id="offline",
++            model="fixture",
++            backend="jax",
++            source=Source(
++                path="axpy.f90",
++                sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
++                revision="fixture-v1",
++            ),
++            validation_policy="axpy-f64-v1",
++        )
++        result = await s.run(s.submit(r).job_id)
++        assert result.receipt.execution_status == "completed", result.error
++        assert result.target_met is (not wrong)
++        assert result.candidate_status == ("rejected" if wrong else "validated")
++        observations = json.loads((Path(result.artifact_root) / "observations.json").read_text())
++        assert len(observations["cases"]) == 6
++        assert all(len(c["steady_seconds"]) == 5 for c in observations["cases"])
++    finally:
++        s.close()
+
+From df53f8f0f7bdb1725b6389e2736eca3b88a29139 Mon Sep 17 00:00:00 2001
+From: Jordan A Caraballo-Vega <jordan.a.caraballo-vega@nasa.gov>
+Date: Wed, 7 Oct 2026 22:06:53 -0400
+Subject: [PATCH 3/3] Record hosted CI private dependency access limitation
+
+---
+ docs/APL_OFFLINE_INTEGRATION.md | 2 ++
+ docs/APL_OFFLINE_VALIDATION.md  | 2 +-
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/docs/APL_OFFLINE_INTEGRATION.md b/docs/APL_OFFLINE_INTEGRATION.md
+index e0cef65..5735322 100644
+--- a/docs/APL_OFFLINE_INTEGRATION.md
++++ b/docs/APL_OFFLINE_INTEGRATION.md
+@@ -163,3 +163,5 @@ The [earlier audit](APL_INTEGRATION_ANALYSIS.md) describes the pre-integration s
+ ## Recorded validation
+ 
+ See [the offline validation checkpoint](APL_OFFLINE_VALIDATION.md) for executed test counts, numerical results, and qualification limits.
++
++Hosted CI currently cannot clone private Nexus sibling repositories without a scoped read credential. See the validation checkpoint; do not interpret the configured workflow as a successful hosted run.
+diff --git a/docs/APL_OFFLINE_VALIDATION.md b/docs/APL_OFFLINE_VALIDATION.md
+index 8d30de4..89edafc 100644
+--- a/docs/APL_OFFLINE_VALIDATION.md
++++ b/docs/APL_OFFLINE_VALIDATION.md
+@@ -19,7 +19,7 @@ The original Fortran AXPY reference and emitted JAX float64 CPU candidate matche
+ 
+ Tests also cover conflicting identities, unsupported model/backend/policy, stale source, artifact corruption, fabricated shared-state results, source grammar rejection, timeout, worker locking, cancellation, explicit bounded recovery, and a crash after evidence was sealed but before the result receipt was finalized.
+ 
+-Run directories are local evidence, not release assets: they include private APL source exports and transcripts. They are deliberately excluded from this repository. Reproduce using [the integration guide](APL_OFFLINE_INTEGRATION.md); its opt-in APL test requires an authorized local checkout. Public CI exercises the component and real Fortran/JAX cases but does not fetch the private APL repository.
++Run directories are local evidence, not release assets: they include private APL source exports and transcripts. They are deliberately excluded from this repository. Reproduce using [the integration guide](APL_OFFLINE_INTEGRATION.md); its opt-in APL test requires an authorized local checkout. The CI workflow includes the component and real Fortran/JAX cases but does not fetch the private APL repository. Hosted execution currently stops before tests because its sibling-repository clone cannot authenticate to the private Nexus repositories. No repository CI secrets are configured. A narrowly scoped read credential or GitHub App installation must be supplied by the repository owner before hosted results can be qualified; local test results above remain the executed evidence.
+ 
+ ## Limits and next gate
+ 

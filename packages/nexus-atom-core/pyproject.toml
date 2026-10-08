@@ -15,7 +15,7 @@ dependencies = ["pydantic>=2.5,<3"]
 dev = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "ruff>=0.14,<1", "build>=1,<2"]
 
 [project.urls]
-Repository = "https://github.com/NexusATOM/nexus-atom-core"
+Repository = "https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-core"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nexus_atom_core"]
