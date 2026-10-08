@@ -10,8 +10,8 @@ This draft supersedes the workspace's September architecture briefing for
 current implementation descriptions. The older briefing remains a historical
 snapshot; its six-repository structure and test counts are not current evidence.
 
-The manuscript is **not yet a complete research report**. Remaining registered
-trials and the final evidence audit must finish, followed by figure/layout review
+The manuscript is **not yet a complete research report**. The registered
+trials are complete; the final evidence audit must finish, followed by figure/layout review
 and collaborator checks of authorship and APL provenance. Compilation has been
 verified; compilation alone is not visual quality assurance or publication approval.
 

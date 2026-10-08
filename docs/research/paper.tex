@@ -8,7 +8,7 @@
 \IEEEauthorblockA{Implementation and experiment update, October 2026}}
 \maketitle
 \begin{abstract}
-Scientific code translation requires a distinction between a plausible generated program and evidence that it preserves a reference computation. Nexus ATOM provides a bounded translation component invoked through an external APL stateful orchestration interface. The component records source provenance, optional specialist and adversarial critiques, development-only repair feedback, isolated numerical evaluation, and authoritative terminal outcomes. Two active repositories separate shared execution contracts from GEOS expertise. An exploratory study uses pinned FV3 Fortran routines and JAX CPU candidates with frozen development and held-out cases. Completed trials include an unchanged PPM candidate that passed 1,368 held-out checks after one model-generated repair, successful fillz translations, and review-path response-contract failures retained as outcomes. This interim draft does not establish reviewer superiority, generalization beyond FV3, production readiness, GPU acceleration, or novelty. The remaining registered trials and final evidence audit must finish before the manuscript can be considered a complete research report.
+Scientific code translation requires a distinction between a plausible generated program and evidence that it preserves a reference computation. Nexus ATOM provides a bounded translation component invoked through an external APL stateful orchestration interface. The component records source provenance, optional specialist and adversarial critiques, development-only repair feedback, isolated numerical evaluation, and authoritative terminal outcomes. Two active repositories separate shared execution contracts from GEOS expertise. An exploratory study uses pinned FV3 Fortran routines and JAX CPU candidates with frozen development and held-out cases. Completed trials include an unchanged PPM candidate that passed 1,368 held-out checks after one model-generated repair, successful fillz translations, and review-path response-contract failures retained as outcomes. This exploratory study does not establish reviewer superiority, generalization beyond FV3, production readiness, GPU acceleration, or novelty. The observed protocol failures and inspection requirements identify engineering limits that must be addressed before stronger autonomy or comparative claims.
 \end{abstract}
 \begin{IEEEkeywords}
 scientific code translation, workflow orchestration, numerical validation, provenance, FV3, JAX
@@ -60,17 +60,17 @@ The independently selected additional algorithm is \texttt{fillz} from \texttt{f
 These are finite kernel tests, not transport-system conservation, long-horizon climate validation, gradient fidelity, or full GEOS science acceptance. No ECCO, ModelE, Julia, CUDA or Discover result is implied.
 
 \subsection{Protocol and Resource Accounting}
-The registration defines eight exploratory trials: two kernels and four conditions, with one trial per condition. Each has ceilings of eight subscription calls, two evaluated candidates and 600 seconds. Early success stops a trial. These are equal ceilings, not equal consumed tokens: a reviewed attempt requires extra calls. The native runtime cannot enforce a hard token limit. Reported token usage includes failures where saved completion events provide observations; subscription dollar cost is unknown.
+The registration defines eight exploratory trials: two kernels and four conditions, with one trial per condition. Each has ceilings of eight subscription calls, two evaluated candidates and 600 seconds. Early success stops a trial. These are equal ceilings, not equal consumed tokens: a reviewed attempt requires extra calls. The native runtime cannot enforce a hard token limit. Reported token usage includes failures where saved completion events provide observations; subscription dollar cost is unknown. The 20 experimental role calls reported 458,829 input-plus-output tokens. Supervising-assistant and implementation usage are excluded, so these counts are not full workflow costs.
 
 The requested model is \texttt{gpt-6-sol}, medium reasoning, through native ChatGPT sign-in with Codex CLI 0.155.1. Returned immutable model identifiers are unavailable. The numerical environment uses JAX 0.8.0 on CPU. Exact repository revisions, dependencies, prompts, output hashes and intervention records accompany each trial.
 
-Fresh source-only requests disable tool use and protect known solution checkouts, installed target copies, prior candidates, oracle data and session history. The source is public, so training-data contamination cannot be ruled out. Protected paths also cannot prove that every possible local copy is absent. Case definitions and configuration are frozen before the registered runs. Preparatory pilots and reviewed implementation baselines are reported separately.
+Fresh source-only requests disable tool use and protect known solution checkouts, installed target copies, prior candidates, oracle data and session history. The source is public, so training-data contamination cannot be ruled out. Protected paths also cannot prove that every possible local copy is absent. One recorded deviation affects PPM combined: a concurrent fixed-candidate replay briefly created an additional copy outside denied roots. Its path was not supplied to the model and tool activity was disabled, but the filesystem profile did not explicitly deny that copy. It was moved under the protected root; exhaustive filesystem withholding is not claimed for this condition. Case definitions and configuration were frozen before the registered runs. Preparatory pilots and reviewed implementation baselines are reported separately.
 
-\section{Interim Results}
-\textbf{Incomplete registered comparison.} Two PPM review conditions remain to be completed at this draft snapshot. Table~\ref{tab:results} distinguishes these from observed failures. Numerical cases are checks within a trial, not independent agent successes.
+\section{Registered Results}
+All eight registered trials reached terminal outcomes: four numerical passes and four response-contract failures. Table~\ref{tab:results} retains every condition. Numerical cases are checks within a trial, not independent agent successes.
 
 \begin{table}[t]
-\caption{Observed registered outcomes at this interim snapshot.}
+\caption{All registered outcomes; one trial per condition.}
 \label{tab:results}\centering\small
 \begin{tabular}{llrr}
 \toprule
@@ -78,8 +78,8 @@ Kernel / condition & Outcome & Calls & Tokens\\
 \midrule
 PPM / single & Pass after repair & 2 & 69,457\\
 PPM / specialist & Contract failure & 1 & 32,375\\
-PPM / adversarial & Pending & -- & --\\
-PPM / combined & Pending & -- & --\\
+PPM / adversarial & Contract failure & 2 & 64,749\\
+PPM / combined & Pass & 4 & 133,510\\
 fillz / single & Pass & 1 & 14,262\\
 fillz / specialist & Contract failure & 3 & 43,725\\
 fillz / adversarial & Contract failure & 3 & 42,091\\
@@ -92,9 +92,11 @@ The first PPM single-agent candidate failed 12 development checks involving non-
 
 The PPM specialist-condition trial failed the proposal contract during its initial generation call, before any specialist review or numerical evaluation. This is an outcome for the assigned condition, not evidence about the effect of a critique that never ran.
 
+The PPM adversarial condition returned a list where bounded review text was required and failed before revision. PPM combined passed all development and held-out checks on its first evaluated candidate after four calls.
+
 The fillz single and combined conditions passed both 14-case splits without repair rounds. Specialist-only and adversarial-only conditions failed before numerical execution: the revision response placed raw Python in a field requiring a JSON-encoded proposal object. Those failures were not repaired, retried, or reclassified. They do not establish that the proposed algorithms were numerically incorrect. Saved completion-event usage is reported separately when the normal failed receipt lacks usage.
 
-Offline negative controls remain distinct from these live trials. A registered scripted fillz control rejected two deliberately wrong candidates, retained eight scripted calls and 67 component artifacts, rejected an unexecuted success claim, and verified unchanged terminal replay. Other isolation and wrong-output controls support specific gate behavior, not a statistical false-acceptance guarantee. Trial latency includes inspection and evaluation and is not a kernel speedup measurement.
+Offline negative controls remain distinct from these live trials. A registered scripted fillz control rejected two deliberately wrong candidates, retained eight scripted calls and 67 component artifacts, rejected an unexecuted success claim, and verified unchanged terminal replay. Other isolation and wrong-output controls support specific gate behavior, not a statistical false-acceptance guarantee. Trial latency includes inspection and evaluation on a non-exclusive host and is not a kernel speedup measurement. A fresh replay of the exported PPM single-agent final candidate reproduced all held-out passes with no model calls; it is not an independent generated trial.
 
 \section{Related Work and Interpretation}
 KernelBench evaluates functional correctness and performance of generated GPU kernels, including iterative feedback\cite{kernelbench}. OpenHands provides general software-agent execution and evaluation infrastructure\cite{openhands}. AiiDA establishes scientific workflow automation and provenance as mature concerns\cite{aiida}. PETSCAgent-Bench combines deterministic and model-based assessments of generated scientific-library code\cite{petsc}. These works preclude claims that generic agent coordination, provenance, or correctness-gated refinement are individually new.
@@ -106,7 +108,7 @@ The present evidence supports a working delegation boundary and specific success
 \section{Artifacts and Remaining Work}
 The two Nexus repositories retain runnable examples and sanitized evidence. The GEOS study registration fixes source, evaluator and split hashes. Exports preserve exact requests, model responses, candidates, checks and inspections; private APL code and oracle arrays are not redistributed. The result-table command checks artifact hashes and accepted held-out reports. Hash integrity enables audit but is not proof against an operator rewriting both evidence and digests.
 
-The final manuscript requires all registered outcomes, a complete evidence audit, checked figures and reproduction instructions, and collaborator review of authorship and provenance. Hosted GEOS CI currently lacks a scoped credential for the private platform dependency; local test evidence is explicitly separated from hosted-CI status. No external submission, production deployment or upstream GEOS change is part of this work.
+All registered outcomes are retained. The final publication package still requires a complete evidence audit, figure/layout review and collaborator review of authorship and provenance. Hosted GEOS CI currently lacks a scoped credential for the private platform dependency; local test evidence is explicitly separated from hosted-CI status. No external submission, production deployment or upstream GEOS change is part of this work.
 
 \begin{thebibliography}{9}
 \bibitem{kernelbench} A. Ouyang et al., ``KernelBench: Can LLMs write efficient GPU kernels?'' arXiv:2502.10517, 2025. \url{https://arxiv.org/abs/2502.10517}
