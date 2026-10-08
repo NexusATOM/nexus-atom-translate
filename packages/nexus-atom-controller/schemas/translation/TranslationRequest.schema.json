@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Operator's source revision; digest is authoritative",
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "revision"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "request_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "apl_run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Apl Run Id",
+      "type": "string"
+    },
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "backend": {
+      "minLength": 1,
+      "title": "Backend",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "validation_policy": {
+      "minLength": 1,
+      "title": "Validation Policy",
+      "type": "string"
+    },
+    "wall_seconds": {
+      "default": 120,
+      "description": "Per-attempt wall deadline; no automatic retries",
+      "exclusiveMinimum": 0,
+      "maximum": 600,
+      "title": "Wall Seconds",
+      "type": "number"
+    },
+    "max_attempts": {
+      "default": 1,
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Max Attempts",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "request_id",
+    "idempotency_key",
+    "apl_run_id",
+    "model",
+    "backend",
+    "source",
+    "validation_policy"
+  ],
+  "title": "TranslationRequest",
+  "type": "object"
+}
