@@ -160,5 +160,7 @@ class AgenticTranslationBackend:
             if report["passed"]:
                 break
         if not feedback["passed"]:
-            raise ValueError("Development validation failed after the candidate budget was exhausted")
+            raise ValueError(
+                "Development validation failed after the candidate budget was exhausted"
+            )
         return prior
