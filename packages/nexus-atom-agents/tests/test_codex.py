@@ -204,3 +204,46 @@ def test_pinned_disabled_host_warning_is_not_tool_activity():
     rows[1]["item"]["message"] = "Unexpected failure"
     with pytest.raises(ValueError, match="unrecognized error"):
         parse_events("\n".join(json.dumps(r) for r in rows).encode())
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_progress_prose_precedes_unique_terminal_structured_response(typed):
+    rows = events()
+    expected = {"source": "def candidate(): return 1"}
+    if typed:
+        rows[2]["item"]["text"] = json.dumps(expected)
+    rows.insert(
+        2,
+        {
+            "type": "item.completed",
+            "item": {"type": "agent_message", "text": "I will inspect the arithmetic sequence."},
+        },
+    )
+    data, usage = parse_events(
+        "\n".join(json.dumps(r) for r in rows).encode(), typed_response=typed
+    )
+    assert data["proposal"] == expected
+    assert usage["output_tokens"] == 10
+
+
+@pytest.mark.parametrize(
+    "earlier", ['{"source":"other"}', "[1]", "null", "{partial", "```json\n{}"]
+)
+def test_multiple_or_incomplete_structured_payloads_remain_ambiguous(earlier):
+    rows = events()
+    rows.insert(2, {"type": "item.completed", "item": {"type": "agent_message", "text": earlier}})
+    with pytest.raises(ValueError, match="Ambiguous structured response"):
+        parse_events("\n".join(json.dumps(r) for r in rows).encode())
+
+
+def test_prose_after_payload_is_not_silently_discarded():
+    rows = events()
+    rows.insert(
+        -1,
+        {
+            "type": "item.completed",
+            "item": {"type": "agent_message", "text": "Here is another answer."},
+        },
+    )
+    with pytest.raises(ValueError):
+        parse_events("\n".join(json.dumps(r) for r in rows).encode())

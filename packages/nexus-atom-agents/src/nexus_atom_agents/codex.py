@@ -56,7 +56,12 @@ DISABLED_FEATURES = (
 
 
 def parse_events(raw: bytes, *, typed_response=False) -> tuple[dict, dict]:
-    """Reject errors, tool activity, ambiguous finals and absent usage/completion."""
+    """Accept a terminal JSON response after prose; reject ambiguous payloads/tools.
+
+    The pinned CLI may emit progress prose before its schema-bound final message.
+    Only the final message supplies data. Earlier JSON or fenced/partial JSON
+    remains ambiguous and is rejected; all raw messages stay in the receipt.
+    """
     messages, completions = [], []
     for line in raw.splitlines():
         if not line.strip():
@@ -84,15 +89,23 @@ def parse_events(raw: bytes, *, typed_response=False) -> tuple[dict, dict]:
             completions.append(event["usage"])
         elif kind not in {"thread.started", "turn.started"}:
             raise ValueError(f"Unsupported Codex event: {kind}")
-    if len(messages) != 1 or len(completions) != 1:
+    if not messages or len(completions) != 1:
         raise ValueError("Expected one final response and one completed turn")
+    for earlier in messages[:-1]:
+        if not isinstance(earlier, str) or earlier.lstrip().startswith(("{", "[", "```")):
+            raise ValueError("Ambiguous structured response before final message")
+        try:
+            json.loads(earlier)
+        except json.JSONDecodeError:
+            continue
+        raise ValueError("Ambiguous structured response before final message")
     usage = completions[0]
     for key in ("input_tokens", "cached_input_tokens", "output_tokens"):
         if type(usage.get(key)) is not int or usage[key] < 0:
             raise ValueError("Missing or invalid Codex usage")
     if usage["cached_input_tokens"] > usage["input_tokens"]:
         raise ValueError("Invalid cached token count")
-    data = json.loads(messages[0])
+    data = json.loads(messages[-1])
     if typed_response:
         if not isinstance(data, dict):
             raise ValueError("Typed response must be a JSON object")
