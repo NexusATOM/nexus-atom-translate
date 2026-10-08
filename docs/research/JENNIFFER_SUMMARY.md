@@ -1,11 +1,13 @@
-# Nexus ATOM: current implementation and collaboration boundary
+# ATOM-Translate: implementation and collaboration boundary
 
 Prepared for discussion with Jenniffer; not sent or submitted. Evidence snapshot:
 8 October 2026, registered exploratory study `fv3-exploratory-v1`.
 
-Nexus ATOM implements the scientific code translation component intended to sit
-under APL's Stateful-Orchestration. APL owns project planning and coordination.
-Nexus accepts a scoped translation request, generates and optionally reviews a
+ATOM-Translate is the code translation component of ATOM, developed for the
+Nexus modeling office. Its orchestration foundation is **State Machine Structured
+Agents for Physical Science Reasoning**, from the **Johns Hopkins University
+Applied Physics Laboratory**, implemented in `Stateful-Orchestration`. That
+external framework owns project planning and coordination. ATOM-Translate accepts a scoped translation request, generates and optionally reviews a
 candidate, runs bounded development repair, and returns an authoritative result
 with numerical evidence and provenance. An agent's statement that work succeeded
 cannot substitute for an executed validation result.
@@ -32,7 +34,9 @@ conditions. Candidate and reviewer inference used native Codex with ChatGPT
 subscription authentication, requesting `gpt-6-sol` at medium reasoning.
 The APL coordinator used scripted decisions through the real pinned APL runner.
 This demonstrates the component integration, not an autonomous live-model APL
-planner. The study does not use NOOA inference.
+planner. That historical study does not use NOOA inference. The revised implementation
+uses NVIDIA NOOA for typed reasoning and interchangeable clients for model
+inference; its separate registered pilot is described below.
 
 Four trials passed their development and held-out checks: single and combined
 conditions for both algorithms. The PPM single-agent trial repaired 12 initial
@@ -53,6 +57,28 @@ reports and artifact hashes are retained. A provider-free replay reproduced the
 accepted PPM candidate's held-out results. Persistent receipts and call
 reservations support auditing and prevent terminal work from being silently
 repeated; interrupted generation is not automatically resumed by the study launcher.
+
+## Revised NOOA architecture and ongoing pilot
+
+The GEOS coordinator and six specialists remain domain roles, not seven mandatory
+model calls for every task. Repository, Architecture, CUDA, Performance,
+Validation and Adversarial roles advise within their responsibilities;
+deterministic checks retain acceptance authority. An injected client separates
+NOOA reasoning from provider choice and authentication. Current live experiments
+use one model; interface portability is not evidence of equal cross-model quality.
+
+`fv3-nooa-pilot-v1` separately registers eight trials: single and combined
+configurations, two algorithms, two repeats. Its evidence is in the GEOS repository
+under `research_artifacts/fv3-nooa-pilot-v1/`. The derived
+[verified pilot analysis](nooa-pilot-analysis.json) records every registered trial,
+including missing exports, failures and unknown interrupted usage. Do not pool it
+with the historical runtime. The larger GEOS science campaign remains proposed.
+
+The common science library now includes explicit inventory/source/sink budget
+closure. Synthetic controls verify the evaluator; full GEOS water/energy
+qualification still requires model diagnostics, datasets and approved criteria.
+Model-adapter interfaces also cover prospective ECCO, ModelE and LIS use, while
+JAX, Julia and CUDA remain separately qualified backend targets.
 
 ## Publication scope and limitations
 

@@ -108,12 +108,23 @@
     {
       "kernel": "fillz",
       "condition": "combined",
-      "outcome": "no exported result",
-      "calls": null,
-      "tokens": null,
-      "heldout_cases_passed": null,
+      "outcome": "accepted",
+      "calls": 4,
+      "tokens": 65648,
+      "heldout_cases_passed": 14,
       "trial_id": "fv3-nooa-pilot-v1-fillz-combined-2",
-      "repeat": 2
+      "repeat": 2,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "elapsed_seconds_including_inspection": 193.38072504199954,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 14,
+          "failed": 0,
+          "passed": true
+        }
+      ]
     },
     {
       "kernel": "ppm",
@@ -136,11 +147,11 @@
       "repeat": 2
     }
   ],
-  "exported": 5,
+  "exported": 6,
   "registered": 8,
-  "accepted": 4,
-  "reported_tokens": 249671,
-  "physical_calls": 11,
+  "accepted": 5,
+  "reported_tokens": 315319,
+  "physical_calls": 15,
   "unknown_usage_calls": 1,
   "interpretation": "Two algorithms, two repeats per configuration. Missing trials are not failures. Tokens exclude unknown interrupted usage; elapsed time is not kernel performance. No pooled comparison with the earlier runtime."
 }

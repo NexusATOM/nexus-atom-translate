@@ -1,5 +1,10 @@
 # Publication claim audit
 
+> Historical audit of `fv3-exploratory-v1`. This is not a completion audit of
+> the revised NOOA architecture or the current manuscript. See
+> [the active goal](ATOM_TRANSLATE_GOAL.md) and
+> [the separate pilot analysis](nooa-pilot-analysis.json).
+
 This is a claim boundary, not a completion certificate. Actual trial results live
 in the GEOS repository under `research_artifacts/fv3-exploratory-v1/`; the frozen
 registration is `docs/fv3-study-registration.json`. All eight registered trials
