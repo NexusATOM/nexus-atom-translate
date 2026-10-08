@@ -61,3 +61,15 @@ Keep the existing LaTeX editor open and do not produce a separate PDF in this re
   These are offline interface/regression tests, not new scientific trials.
 - New research experiments have not yet been registered or run. Historical FV3
   results must not be described as seven-role NOOA experiments.
+
+
+## Expanded scientific scope
+
+The owner requested more representative translation coverage and physical
+validation, and asked whether HPC is needed. The proposed
+[science validation and scale plan](SCIENCE_VALIDATION_PLAN.md) now governs design
+of the main study. The previously suggested two-kernel NOOA comparison is an
+integration pilot only; it is not sufficient evidence of GEOS-wide effectiveness.
+No new study has been registered yet. Model-level experiments require selected
+configuration/data and scientific acceptance criteria; HPC execution remains
+pending explicit site access/scope. No new physics has been discovered.
