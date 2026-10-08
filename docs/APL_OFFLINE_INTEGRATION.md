@@ -163,3 +163,5 @@ The [earlier audit](APL_INTEGRATION_ANALYSIS.md) describes the pre-integration s
 ## Recorded validation
 
 See [the offline validation checkpoint](APL_OFFLINE_VALIDATION.md) for executed test counts, numerical results, and qualification limits.
+
+Hosted CI currently cannot clone private Nexus sibling repositories without a scoped read credential. See the validation checkpoint; do not interpret the configured workflow as a successful hosted run.

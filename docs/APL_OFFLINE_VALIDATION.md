@@ -19,7 +19,7 @@ The original Fortran AXPY reference and emitted JAX float64 CPU candidate matche
 
 Tests also cover conflicting identities, unsupported model/backend/policy, stale source, artifact corruption, fabricated shared-state results, source grammar rejection, timeout, worker locking, cancellation, explicit bounded recovery, and a crash after evidence was sealed but before the result receipt was finalized.
 
-Run directories are local evidence, not release assets: they include private APL source exports and transcripts. They are deliberately excluded from this repository. Reproduce using [the integration guide](APL_OFFLINE_INTEGRATION.md); its opt-in APL test requires an authorized local checkout. Public CI exercises the component and real Fortran/JAX cases but does not fetch the private APL repository.
+Run directories are local evidence, not release assets: they include private APL source exports and transcripts. They are deliberately excluded from this repository. Reproduce using [the integration guide](APL_OFFLINE_INTEGRATION.md); its opt-in APL test requires an authorized local checkout. The CI workflow includes the component and real Fortran/JAX cases but does not fetch the private APL repository. Hosted execution currently stops before tests because its sibling-repository clone cannot authenticate to the private Nexus repositories. No repository CI secrets are configured. A narrowly scoped read credential or GitHub App installation must be supplied by the repository owner before hosted results can be qualified; local test results above remain the executed evidence.
 
 ## Limits and next gate
 
