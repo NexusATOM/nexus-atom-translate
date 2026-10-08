@@ -16,3 +16,10 @@ Initial multi-repository Nexus ATOM implementation. See README for implemented c
 - Automatically generate Markdown summaries, evaluation JSON, and metric CSV for
   new attempts and interrupted recovery, then include them in the sealed manifest.
 - Preserve existing sealed experiments without rewriting reports on resume.
+
+## Offline APL translation integration (unreleased)
+
+- Add optional `nexus_atom_translation` namespace, versioned contracts, persistent receipts and bounded execution over the existing experiment store.
+- Add APL wrapper/completion guard and private-checkout offline integration example.
+- Add restricted Fortran AXPY-to-JAX CPU backend, compiled reference and negative-control tests.
+- Document model/backend extension boundaries and explicit local recovery limitations.

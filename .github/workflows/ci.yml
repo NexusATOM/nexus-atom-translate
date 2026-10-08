@@ -29,11 +29,13 @@ jobs:
               repo='nexus-atom-'+name
               if not pathlib.Path(repo).exists():
                   subprocess.run(['git','clone','--depth','1','https://github.com/NexusATOM/'+repo+'.git',repo],check=True)
+      - name: Install Fortran reference compiler
+        run: sudo apt-get update && sudo apt-get install -y gfortran
       - name: Install workspace and test dependencies
         run: >-
           python -m pip install
           -e './nexus-atom-core[dev]'
-          -e './nexus-atom-controller[dev]'
+          -e './nexus-atom-controller[dev,translation]'
           -e './nexus-atom-agents[dev,nooa,openai]'
           -e './nexus-atom-hpc[dev]'
           -e './nexus-atom-science[dev,netcdf,plots]'
