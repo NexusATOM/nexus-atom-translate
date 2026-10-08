@@ -2,7 +2,7 @@
 
 `CodexRuntime` implements the existing `AgentRuntime` proposal interface through the locally installed Codex CLI. It uses the user's native ChatGPT login. No credential extraction, API-key fallback, credit purchase, login modification, candidate execution or automatic retry is performed by this adapter.
 
-This transport has offline subprocess/protocol tests. **No live inference through the adapter or publication trial has yet been validated.** Codex configuration changes can alter tool availability; read-only mode is not a source-isolation boundary. Do not use this adapter for leakage-controlled results until the study launcher verifies a separate isolation boundary and the actual model context/tools.
+This transport has offline subprocess/protocol tests. **A native-subscription transport response has been observed (see the failure/reparse record below); no publication trial has yet been validated.** Codex configuration changes can alter tool availability; read-only mode is not a source-isolation boundary. Do not use this adapter for leakage-controlled results until the study launcher verifies a separate isolation boundary and the actual model context/tools.
 
 ## Setup and use
 
