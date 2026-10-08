@@ -103,7 +103,7 @@ Role & Responsibility & Evidence and boundary \\
 GEOSAgent & Coordinates task-selected specialists and the bounded engineering workflow. & Passes source context, assessments and proposals; reports recorded outcomes rather than certifying science. \\
 RepositoryAgent & Locates relevant source and proposes changes to explicitly selected files. & Cites repository excerpts and preserves target paths and pre-change hashes. \\
 ArchitectureAgent & Synthesizes interfaces and dependencies across the GEOS repository federation. & Distinguishes inspected coupling from hypotheses; a directory nesting is not a runtime call edge. \\
-CUDAAgent & Plans accelerator transformations, memory layout, halos and synchronization. & Requires reference comparisons and hardware checks; GPU performance is not inferred from prose. \\
+AccelerationAgent & Plans accelerator transformations, memory layout, halos and synchronization. & Requires reference comparisons and hardware checks; GPU performance is not inferred from prose. \\
 PerformanceAgent & Plans profiling and interprets supplied timing measurements. & Separates whole-command timings from kernel hotspots and requires comparable measurements. \\
 ValidationAgent & Reviews numerical and scientific acceptance criteria. & Identifies gaps in precision, conservation, restart and integration checks; does not execute them. \\
 AdversarialAgent & Challenges source, candidate and validation assumptions with counterexamples. & Requests negative controls and independent invariants; cannot weaken criteria or declare a test passed. \\
@@ -117,7 +117,7 @@ AdversarialAgent & Challenges source, candidate and validation assumptions with 
 \node[box,fill=ink,text=white,text width=14.8cm] (co) at (0,0) {\textbf{GEOSAgent: translation-component coordinator}\\Task-selected roles $\cdot$ bounded source context $\cdot$ typed assessments and proposals};
 \node[box,text width=4.1cm] (r) at (-5.15,-1.75) {\textbf{RepositoryAgent}\\Source, interfaces, changes};
 \node[box,text width=4.1cm] (a) at (0,-1.75) {\textbf{ArchitectureAgent}\\Cross-repository dependencies};
-\node[box,text width=4.1cm] (c) at (5.15,-1.75) {\textbf{CUDAAgent}\\Accelerator transformation plan};
+\node[box,text width=4.1cm] (c) at (5.15,-1.75) {\textbf{AccelerationAgent}\\Accelerator transformation plan};
 \node[box,fill=lightteal,text width=4.1cm] (p) at (-5.15,-3.45) {\textbf{PerformanceAgent}\\Measurement and bottlenecks};
 \node[box,fill=lightteal,text width=4.1cm] (v) at (0,-3.45) {\textbf{ValidationAgent}\\Numerical and scientific criteria};
 \node[box,fill=lightamber,text width=4.1cm] (d) at (5.15,-3.45) {\textbf{AdversarialAgent}\\Counterexamples and controls};
@@ -128,11 +128,11 @@ AdversarialAgent & Challenges source, candidate and validation assumptions with 
 \node[box,fill=ink,text=white,text width=14.8cm] (e) at (0,-7.0) {\textbf{Deterministic engineering and scientific evidence}\\Pinned source $\rightarrow$ isolated candidate $\rightarrow$ reference and invariant checks $\rightarrow$ recorded decision};
 \draw[arr] (n)--(e);
 \end{tikzpicture}
-\caption{Seven GEOS roles share a model-independent reasoning interface. The two rows form a task-selected role catalog, not a fixed six-step pipeline. The lower layers separate inference from acceptance: any conforming configured model can propose or critique, but none can award itself numerical success. CUDA is a planning role here; no GPU execution is claimed.}
+\caption{Seven GEOS roles share a model-independent reasoning interface. The two rows form a task-selected role catalog, not a fixed six-step pipeline. The lower layers separate inference from acceptance: any conforming configured model can propose or critique, but none can award itself numerical success. AccelerationAgent plans target-specific transformations, including CUDA, JAX or Julia; only JAX is evaluated here.}
 \label{fig:agents}
 \end{figure*}
 
-Repository and architecture assessments ground a proposed transformation in source and coupling context. Validation and adversarial assessments contribute complementary perspectives: the former asks whether criteria cover the scientific objective; the latter asks whether an incorrect implementation could nevertheless pass them. Performance and CUDA assessments address optimization only when the task and evidence warrant it. Optional repository or science-objective profiles provide additional scoped reviewers without changing the core roles.
+Repository and architecture assessments ground a proposed transformation in source and coupling context. Validation and adversarial assessments contribute complementary perspectives: the former asks whether criteria cover the scientific objective; the latter asks whether an incorrect implementation could nevertheless pass them. Performance and acceleration assessments address optimization only when the task and evidence warrant it. Optional repository or science-objective profiles provide additional scoped reviewers without changing the core roles.
 
 Domain knowledge enters as source excerpts, provenance, role instructions, repository/objective profiles, and operator-defined acceptance policies. Pydantic validates record structure. Deterministic checks enforce allowed evidence identifiers, target files, and hashes. A prose request to preserve mass communicates intent; a weighted mass comparison supplies evidence for the tested property. Typed parsing and source citations alone cannot establish semantic correctness.
 

@@ -1,6 +1,6 @@
 {
   "registration_sha256": "833710fd228ffd293ade71c66d66eb678792c54fa23fc80d0fbb3a53d5b1e2d6",
-  "manuscript_sha256": "1ec20c0685e0a8225431ba8e59d1891ccda3b604b250599ea54911cae47ec1ff",
+  "manuscript_sha256": "33e6a5d8751a5a23bd78d28157ef40866d1142399a6e8c861cb78eecea97f5cd",
   "checks": [
     "all eight artifact exports verified",
     "spatial repair coordinates match retained derived evidence",

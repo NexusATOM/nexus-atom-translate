@@ -6,7 +6,7 @@ NOOA is NVIDIA's Python agent framework (`nooa==0.0.10`), not NOAA, the US agenc
 
 ## Specialist agents versus proposal backends
 
-GEOS has six specialist classes: RepositoryAgent, ArchitectureAgent, CUDAAgent,
+GEOS has six specialist classes: RepositoryAgent, ArchitectureAgent, AccelerationAgent,
 PerformanceAgent, ValidationAgent, and the coordinating GEOSAgent. See the
 [agent usage guide](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/AGENTS.md)
 for runnable examples and tool composition. They are distinct from the three
