@@ -29,6 +29,16 @@ assert repair["heldout_cases_passed"] == 1368
 assert by_id["fv3-nooa-pilot-v1-ppm-single-2"]["heldout_cases_passed"] == 1368
 assert all(r["heldout_cases_passed"] == 14 for r in rows if r["kernel"] == "fillz")
 assert by_id["fv3-nooa-pilot-v1-ppm-combined-1"]["failure_category"] == "TimeoutError"
+precision_report = json.loads(
+    (
+        args.geos
+        / "research_artifacts/fv3-nooa-pilot-v1/ppm-combined-2/development-1/validation.json"
+    ).read_text()
+)
+assert len(precision_report["failed_cases"]) == 402
+assert all("float64" in name for name in precision_report["failed_cases"])
+assert precision_report["max_error_by_precision"]["float32"] == 0
+assert by_id["fv3-nooa-pilot-v1-ppm-combined-2"]["failure_category"] == "TimeoutError"
 lines, accepted, failed = [], [], []
 for index, row in enumerate(rows, 1):
     if row["outcome"] == "accepted":
@@ -65,6 +75,22 @@ ROWS
 The first single-agent PPM trial failed 216 of 1,368 development cases. A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
 
 The first combined PPM trial timed out during its adversarial review. Its initial proposal and completed review are retained, but neither establishes numerical acceptance; the proposed source was not evaluated. The interrupted call has unknown token usage and remains part of the trial's consumed-call count. Additional reasoning therefore creates both an opportunity for critique and an additional failure point under bounded execution.
+
+The second combined PPM trial reached the overall 600-second limit during its repair sequence. Before that timeout, its reviewed proposal failed 402 development cases, all in float64, while matching the float32 reference outputs (Fig.~\ref{fig:precision-gap}). The candidate explicitly rounded coefficients to float32 before conversion to the input dtype. The float64 reference instead compiles with \code{-fdefault-real-8} and \code{-fdefault-double-8}. The registered translation interface requested preservation of float32/64 but omitted those switches, and the specialist review explicitly noted the missing precision policy. This observation identifies a source-versus-build context gap; it does not isolate the causal effect of review, because the pre-review proposal was not numerically evaluated. Effective precision, preprocessing and compiler settings should therefore accompany source identity in future translation contracts.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.7cm,ybar,bar width=28pt,
+ ymin=0,ymax=470,ytick={0,100,200,300,400},
+ ylabel={Failing development cases},xtick={1,2},xticklabels={float32,float64},
+ xmin=0.4,xmax=2.6,ymajorgrids=true,nodes near coords]
+\addplot[fill=amber,draw=amber] coordinates {(1,0) (2,402)};
+\end{axis}
+\end{tikzpicture}
+\caption{Precision-specific failure in the first evaluated proposal of the second combined PPM trial. Across 1,368 development cases, all 402 failures occur in float64. Numerical evaluation exposes a discrepancy left unresolved by source review; the trial subsequently times out during repair.}
+\label{fig:precision-gap}
+\end{figure}
 
 Across the pilot, PHYSICAL physical calls reported at least TOKENS tokens; UNKNOWN call(s) have unknown usage. Figure~\ref{fig:nooa-resources} displays each trial separately. Counts exclude implementation and supervising-assistant usage. These observations support explicit accounting of review overhead and failed work, not a billing estimate or kernel-performance result. The earlier direct-runtime study and this NOOA pilot use different interfaces and sequential execution periods; their outcomes cannot isolate the effect of NOOA or establish a controlled improvement in accuracy.
 

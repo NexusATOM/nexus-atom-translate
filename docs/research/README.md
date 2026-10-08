@@ -3,7 +3,7 @@
 The canonical current manuscript is [paper.tex](paper.tex), a standalone IEEE
 conference-format draft. It uses the IEEEtran class specified by the supplied
 conference template and compiles with the Codex desktop editor's built-in
-compiler. References and all seven vector figures (TikZ/PGFPlots) are embedded; no project
+compiler. References and all nine vector figures (TikZ/PGFPlots) are embedded; no project
 bibliography or image files are required. Authorship and venue remain unassigned.
 
 This draft supersedes the workspace's September architecture briefing for
@@ -49,8 +49,8 @@ The current manuscript expands the supplied ATOM text into an
 Introduction, Background and Related Work, Translation Component Design,
 Materials and Methods, Results, Discussion, and Conclusion. State Machine Structured Agents for Physical Science Reasoning
 is explicitly the orchestration foundation. Four diagrams explain architecture,
-seven GEOS roles, repair/evaluation flow, and state/provenance; three graphs show the observed PPM
-repair, experimental token use, and workflow time. All graphics are editable
+seven GEOS roles, repair/evaluation flow, and state/provenance; five graphs show observed PPM repair, experimental token use, workflow time,
+NOOA trial resource use and the precision-specific failure. All graphics are editable
 vector elements in the standalone source. See [revision notes](REVISION_NOTES.md).
 
 Verify the graph data without inference:

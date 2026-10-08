@@ -164,19 +164,32 @@
     {
       "kernel": "ppm",
       "condition": "combined",
-      "outcome": "no exported result",
-      "calls": null,
-      "tokens": null,
+      "outcome": "failed/rejected",
+      "calls": 8,
+      "tokens": 264611,
       "heldout_cases_passed": null,
       "trial_id": "fv3-nooa-pilot-v1-ppm-combined-2",
-      "repeat": 2
+      "repeat": 2,
+      "unknown_usage_calls": 1,
+      "error_type": "TimeoutError",
+      "error": "",
+      "failure_category": "TimeoutError",
+      "elapsed_seconds_including_inspection": 601.5394029589952,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 1368,
+          "failed": 402,
+          "passed": false
+        }
+      ]
     }
   ],
-  "exported": 7,
+  "exported": 8,
   "registered": 8,
   "accepted": 6,
-  "reported_tokens": 351329,
-  "physical_calls": 16,
-  "unknown_usage_calls": 1,
+  "reported_tokens": 615940,
+  "physical_calls": 24,
+  "unknown_usage_calls": 2,
   "interpretation": "Two algorithms, two repeats per configuration. Missing trials are not failures. Tokens exclude unknown interrupted usage; elapsed time is not kernel performance. No pooled comparison with the earlier runtime."
 }

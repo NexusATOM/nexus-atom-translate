@@ -16,13 +16,13 @@
 \pgfplotsset{every axis/.append style={font=\footnotesize,axis line style={ink!50},tick style={ink!50},label style={font=\small},grid style={ink!12},title style={font=\small\bfseries}}}
 \newcommand{\code}[1]{\texttt{#1}}
 \begin{document}
-\title{ATOM-Translate: Model-Independent Multi-Agent Translation and Numerical Verification for Earth System Models}
+\title{ATOM-Translate: Evidence-Based Agentic Translation for Earth System Models}
 \author{\IEEEauthorblockN{Author information to be supplied}
 \IEEEauthorblockA{Manuscript for collaborator review}}
 \maketitle
 
 \begin{abstract}
-Modernizing Earth system models requires preserving numerical behavior while changing implementation languages and execution strategies. We present ATOM-Translate, the model-independent code translation component of ATOM (Agentic Translation and Orchestration of Models), a modernization project for the Nexus modeling office. ATOM-Translate builds on State Machine Structured Agents for Physical Science Reasoning and separates scientific orchestration, domain-specialist reasoning, interchangeable inference providers, and executable acceptance criteria. The component couples source-grounded generation and optional specialist or adversarial critique with bounded repair, persistent execution state, and reference-based numerical acceptance. The state-machine framework manages workflow coordination; the translation component manages candidate construction and deterministic evaluation, preventing a generated success statement from substituting for execution evidence. We evaluate an initial translation/evaluation configuration using two algorithms from the GEOS finite-volume dynamical core: piecewise-parabolic reconstruction and vertical tracer-mass redistribution. Eight exploratory Fortran-to-JAX trials compare four review configurations under common call, candidate, and wall-time ceilings. Four trials pass their development and held-out checks; four terminate at response-contract boundaries. One PPM candidate is repaired from 12 failing development cases to agreement on all 1,368 held-out cases. The study demonstrates a reproducible translation and verification process while revealing interface reliability and intervention requirements as important limits on autonomy. It provides a foundation for staged model modernization rather than a claim of full-model scientific equivalence or comparative reviewer superiority.
+Scientific code modernization requires a defensible connection between a new implementation and the numerical behavior it is intended to preserve. We present ATOM-Translate, the code translation component of the Agentic Translation and Orchestration of Models (ATOM) project for the Nexus modeling office. Our central argument is that an agentic translation should be accepted through executable scientific evidence, independently of the reasoning that produced it. ATOM-Translate implements this separation through state-machine orchestration, seven GEOS domain roles, model-independent NVIDIA NOOA reasoning interfaces, bounded repair, and persistent provenance. We evaluate two GEOS finite-volume algorithms translated from Fortran to JAX: piecewise-parabolic reconstruction and vertical tracer-mass redistribution. An initial eight-trial exploratory study yields four accepted translations and four response-contract failures. A separately registered eight-trial NOOA pilot yields six accepted translations and two timeouts. In the pilot, numerical feedback repairs a PPM proposal from 216 failing development cases to agreement on all 1,368 held-out cases. Independent tracer-mass checks reject a superficially plausible clipping control. A reviewed PPM proposal also exposes a precision-context gap: it passes float32 cases but fails 402 float64 cases, motivating explicit treatment of compiler semantics in translation requests. These findings establish an executable foundation for evidence-based modernization within ATOM and a reusable integration boundary for Nexus models. They do not establish full-model equivalence or a comparative advantage from adding reviewers.
 \end{abstract}
 \begin{IEEEkeywords}
 Earth system models, scientific software, agentic code translation, stateful orchestration, numerical verification, JAX
@@ -35,14 +35,17 @@ Modernization is therefore more demanding than converting Fortran syntax into a 
 
 Large language models (LLMs) provide a promising means of navigating legacy code and proposing alternative implementations. Fortran-to-C++ studies, multi-turn translation systems, and agentic Fortran-to-Kokkos workflows have already demonstrated substantial progress~\cite{ranasinghe,fortran2cpp,kokkos}. Particularly relevant is recent Fortran-to-JAX work that combines dependency analysis, reference comparisons, integration, and gradient verification for a land-surface model~\cite{lahlou}. These results motivate a question beyond whether an LLM can produce target-language code: how should translation be embedded in a stateful scientific workflow so that proposals, executed checks, failures, and acceptance decisions remain distinguishable and reproducible?
 
-ATOM-Translate addresses this question by making scientific translation a bounded, evidence-producing capability within ATOM. Nexus is the modeling office served by the project; ATOM, Agentic Translation and Orchestration of Models, is the broader project connecting scientific workflow coordination, model modernization, and evaluation. ATOM-Translate names the code translation component studied here. Its orchestration foundation is \emph{State Machine Structured Agents for Physical Science Reasoning}~\cite{state}, developed by researchers at the Johns Hopkins University Applied Physics Laboratory. Its implementation, \code{Stateful-Orchestration}, provides the workflow foundation to which ATOM-Translate contributes a separately testable scientific translation capability.
+\subsection{Nexus, ATOM, and the Translation Component}
+Nexus is the modeling office for which this work is being developed. Its intended modernization portfolio includes GEOS, ECCO, ModelE and LIS, whose scientific requirements differ even when their software modernization needs overlap. ATOM, the Agentic Translation and Orchestration of Models project, addresses the broader problem of connecting scientific objectives, workflow coordination, code transformation and evaluation. ATOM-Translate is the code translation subcomponent studied in this paper: it accepts a scoped modernization request and returns a candidate implementation with the evidence needed to assess its use. Project-level orchestration and model-owner scientific approval remain separate responsibilities.
 
-Our central proposition is that scientific translation should produce an auditable computational result: candidate source together with the reference, acceptance policy, execution evidence, and decision that justify its use. ATOM-Translate realizes this proposition through three architectural separations. First, scientific orchestration delegates work through typed state rather than absorbing model-specific translation logic. Second, a GEOS coordinator and six specialist roles organize source analysis, architecture, accelerator planning, performance, validation, and adversarial critique. NVIDIA NOOA supplies typed agent reasoning while an interchangeable inference client supplies the language model. Third, deterministic evaluators retain acceptance authority independently of both the translating model and its reviewers.
+ATOM-Translate builds on \emph{State Machine Structured Agents for Physical Science Reasoning}~\cite{state}, developed by researchers at the Johns Hopkins University Applied Physics Laboratory and implemented in \code{Stateful-Orchestration}. NVIDIA NOOA supplies typed reasoning interfaces for the translation specialists; interchangeable inference clients supply language models. This separation allows ATOM to coordinate translation without depending on a particular provider or embedding every model's scientific acceptance rules into its orchestrator.
 
-This paper makes three contributions. (1) A model-independent, stateful translation architecture that makes domain reasoning reusable across model repositories and target languages. (2) An executable evidence contract linking a pinned scientific source to bounded generation, critique, repair, numerical acceptance, and persistent results. (3) A failure-inclusive FV3-to-JAX evaluation that exposes where numerical refinement succeeds and where agent interfaces fail. Together these contributions advance the systems problem of making scientific code translation composable, inspectable, and reproducible. The empirical claims concern the recorded FV3 study; comparative superiority over other translation systems requires a broader benchmark.
+\subsection{Scientific Argument and Contributions}
+We argue that the useful product of scientific code translation is an \emph{accepted, reproducible transformation}: candidate source accompanied by its reference identity, acceptance policy, executed checks and terminal decision. Generated code volume, successful compilation and reviewer confidence each omit part of this evidence. For Nexus, the architectural opportunity is a common modernization interface that retains model-specific scientific standards as models, target languages and inference providers evolve.
 
+This paper makes three contributions. First, it defines and implements a translation capability that composes with stateful scientific orchestration through explicit request, execution and evidence contracts. Second, it organizes GEOS expertise into a coordinator and six specialist roles while assigning acceptance authority to independent executed checks. Third, it presents two distinct, failure-inclusive FV3-to-JAX studies that expose numerical repair, physical-invariant rejection, review overhead and build-context ambiguity. The contribution is the tested integration of these mechanisms and the scientific lessons from their operation; the experiments do not establish comparative superiority over existing translation systems.
 
-We ask three research questions. \emph{RQ1:} Can the integrated component generate JAX implementations of real FV3 routines that satisfy frozen numerical acceptance criteria? \emph{RQ2:} What outcomes and resource use arise when specialist and adversarial critique are added under common execution ceilings? \emph{RQ3:} Can the workflow preserve enough state and evidence to distinguish numerical success, protocol failure, repair, and replay? These questions organize the methods and results rather than treating implementation test counts as a measure of scientific success.
+We ask three research questions. \emph{RQ1:} Can the integrated component produce JAX implementations of real FV3 routines that satisfy frozen numerical acceptance criteria? \emph{RQ2:} What do specialist and adversarial review contribute, and where do their workflows fail under common resource ceilings? \emph{RQ3:} What evidence is necessary to distinguish numerical success, physical rejection, repair and reproducible execution? These questions place scientific acceptance, rather than implementation activity, at the center of the evaluation.
 
 \section{Background and Related Work}
 \subsection{Scientific Translation and Performance Portability}
@@ -58,7 +61,7 @@ General agent platforms such as OpenHands provide software-development execution
 \subsection{Levels of Verification}
 KernelBench emphasizes functional correctness and performance evaluation for generated GPU kernels~\cite{kernelbench}. A successful kernel comparison, however, is only one level of evidence for an ESM. Climate reproducibility testing may require ensembles and statistical criteria when bitwise identity is neither expected nor sufficient~\cite{climate}. We distinguish three levels: software execution, finite-domain numerical behavior, and model-level scientific behavior. This paper evaluates the first two for selected routines. The distinction prevents a unit-test pass from being interpreted as climate equivalence and motivates the staged transition discussed in Section~\ref{sec:discussion}.
 
-\section{Translation Component Design}
+\section{ATOM-Translate Architecture}
 \subsection{State-Machine Orchestration and Component Boundaries}
 Figure~\ref{fig:architecture} places translation within the broader ATOM workflow. The state-machine framework maintains shared Pydantic state, agent conversation histories, event streams, and capability-based delegation. ATOM-Translate registers a translation capability that accepts an approved request identity. A request binds the source revision and hash, target backend, model adapter, validation policy, execution limits, and an idempotency key. The coordinator can request status or obtain a terminal result without placing complete source arrays and logs in conversational state.
 
@@ -244,7 +247,7 @@ The pilot retains the frozen Fortran references, numerical input splits and acce
 
 The registration binds hashes of the role implementations, inference transport, translation service, driver and numerical evaluators before the first live trial. Provider dependencies and numerical execution use separate Python environments. Prior candidates, evaluation data and known source copies are protected from inference access; each executed proposal requires a hash-bound source inspection. Development feedback may trigger repair, but held-out feedback is withheld from candidate generation. A timeout remains a failed registered trial, even when an intermediate proposal is retained. Changes to timeout policy require a separate study rather than replacement of that outcome. Results from the two runtimes must therefore remain distinct: the later pilot is not a randomized comparison against the earlier interface.
 
-\section{Results}
+\section{Experimental Findings}
 \subsection{RQ1: Numerical Outcomes and Repair}
 Table~\ref{tab:results} reports all eight registered outcomes. Four trials pass the development and held-out criteria: the single and combined configurations for both algorithms. The other four terminate at response-contract boundaries before numerical acceptance. This distinction is substantive: no evidence establishes that those unexecuted proposals were numerically incorrect.
 
@@ -322,13 +325,79 @@ There is one trial per configuration and algorithm, and the execution order is f
 \subsection{RQ3: Rejection Behavior and Reproducibility}
 Offline controls distinguish mechanical workflow reliability from model quality. The zero-output PPM candidate is rejected, the candidate's oracle-read attempt is denied, and clipping negative \code{fillz} values violates the mass criterion in ten cases. A scripted combined \code{fillz} workflow rejects two wrong candidates while retaining eight scripted calls and 67 component artifacts. The adapter rejects an unexecuted success claim and returns an unchanged result on terminal replay. These results support the specified gates, without treating scripted agents as live translation evidence.
 
-All four accepted candidate files were checked against their exact recorded final-response source strings. No differences were found. A separate, provider-free replay of the accepted PPM single-agent candidate reproduces all 1,368 held-out passes with the same precision-specific maximum errors. This verifies reproducibility of the numerical evaluation for a fixed candidate in the documented environment. It does not add an independent translation trial or promise that a stochastic model alias will regenerate identical code.
+All four accepted candidate files from the exploratory study were checked against their exact recorded final-response source strings. No differences were found. A separate, provider-free replay of the accepted PPM single-agent candidate reproduces all 1,368 held-out passes with the same precision-specific maximum errors. This verifies reproducibility of the numerical evaluation for a fixed candidate in the documented environment. It does not add an independent translation trial or promise that a stochastic model alias will regenerate identical code.
 
 The persistent records also preserve unsuccessful runs. A response-contract failure remains a failure even when token usage can be recovered from a saved completion event. An interrupted call remains consumed even if its provider-side outcome is uncertain. Consequently, the evidence distinguishes an unsuccessful translation attempt from an unexecuted test, and a numerical replay from an additional generation. These distinctions are necessary for interpreting agentic workflows that may otherwise present only their eventual successful artifact.
 
+% BEGIN VERIFIED NOOA RESULTS
+\subsection{Repeated NOOA Integration Pilot}
+The separately registered NOOA pilot completed all eight trials. 6 of eight trials satisfied their development and held-out acceptance policies. The single configuration accepted 4 of four trials and the combined configuration accepted 2 of four (Table~\ref{tab:nooa}). These are observations from two algorithms and two repeats, not estimates of GEOS-wide reliability or evidence of a causal reviewer advantage.
+
+\begin{table*}[t]
+\centering\small
+\caption{Complete NOOA integration pilot. Repeat labels identify execution blocks, not common model seeds. Reported tokens are input plus output; $\dagger$ marks a trial with unknown usage for an interrupted call.}
+\label{tab:nooa}
+\begin{tabular}{llllr}
+\toprule
+Kernel & Configuration/repeat & Terminal outcome & Calls & Reported tokens\\
+\midrule
+FILLZ & Combined 1 & Accepted & 4 & 66,136 \\
+FILLZ & Single 1 & Accepted & 1 & 17,503 \\
+PPM & Combined 1 & TimeoutError & 3 & 73,449$^{\dagger}$ \\
+PPM & Single 1 & Accepted after repair & 2 & 76,029 \\
+FILLZ & Single 2 & Accepted & 1 & 16,554 \\
+FILLZ & Combined 2 & Accepted & 4 & 65,648 \\
+PPM & Single 2 & Accepted & 1 & 36,010 \\
+PPM & Combined 2 & TimeoutError & 8 & 264,611$^{\dagger}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The first single-agent PPM trial failed 216 of 1,368 development cases. A second, unedited model proposal reduced that count to zero and passed all 1,368 held-out cases. The second single-agent repeat passed both splits on its first candidate. This contrast illustrates why numerical feedback and repeated generation answer different questions: repair demonstrates correction within a run, whereas repeats expose variation between runs. Both single and combined \code{fillz} repeats passed all 14 development and 14 held-out cases, including the registered mass and nonnegativity criteria.
+
+The first combined PPM trial timed out during its adversarial review. Its initial proposal and completed review are retained, but neither establishes numerical acceptance; the proposed source was not evaluated. The interrupted call has unknown token usage and remains part of the trial's consumed-call count. Additional reasoning therefore creates both an opportunity for critique and an additional failure point under bounded execution.
+
+The second combined PPM trial reached the overall 600-second limit during its repair sequence. Before that timeout, its reviewed proposal failed 402 development cases, all in float64, while matching the float32 reference outputs (Fig.~\ref{fig:precision-gap}). The candidate explicitly rounded coefficients to float32 before conversion to the input dtype. The float64 reference instead compiles with \code{-fdefault-real-8} and \code{-fdefault-double-8}. The registered translation interface requested preservation of float32/64 but omitted those switches, and the specialist review explicitly noted the missing precision policy. This observation identifies a source-versus-build context gap; it does not isolate the causal effect of review, because the pre-review proposal was not numerically evaluated. Effective precision, preprocessing and compiler settings should therefore accompany source identity in future translation contracts.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.7cm,ybar,bar width=28pt,
+ ymin=0,ymax=470,ytick={0,100,200,300,400},
+ ylabel={Failing development cases},xtick={1,2},xticklabels={float32,float64},
+ xmin=0.4,xmax=2.6,ymajorgrids=true,nodes near coords]
+\addplot[fill=amber,draw=amber] coordinates {(1,0) (2,402)};
+\end{axis}
+\end{tikzpicture}
+\caption{Precision-specific failure in the first evaluated proposal of the second combined PPM trial. Across 1,368 development cases, all 402 failures occur in float64. Numerical evaluation exposes a discrepancy left unresolved by source review; the trial subsequently times out during repair.}
+\label{fig:precision-gap}
+\end{figure}
+
+Across the pilot, 24 physical calls reported at least 615,940 tokens; 2 call(s) have unknown usage. Figure~\ref{fig:nooa-resources} displays each trial separately. Counts exclude implementation and supervising-assistant usage. These observations support explicit accounting of review overhead and failed work, not a billing estimate or kernel-performance result. The earlier direct-runtime study and this NOOA pilot use different interfaces and sequential execution periods; their outcomes cannot isolate the effect of NOOA or establish a controlled improvement in accuracy.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=5.4cm,ybar,bar width=8pt,ymin=0,
+ ylabel={Reported tokens (thousands)},
+ xtick={1,2,3,4,5,6,7,8},
+ xticklabels={F-C1,F-S1,P-C1,P-S1,F-S2,F-C2,P-S2,P-C2},
+ x tick label style={rotate=40,anchor=east},
+ enlarge x limits=0.1,ymajorgrids=true,
+ legend style={at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,font=\scriptsize}]
+\addplot[fill=teal,draw=teal,bar shift=0pt] coordinates {(1,66.136) (2,17.503) (4,76.029) (5,16.554) (6,65.648) (7,36.010)};
+\addplot[fill=amber,draw=amber,bar shift=0pt] coordinates {(3,73.449) (8,264.611)};
+\legend{Accepted,Failed/rejected}
+\end{axis}
+\end{tikzpicture}
+\caption{NOOA pilot resource use in registered trial order. F: \code{fillz}; P: PPM; S: single; C: combined; numeral: repeat. Bars show observed token totals, with missing interrupted-call usage excluded. Successful numerical acceptance and workflow failure remain distinct outcomes.}
+\label{fig:nooa-resources}
+\end{figure}
+% END VERIFIED NOOA RESULTS
+
 \section{Discussion}\label{sec:discussion}
-\subsection{Modernization as an Orchestrated Scientific Workflow}
-The experiments support the central motivation for ATOM: modernization benefits from an orchestrated interplay of translation, analysis, verification, and documentation. They also sharpen that premise. Advisory reasoning, executed numerical evidence, and domain-expert acceptance have different authority. A specialist may identify a plausible defect; a comparator can establish failure on a defined case; a scientist must decide whether the selected cases and tolerances address the intended scientific use. Additional reasoning roles do not eliminate the latter two responsibilities.
+\subsection{Scientific Acceptance Is the Component Boundary}
+The experiments support a concrete design principle for ATOM-Translate: a translation workflow must establish completion from executed evidence. The repaired PPM case demonstrates that numerical feedback can correct a substantial error; the clipping control demonstrates that an apparently desirable output property can coexist with a physically unacceptable mass change. The reviewed PPM failures demonstrate that additional reasoning does not guarantee numerical acceptance or completion within a fixed budget. Together, these observations justify separating candidate construction, scientific checks and the decision returned to the orchestrator.
 
 The state-machine foundation makes this separation expressible at the workflow boundary. The coordinator delegates a named capability and receives a result tied to a request, rather than relying on the narrative confidence of the translating agent. ATOM-Translate supplies the domain-specific transformation and its acceptance policy. This division allows the orchestration layer to evolve independently of the supported model or target language while retaining a common completion contract.
 
@@ -370,19 +439,19 @@ Model and target backend are independent extension axes. A new model adapter sup
 A transition toward GEOS scientific use should proceed from routine tests to coupled dynamical-core experiments and then to broader configurations. Held--Suarez experiments provide a prospective controlled dynamical-core benchmark~\cite{held}; ensemble reproducibility methods provide complementary tools at the climate-model level~\cite{climate}. These stages evaluate properties absent from finite kernel comparisons, including coupled conservation, integration stability, and distributional behavior. They remain future experimental work, not consequences of passing Eq.~\eqref{eq:tolerance}.
 
 \subsection{Threats to Validity}
-The sample includes only two algorithms from one model family. PPM's two axes are correlated variants, not separate model replications. A single trial per condition cannot separate review effects from stochastic generation, execution order, or unequal token consumption. Early protocol failures also make elapsed times incomparable as measures of numerical work. All roles share a model alias, so critiques may share errors with the generator.
+The sample includes only two algorithms from one model family. PPM's two axes are correlated variants, not separate model replications. The exploratory study has one trial per condition; the NOOA pilot adds two repeats for single and combined configurations. Neither design has sufficient independent algorithms or repetitions to separate review effects from stochastic generation, execution order and unequal token consumption. Early protocol failures also make elapsed times incomparable as measures of numerical work. All roles share a model alias, so critiques may share errors with the generator.
 
 Input separation restricts feedback during the experiment but cannot exclude prior training exposure to public source. The PPM combined inventory deviation further limits claims of complete local withholding. Candidate isolation blocks the tested accesses; it is not a security proof, and the unverified RAM limit requires explicit intervention. The supervising assistant's source inspection is neither unattended execution nor independent human scientific review.
 
 Finally, matching a Fortran implementation can preserve defects in that implementation. Independent invariants reduce this risk for selected properties, but the present checks are not a complete specification of the underlying physics. Gradient correctness, accelerator performance, distributed execution, restart behavior, and long-horizon scientific equivalence require additional experiments. These limitations constrain the scope of the findings while leaving the integration and its recorded outcomes directly inspectable.
 
 \section{Conclusion}
-We have presented ATOM-Translate, ATOM's model-independent scientific translation component built on State Machine Structured Agents for Physical Science Reasoning, combining stateful delegation with source-grounded generation, optional critique, bounded repair, and deterministic numerical acceptance. The FV3 case study produces four accepted JAX translations and preserves four response-contract failures under common execution ceilings. A real PPM repair and a provider-free numerical replay demonstrate the connection between generated source, development feedback, held-out evaluation, and persistent evidence.
+ATOM-Translate establishes scientific code translation as an evidence-producing capability within ATOM. Its architecture connects the state-machine orchestration foundation to model-independent NOOA reasoning, GEOS specialists and independent numerical acceptance. The two FV3 studies demonstrate accepted Fortran-to-JAX translations, substantial numerical repair, physical-invariant rejection and explicit accounting for unsuccessful work. The repeated NOOA pilot accepts six of eight trials while retaining two timeouts; its outcomes show why agent review must remain advisory and why effective build semantics belong in scientific translation context.
 
-The principal finding is that a stateful translation workflow can make both success and failure scientifically inspectable, while the observed interface failures show why agent composition must be evaluated as part of the method. Future work should test improved contracts under a new protocol, repeat the comparative conditions, and extend acceptance from individual routines to coupled model behavior. This provides a concrete path from agent-assisted code generation toward evidence-based ESM modernization.
+For Nexus, the resulting foundation is a reusable acceptance boundary: orchestration can coordinate modernization across a model portfolio while each model adapter supplies its own scientific evidence and criteria. GEOS provides the evaluated specialization; ECCO, ModelE and LIS provide the intended extension path. Establishing that broader impact requires model-specific qualification, representative benchmarks and coupled scientific experiments. The immediate result is a working translation component whose successes and failures can be inspected, reproduced and used to guide the next scientific decision.
 
 \section*{Artifact Availability and AI Assistance}
-Implementation, registration, exact candidate responses, numerical reports, and reproduction instructions are retained in \url{https://github.com/NexusATOM/nexus-atom} and \url{https://github.com/NexusATOM/nexus-atom-geos}. The study identifier is \code{fv3-exploratory-v1}. The state-machine implementation used by the study is pinned to revision \code{69623c4e7aca}; collaborators require access to that separately maintained repository for orchestration replay. Fixed-candidate numerical replay does not require the orchestrator or model credentials. Repository access arrangements must be confirmed before submission.
+Implementation, registration, exact candidate responses, numerical reports, and reproduction instructions are retained in \url{https://github.com/NexusATOM/nexus-atom} and \url{https://github.com/NexusATOM/nexus-atom-geos}. The study identifiers are \code{fv3-exploratory-v1} and \code{fv3-nooa-pilot-v1}; their protocols and results are retained separately. The state-machine implementation used by the study is pinned to revision \code{69623c4e7aca}; collaborators require access to that separately maintained repository for orchestration replay. Fixed-candidate numerical replay does not require the orchestrator or model credentials. Repository access arrangements must be confirmed before submission.
 
 Candidate generation and critique used the recorded Codex model; software and manuscript development also used AI assistance. Supervising-assistant inspections are recorded as interventions, and generated candidates were not edited. Author identities, contributions, and final scientific approval remain to be supplied by the collaborating researchers. The recorded experiments and exact source artifacts, rather than a model's self-assessment, support the reported results.
 
