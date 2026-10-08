@@ -40,7 +40,17 @@ def export_apl(checkout, output):
     return destination
 
 
-async def main(checkout, output, *, request=None, source=None, models=None, backends=None):
+async def main(
+    checkout,
+    output,
+    *,
+    request=None,
+    source=None,
+    models=None,
+    backends=None,
+    require_validated=True,
+    candidate_runtime="reviewed-offline-backend",
+):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     export_apl(checkout, output)
@@ -128,7 +138,11 @@ async def main(checkout, output, *, request=None, source=None, models=None, back
         await runner.run(
             f"Execute the approved {request.request_id} request and return its recorded outcome."
         )
-        result = adapter.require_completed([request.request_id], require_validated=True)[0]
+        # Research trials must preserve terminal rejected/failed outcomes as data.
+        # The original positive demonstration keeps its stricter default.
+        result = adapter.require_completed(
+            [request.request_id], require_validated=require_validated
+        )[0]
         resumed = await service.run(result.receipt.job_id)
         assert resumed == result
         assert rejected_claims == 1
@@ -137,7 +151,9 @@ async def main(checkout, output, *, request=None, source=None, models=None, back
             "rejected_unexecuted_success_claims": rejected_claims,
             "completed_resume_unchanged": True,
             "result": result.model_dump(mode="json"),
-            "limitations": "Scripted offline coordinator; registered pinned-source backend; CPU only; no live model, gradient, GPU or full-model science qualification.",
+            "coordinator_runtime": "scripted FunctionModel through pinned APL",
+            "candidate_runtime": candidate_runtime,
+            "limitations": "Scripted coordinator; CPU only; no gradient, GPU or full-model science qualification. Candidate runtime is recorded separately; terminal completion does not imply numerical acceptance.",
         }
         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
         print(
@@ -151,6 +167,7 @@ async def main(checkout, output, *, request=None, source=None, models=None, back
                 indent=2,
             )
         )
+        return report
     finally:
         service.close()
 
