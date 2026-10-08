@@ -1,6 +1,6 @@
 {
   "registration_sha256": "833710fd228ffd293ade71c66d66eb678792c54fa23fc80d0fbb3a53d5b1e2d6",
-  "manuscript_sha256": "6cdc158312b762830a823b6467703d493ab8dbd5e5e064190578418b4192b6bf",
+  "manuscript_sha256": "7abc01ba59254a3abb2a0178ee72801895376a7b21ae4f75cc1481cd74d9b669",
   "checks": [
     "all eight artifact exports verified",
     "token plot coordinates match reported usage",

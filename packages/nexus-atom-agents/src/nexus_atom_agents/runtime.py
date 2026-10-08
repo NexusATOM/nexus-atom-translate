@@ -133,15 +133,14 @@ class OpenAIRuntime(AgentRuntime):
 
 
 class NOOARuntime(AgentRuntime):
-    def __init__(self, model: str, *, agent=None):
-        self.model, self.agent = model, agent
+    def __init__(self, model: str, *, agent=None, llm=None):
+        self.model, self.agent, self.llm = model, agent, llm
 
     async def execute(self, task, context, capabilities):
         agent = self.agent
         if agent is None:
             from nooa import Agent, PredictStrategy, strategy
             from nooa.config import PredictConfig
-            from nooa.unifiedllm.registry import get_llm_client
 
             class ProposalAgent(Agent):
                 @strategy(
@@ -153,11 +152,33 @@ class NOOARuntime(AgentRuntime):
                     """Return a proposal and rationale from evidence, never validation claims. Set runtime to nooa."""
                     ...
 
-            agent = ProposalAgent(llm=get_llm_client(self.model))
+            if self.llm is None:
+                self.llm = create_nooa_client(self.model, directory=context.directory)
+            agent = ProposalAgent(llm=self.llm)
+        before_tokens = getattr(self.llm, "tokens", 0)
+        before_wall = getattr(self.llm, "wall_seconds", 0.0)
         result = await asyncio.wait_for(
             agent.propose(payload(task, context, capabilities)), task.timeout_seconds
         )
-        return AgentResult.model_validate(result).model_copy(update={"runtime": "nooa"})
+        updates = {"runtime": "nooa"}
+        if self.model.startswith("codex-chatgpt/"):
+            updates["runtime"] = "nooa/codex-chatgpt"
+            updates["usage"] = Usage(
+                tokens=getattr(self.llm, "tokens", 0) - before_tokens,
+                wall_seconds=getattr(self.llm, "wall_seconds", 0.0) - before_wall,
+            )
+        return AgentResult.model_validate(result).model_copy(update=updates)
+
+
+def create_nooa_client(model: str, *, directory: Path, max_calls: int = 8):
+    """Explicit opt-in subscription route; ordinary NOOA providers are unchanged."""
+    if model.startswith("codex-chatgpt/"):
+        from .nooa_codex import CodexNOOAClient
+
+        return CodexNOOAClient(model.split("/", 1)[1], directory=directory, max_calls=max_calls)
+    from nooa.unifiedllm.registry import get_llm_client
+
+    return get_llm_client(model)
 
 
 class AgentRouter:
