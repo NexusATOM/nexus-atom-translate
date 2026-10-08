@@ -51,20 +51,31 @@ or quota failure; keep doing useful offline work. Track changes in Git. Push onl
 to NexusATOM; never push APL or upstream GEOS. Do not submit or send the manuscript.
 Keep the existing LaTeX editor open and do not produce a separate PDF in this revision.
 
-## Progress
+## Verified progress
 
-- Naming, architecture narrative, seven-role diagram/table and cross-model
-  extension discussion revised in place; native LaTeX compilation succeeded.
-- NOOA client bridge and named adversary implemented. Agent package: 30 passed,
-  one existing optional sandbox check skipped; GEOS specialist/session/legacy
-  regression checks: 62 passed. Lint and graph-evidence verification passed.
-  These are offline interface/regression tests, not new scientific trials.
-- The separate `fv3-nooa-pilot-v1` study is registered (eight integration-pilot
-  trials, two repeats). First fillz/combined trial passed 14 development and 14
-  held-out checks with four physical calls and 66,136 reported tokens. Remaining
-  trials are pending. Historical FV3 results remain attributed to their original
-  direct runtime, not to the NOOA architecture.
-
+- The existing IEEE manuscript now centers ATOM-Translate, defines Nexus and ATOM,
+  attributes the orchestration foundation correctly, and includes nine embedded
+  vector figures. Native compilation succeeds; no replacement PDF was exported.
+- NOOA remains the typed reasoning layer with interchangeable clients. The seven
+  GEOS roles and optional named adversary are implemented. Offline tests exercise
+  client substitution, provider routing, parsing failures, retries and accounting.
+- Full local GEOS regression: 158 passed, two optional checks skipped. Platform
+  suites: 108 passed, four skipped before the budget addition; the science suite
+  subsequently passed nine tests with one optional skip. These establish the
+  tested software behavior, not scientific generalization.
+- The separately registered `fv3-nooa-pilot-v1` has eight terminal exports: six
+  accepted translations and two timeouts. It records 24 physical calls, 615,940
+  known tokens and two calls with unknown usage. PPM repair reduced 216 failing
+  development cases to zero and passed all 1,368 held-out cases.
+- A second reviewed PPM proposal failed 402 float64 cases while matching float32
+  outputs, exposing missing compiler-precision context. The original failures and
+  frozen protocol remain intact; a follow-on context intervention is proposed.
+- The historical eight-trial study remains unchanged and separately attributed.
+  Both analyses verify registration and artifact hashes; the NOOA analysis also
+  checks evaluated source against original responses and recounts physical usage.
+- Current completion evidence and external limitations are recorded in
+  [the revised audit](ATOM_TRANSLATE_AUDIT.md). GEOS hosted CI access is tracked in
+  https://github.com/NexusATOM/nexus-atom-geos/issues/20.
 
 ## Expanded scientific scope
 
