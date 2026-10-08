@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "commits": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Commits",
+      "type": "object"
+    },
+    "environment": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Environment",
+      "type": "object"
+    },
+    "datasets": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Datasets",
+      "type": "object"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    }
+  },
+  "title": "Provenance",
+  "type": "object"
+}

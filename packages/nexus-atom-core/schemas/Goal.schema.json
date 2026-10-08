@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "objective": {
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "target": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Target",
+      "type": "object"
+    },
+    "constraints": {
+      "default": [
+        "software",
+        "numerical",
+        "science"
+      ],
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+        "type": "string"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "system": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "System"
+    }
+  },
+  "required": [
+    "objective"
+  ],
+  "title": "Goal",
+  "type": "object"
+}

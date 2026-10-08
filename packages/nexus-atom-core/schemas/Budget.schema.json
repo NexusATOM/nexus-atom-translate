@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "max_experiments": {
+      "default": 3,
+      "exclusiveMinimum": 0,
+      "title": "Max Experiments",
+      "type": "integer"
+    },
+    "max_tasks": {
+      "default": 100,
+      "exclusiveMinimum": 0,
+      "title": "Max Tasks",
+      "type": "integer"
+    },
+    "wall_seconds": {
+      "default": 3600,
+      "exclusiveMinimum": 0,
+      "title": "Wall Seconds",
+      "type": "number"
+    },
+    "max_tokens": {
+      "default": 100000,
+      "exclusiveMinimum": 0,
+      "title": "Max Tokens",
+      "type": "integer"
+    },
+    "max_cost": {
+      "default": 100,
+      "minimum": 0,
+      "title": "Max Cost",
+      "type": "number"
+    },
+    "max_gpu_seconds": {
+      "default": 3600,
+      "minimum": 0,
+      "title": "Max Gpu Seconds",
+      "type": "number"
+    }
+  },
+  "title": "Budget",
+  "type": "object"
+}
