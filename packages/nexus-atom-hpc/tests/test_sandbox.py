@@ -85,3 +85,14 @@ print(json.dumps(results))
     driver.write_text('print("x" * 20000)')
     with pytest.raises(ValueError, match="output limit"):
         await sandbox.run(driver, max_bytes=100)
+
+
+def test_failure_exception_keeps_bounded_streams_and_final_cause():
+    from nexus_atom_hpc.sandbox import SandboxExecutionError
+
+    stderr = b"context\n" * 500 + b"PermissionError: denied\n"
+    error = SandboxExecutionError(1, b"partial output", stderr)
+    assert error.returncode == 1 and error.stdout == b"partial output"
+    assert error.stderr == stderr
+    assert str(error).endswith("PermissionError: denied\n")
+    assert len(str(error)) < 2100
