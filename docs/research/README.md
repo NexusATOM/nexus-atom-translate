@@ -1,0 +1,31 @@
+# Research and publication artifacts
+
+The canonical current manuscript is [paper.tex](paper.tex), a standalone IEEE
+conference-format draft. It uses the IEEEtran class specified by the supplied
+conference template and compiles with the Codex desktop editor's built-in
+compiler. References and the architecture figure are embedded; no project
+bibliography or image files are required. Authorship and venue remain unassigned.
+
+This draft supersedes the workspace's September architecture briefing for
+current implementation descriptions. The older briefing remains a historical
+snapshot; its six-repository structure and test counts are not current evidence.
+
+The manuscript is **not yet a complete research report**. Remaining registered
+trials and the final evidence audit must finish, followed by figure/layout review
+and collaborator checks of authorship and APL provenance. Compilation has been
+verified; compilation alone is not visual quality assurance or publication approval.
+
+- [Architecture and ownership](../ARCHITECTURE.md): two active Nexus repositories,
+  external APL coordination, and candidate/evaluator boundaries.
+- [Publication plan](PUBLICATION_PLAN.md): scope and completion requirements;
+  dated progress statements should be read alongside actual trial exports.
+- [Claim audit](CLAIM_AUDIT.md): what the evidence can and cannot support.
+- [Primary related work](RELATED_WORK.md): verified sources and bounded positioning.
+- [Agentic translation](AGENTIC_TRANSLATION.md): bounded review and repair implementation.
+- [Candidate isolation](CANDIDATE_ISOLATION.md): tested controls and open limits.
+
+Actual scientific trial evidence belongs in the GEOS repository:
+`docs/FV3_STUDY.md`, `docs/FV3_RESULTS.md`, and
+`research_artifacts/fv3-exploratory-v1/`. Keep exact generated source unchanged;
+private APL exports and oracle arrays must not be copied into this repository.
+No manuscript has been submitted or sent to anyone by this workflow.
