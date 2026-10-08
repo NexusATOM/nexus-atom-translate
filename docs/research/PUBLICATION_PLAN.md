@@ -39,7 +39,13 @@ Official authentication source: https://learn.chatgpt.com/docs/auth
 
 Begin with a small pilot to validate the machinery and estimate cost. Final trial counts and matched budgets are frozen after the pilot and before confirmatory runs. Do not choose configurations based on favorable held-out results.
 
-Each condition uses the same base model, source context, per-trial token/cost/wall/candidate bounds and development cases. Specialist/reviewer calls consume that same budget. Record actual usage and budget exhaustion. Model/API failures, invalid JSON, compile errors and execution failures count as observed outcomes, not silently excluded trials. Archive manual interventions and separate assisted runs from unattended runs.
+The executed exploratory conditions use the same requested model, source context,
+development cases, and call/wall/candidate ceilings. Hard token and dollar bounds
+are not established for the subscription runtime. Specialist/reviewer calls
+consume the same per-trial call allowance. Record actual usage and budget
+exhaustion. Model failures, invalid JSON, compile errors and execution failures
+count as observed outcomes, not silently excluded trials. Archive interventions
+and separate assisted runs from unattended runs.
 
 Report initial and final acceptance, incorrect-candidate rejection, held-out failures, repairs, calls/tokens/cost, wall time and intervention. Treat numerical test cases as checks within a trial, not thousands of independent agent successes. Group uncertainty by task/trial, disclose the small task count and avoid claims of broad model generalization. Include explicit negative controls and baseline-ablation comparisons.
 
@@ -59,9 +65,11 @@ consumed-token budgets; the native CLI has no verified hard token bound. Actual
 usage and interventions must be reported separately. The completed comparison consumed 20 experimental role calls and 458,829 reported
 input-plus-output tokens; supervising-assistant usage is excluded and dollar cost remains unknown.
 
-Evidence lives at `research_artifacts/fv3-exploratory-v1/fillz-single-1/` in the
-GEOS repository. It includes the exact request, unchanged generated candidate,
-numerical reports and hash-bound supervising-assistant inspection. APL source
+Evidence lives in eight trial directories under
+`research_artifacts/fv3-exploratory-v1/` in the GEOS repository. Accepted trials
+include the exact request, unchanged generated candidate, numerical reports and
+hash-bound supervising-assistant inspection; failed trials retain their failure
+evidence. APL source
 and raw oracle outputs remain private. Do not describe the scripted APL
 coordinator as a live-model planner or this inspected trial as unattended.
 

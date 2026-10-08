@@ -2,8 +2,9 @@
 
 This is a claim boundary, not a completion certificate. Actual trial results live
 in the GEOS repository under `research_artifacts/fv3-exploratory-v1/`; the frozen
-registration is `docs/fv3-study-registration.json`. Update the results table from
-retained evidence after all registered trials have terminal outcomes.
+registration is `docs/fv3-study-registration.json`. All eight registered trials
+have terminal exports; the result table has been regenerated from their verified
+artifact hashes. This does not establish that every publication deliverable is complete.
 
 | Proposed claim | Evidence required | Current defensible wording |
 | --- | --- | --- |

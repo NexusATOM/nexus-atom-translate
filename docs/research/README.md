@@ -20,6 +20,8 @@ verified; compilation alone is not visual quality assurance or publication appro
 - [Publication plan](PUBLICATION_PLAN.md): scope and completion requirements;
   dated progress statements should be read alongside actual trial exports.
 - [Claim audit](CLAIM_AUDIT.md): what the evidence can and cannot support.
+- [Summary for Jenniffer](JENNIFFER_SUMMARY.md): current implementation, ownership,
+  observed outcomes and proposed collaboration steps; prepared but not sent.
 - [Primary related work](RELATED_WORK.md): verified sources and bounded positioning.
 - [Agentic translation](AGENTIC_TRANSLATION.md): bounded review and repair implementation.
 - [Candidate isolation](CANDIDATE_ISOLATION.md): tested controls and open limits.
