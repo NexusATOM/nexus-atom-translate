@@ -5,6 +5,7 @@
 Runtime-neutral proposal generation and explicit capability routing. `AgentRuntime.execute(task, context, capabilities)` returns an `AgentResult` with proposal, rationale and reported usage. Agents cannot award scientific or software success.
 
 * `LocalRuntime`: a bounded, cancellable JSON-in/JSON-out subprocess for local models or coding tools. No shell interpolation. The subprocess is trusted executable code, not an OS sandbox.
+* `CodexRuntime`: experimental native ChatGPT-login Codex CLI transport with bounded subprocess output, failure receipts and explicit model selection. Read the [usage and limitations](docs/CODEX_RUNTIME.md) before use; publication isolation is not yet verified.
 * `OpenAIRuntime`: optional asynchronous Responses API adapter; configure an explicit model and `OPENAI_API_KEY`. Install `[openai]`. Responses must complete and parse as a proposal/rationale JSON object. Network retries are disabled; the controller controls retry policy.
 * `NOOARuntime`: optional NVIDIA NOOA structured-prediction adapter; install `[nooa]` and configure the model/provider. NOOA stays a backend rather than the controller's foundation.
 * `AgentRouter`: maps capability names to explicit runtime names; unknown routes fail instead of silently choosing a provider.

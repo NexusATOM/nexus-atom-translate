@@ -18,11 +18,13 @@ The current reviewed PPM port is a comparison artifact, not an agent-generated r
 
 ## Model and authorization
 
-The owner delegated model choice. The recommended initial API model is `gpt-6.1-sol`, using the same fixed reasoning setting across conditions. Official documentation inspected on 2026-10-07 describes complex coding support and Standard short-context pricing of $2/M input and $10/M output tokens. Verify pricing/account access before execution and record the requested and returned model identifiers, settings, timestamps and SDK version; no dated immutable snapshot is assumed from the model alias.
+The owner delegated model choice and requested use of the existing ChatGPT/Codex subscription instead of a separate API budget. Local `codex login status` confirmed ChatGPT login on 2026-10-07. Use native subscription-backed Codex for the initial pilot, with no API-key fallback, purchases or automatic limit resets. Direct paid API calls remain unauthorized. CUDA and Discover remain outside scope.
 
-Source: https://developers.openai.com/api/docs/models/gpt-6.1-sol
+Use one explicitly selected subscription-available model and fixed reasoning setting across conditions. The earlier proposed API model/cost cap is superseded as the initial runtime route; model availability must be verified before freezing the study. Record requested and returned model identifiers separately; do not invent an immutable snapshot when only an alias is available. Subscription token usage is measurable when reported, but dollar cost is unknown, not a zero-cost performance claim.
 
-A $25 or $50 pilot cap has been proposed, not yet authorized. Paid calls remain disabled until the owner supplies an explicit total cap. A pilot does not guarantee the full study fits that budget. Missing credentials must be configured locally, never pasted into chat or committed. CUDA and Discover remain outside scope.
+The experimental `CodexRuntime` transport has a per-instance two-call default, time/output bounds and failure receipts. These are not durable experiment budgets or hard token limits. Before live study execution, add the study-wide reservation ledger, verify tool/context isolation, and test the actual CLI protocol. Begin with a bounded two-call transport/source-proposal smoke test, not the full study. No live trials have yet run through the new adapter. See [runtime limitations](../../packages/nexus-atom-agents/docs/CODEX_RUNTIME.md).
+
+Official authentication source: https://learn.chatgpt.com/docs/auth
 
 ## Leakage and execution controls
 
@@ -45,4 +47,4 @@ Performance is secondary: JAX compilation, transfers and synchronized steady exe
 
 ## Completion gates
 
-Offline infrastructure and tests can finish while API authorization is pending. The overall goal remains incomplete until the authorized live trials run, results/failures are retained, the claims and manuscript match that evidence, and another person can reproduce the documented examples. Null or negative findings are valid results; success cannot be manufactured by substituting the reviewed port for a failed agent output.
+Offline infrastructure and tests can finish while live-runtime isolation and trial-budget gates are being implemented. The overall goal remains incomplete until the authorized live trials run, results/failures are retained, the claims and manuscript match that evidence, and another person can reproduce the documented examples. Null or negative findings are valid results; success cannot be manufactured by substituting the reviewed port for a failed agent output.
