@@ -60,12 +60,29 @@
     {
       "kernel": "ppm",
       "condition": "single",
-      "outcome": "no exported result",
-      "calls": null,
-      "tokens": null,
-      "heldout_cases_passed": null,
+      "outcome": "accepted",
+      "calls": 2,
+      "tokens": 76029,
+      "heldout_cases_passed": 1368,
       "trial_id": "fv3-nooa-pilot-v1-ppm-single-1",
-      "repeat": 1
+      "repeat": 1,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "elapsed_seconds_including_inspection": 334.7407657080039,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 1368,
+          "failed": 216,
+          "passed": false
+        },
+        {
+          "artifact": "development-2/validation.json",
+          "cases": 1368,
+          "failed": 0,
+          "passed": true
+        }
+      ]
     },
     {
       "kernel": "fillz",
@@ -108,11 +125,11 @@
       "repeat": 2
     }
   ],
-  "exported": 3,
+  "exported": 4,
   "registered": 8,
-  "accepted": 2,
-  "reported_tokens": 157088,
-  "physical_calls": 8,
+  "accepted": 3,
+  "reported_tokens": 233117,
+  "physical_calls": 10,
   "unknown_usage_calls": 1,
   "interpretation": "Two algorithms, two repeats per configuration. Missing trials are not failures. Tokens exclude unknown interrupted usage; elapsed time is not kernel performance. No pooled comparison with the earlier runtime."
 }
