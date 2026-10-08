@@ -186,3 +186,21 @@ print(json.dumps(checks))
     )
     assert json.loads(out) == ["denied", "denied"]
     assert runtime.calls == 0  # This is an OS probe, not a model request.
+
+
+def test_pinned_disabled_host_warning_is_not_tool_activity():
+    from nexus_atom_agents.codex import DISABLED_CODE_MODE_WARNING
+
+    rows = events()
+    rows.insert(
+        1,
+        {
+            "type": "item.completed",
+            "item": {"type": "error", "message": DISABLED_CODE_MODE_WARNING},
+        },
+    )
+    data, usage = parse_events("\n".join(json.dumps(r) for r in rows).encode())
+    assert "source" in data["proposal"] and usage["input_tokens"] == 20
+    rows[1]["item"]["message"] = "Unexpected failure"
+    with pytest.raises(ValueError, match="unrecognized error"):
+        parse_events("\n".join(json.dumps(r) for r in rows).encode())

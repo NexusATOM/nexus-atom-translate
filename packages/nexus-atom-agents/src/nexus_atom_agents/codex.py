@@ -24,6 +24,10 @@ SCHEMA = {
     "required": ["proposal_json", "rationale"],
     "additionalProperties": False,
 }
+DISABLED_CODE_MODE_WARNING = (
+    "Code Mode is unavailable because code-mode host is disabled. "
+    "Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+)
 # Version-pinned flags: configuration alone does not establish research isolation.
 DISABLED_FEATURES = (
     "shell_tool",
@@ -65,6 +69,13 @@ def parse_events(raw: bytes) -> tuple[dict, dict]:
             raise ValueError("Codex reported failure")
         if kind in {"item.started", "item.updated", "item.completed"}:
             item = event["item"]
+            # Observed in pinned CLI 0.155.1 with our deliberate host-disable flag.
+            # Permit only this exact nonfatal configuration warning, not errors
+            # in general and never tool events. The raw warning stays in evidence.
+            if item.get("type") == "error":
+                if kind == "item.completed" and item.get("message") == DISABLED_CODE_MODE_WARNING:
+                    continue
+                raise ValueError("Codex reported an unrecognized error item")
             if item.get("type") not in {"agent_message", "reasoning"}:
                 raise ValueError("Unexpected tool activity in proposal-only run")
             if kind == "item.completed" and item["type"] == "agent_message":
