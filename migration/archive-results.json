@@ -1,0 +1,32 @@
+[
+  {
+    "repository": "NexusATOM/nexus-atom-core",
+    "returncode": 0,
+    "output": "",
+    "error": ""
+  },
+  {
+    "repository": "NexusATOM/nexus-atom-agents",
+    "returncode": 0,
+    "output": "",
+    "error": ""
+  },
+  {
+    "repository": "NexusATOM/nexus-atom-hpc",
+    "returncode": 0,
+    "output": "",
+    "error": ""
+  },
+  {
+    "repository": "NexusATOM/nexus-atom-science",
+    "returncode": 0,
+    "output": "",
+    "error": ""
+  },
+  {
+    "repository": "NexusATOM/nexus-atom-controller",
+    "returncode": 0,
+    "output": "",
+    "error": ""
+  }
+]
