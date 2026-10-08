@@ -51,7 +51,7 @@ APL workflow state, component state and call reservations have distinct responsi
 
 \section{Experimental Design}
 \subsection{Reference Kernels and Cases}
-Both kernels come from \texttt{GEOS-ESM/GFDL\_atmos\_cubed\_sphere} revision \texttt{019ce53fa646442ba026a3ebc3512709a6f04612}. Verbatim routine bodies are compiled with bounds checking and without fast-math transformations. Extraction wrappers and all source hashes are retained.
+Both kernels come from the GEOS-ESM FV3 repository, pinned to revision \texttt{019ce53fa646} (full revision and source hashes are retained in the experiment artifacts). Verbatim routine bodies are compiled with bounds checking and without fast-math transformations. Extraction wrappers are retained.
 
 PPM covers \texttt{xppm}, \texttt{yppm} and their limiter logic in \texttt{tp\_core.F90}. The frozen development and held-out sets each contain 1,368 checks spanning supported orders, axes, boundary modes, fields and two precisions, with different tile sizes and seeds. The two axes are related routines, not independent model replications. Tolerances are $2\times10^{-12}$ for float64 and $3\times10^{-6}$ for float32, applied as the documented absolute and relative thresholds.
 
@@ -108,7 +108,7 @@ The present evidence supports a working delegation boundary and specific success
 \section{Artifacts and Remaining Work}
 The two Nexus repositories retain runnable examples and sanitized evidence. The GEOS study registration fixes source, evaluator and split hashes. Exports preserve exact requests, model responses, candidates, checks and inspections; private APL code and oracle arrays are not redistributed. The result-table command checks artifact hashes and accepted held-out reports. Hash integrity enables audit but is not proof against an operator rewriting both evidence and digests.
 
-All registered outcomes are retained. The final publication package still requires a complete evidence audit, figure/layout review and collaborator review of authorship and provenance. Hosted GEOS CI currently lacks a scoped credential for the private platform dependency; local test evidence is explicitly separated from hosted-CI status. No external submission, production deployment or upstream GEOS change is part of this work.
+All registered outcomes are retained. A requirement-by-requirement evidence audit and document layout review accompany this research draft. Collaborators must confirm authorship, APL provenance, artifact access and venue requirements before external submission. Hosted GEOS CI currently lacks a scoped credential for the private platform dependency; local test evidence is explicitly separated from hosted-CI status. No external submission, production deployment or upstream GEOS change is part of this work.
 
 \begin{thebibliography}{9}
 \bibitem{kernelbench} A. Ouyang et al., ``KernelBench: Can LLMs write efficient GPU kernels?'' arXiv:2502.10517, 2025. \url{https://arxiv.org/abs/2502.10517}

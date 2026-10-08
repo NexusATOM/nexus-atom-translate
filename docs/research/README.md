@@ -10,16 +10,20 @@ This draft supersedes the workspace's September architecture briefing for
 current implementation descriptions. The older briefing remains a historical
 snapshot; its six-repository structure and test counts are not current evidence.
 
-The manuscript is **not yet a complete research report**. The registered
-trials are complete; the final evidence audit must finish, followed by figure/layout review
-and collaborator checks of authorship and APL provenance. Compilation has been
-verified; compilation alone is not visual quality assurance or publication approval.
+The manuscript is an **exploratory research draft for collaborator review**.
+All eight registered trials are complete. The evidence audit and three-page
+layout review are recorded below; these do not establish publication approval.
+Collaborators must confirm authorship, APL provenance, artifact access and venue
+requirements before submission. A shareable PDF is retained in
+[`output/pdf/nexus-atom-research.pdf`](../../output/pdf/nexus-atom-research.pdf).
 
 - [Architecture and ownership](../ARCHITECTURE.md): two active Nexus repositories,
   external APL coordination, and candidate/evaluator boundaries.
 - [Publication plan](PUBLICATION_PLAN.md): scope and completion requirements;
   dated progress statements should be read alongside actual trial exports.
 - [Claim audit](CLAIM_AUDIT.md): what the evidence can and cannot support.
+- [Completion audit](COMPLETION_AUDIT.md): requirement-level evidence and exact
+  scope of the executed checks.
 - [Summary for Jenniffer](JENNIFFER_SUMMARY.md): current implementation, ownership,
   observed outcomes and proposed collaboration steps; prepared but not sent.
 - [Primary related work](RELATED_WORK.md): verified sources and bounded positioning.

@@ -1,6 +1,9 @@
 # Publication-readiness goal and evaluation plan
 
-Status: active development; all eight registered trials are terminal; manuscript/evidence audit remains active. A completed paper draft is not evidence of completed scientific evaluation. Publication acceptance or novelty is not guaranteed.
+Status: all eight registered trials are terminal; the manuscript and evidence
+audit are prepared for collaborator review. See [the completion audit](COMPLETION_AUDIT.md)
+for executed verification and operational limitations. Publication acceptance or
+novelty is not guaranteed.
 
 ## Research claim to test
 
@@ -87,5 +90,6 @@ A fixed-candidate replay reproduced PPM held-out results with no model calls.
 PPM/combined carries a recorded protected-path inventory deviation from a temporary
 replay copy; tools were disabled and its path was not supplied, but exhaustive
 filesystem withholding is not claimed. The manuscript discloses this limitation.
-The final completion audit must still check all artifacts, claims and reproduction
-instructions before the publication-readiness goal can be marked complete.
+The completion audit records the checked artifacts, claims and reproduction
+instructions. Final repository delivery and merge status must also be verified;
+external submission still requires collaborator review.
