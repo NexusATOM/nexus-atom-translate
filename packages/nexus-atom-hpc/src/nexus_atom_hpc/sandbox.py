@@ -21,6 +21,16 @@ def _quote(path: Path) -> str:
     return json.dumps(str(path.resolve()), ensure_ascii=True)
 
 
+class SandboxExecutionError(RuntimeError):
+    """Retain bounded process output and its final diagnostic on nonzero exit."""
+
+    def __init__(self, returncode: int, stdout: bytes, stderr: bytes):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+        super().__init__(
+            f"Sandbox process exited {returncode}: {stderr.decode(errors='replace')[-2000:]}"
+        )
+
+
 @dataclass(frozen=True)
 class MacOSCandidateSandbox:
     executable: Path
@@ -137,9 +147,7 @@ class MacOSCandidateSandbox:
         try:
             out, err, code = await asyncio.wait_for(asyncio.gather(*tasks), timeout)
             if code:
-                raise RuntimeError(
-                    f"Sandbox process exited {code}: {err.decode(errors='replace')[:2000]}"
-                )
+                raise SandboxExecutionError(code, out, err)
             return out, err
         finally:
             try:
