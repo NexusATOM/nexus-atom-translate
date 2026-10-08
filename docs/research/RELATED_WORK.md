@@ -10,6 +10,8 @@ contribution; they are not an exhaustive novelty search or a claim of priority.
 | [AiiDA 1.0, Huber et al. (2020)](https://www.nature.com/articles/s41597-020-00638-4) | Scientific workflow automation and data provenance are central design goals. | Persistent workflow state and provenance are not new. State the narrower contribution of linking proposal receipts, unchanged candidates, reference checks and terminal outcomes across the APL/Nexus boundary. |
 | [PETSCAgent-Bench, Zhang et al. (2026, v2)](https://arxiv.org/abs/2603.15976v2) | Uses deterministic checks and LLM assessments for multidimensional evaluation of generated PETSc code, with compatible-agent evaluation interfaces. | Scientific-agent evaluation and separating code execution from assessment have close prior work. Our finite FV3 numerical and conservation checks cover a narrower domain and do not replace library-convention or performance evaluation. |
 
+| [State Machine Structured Agents, Millison et al. (2026)](https://ojs.aaai.org/index.php/AAAI-SS/article/view/42579) | Uses explicit structured state and typed tool interfaces for physical-science reasoning, with an ocean-circulation case study. | Cite structured scientific orchestration as prior work. Our translation component is intended to complement that coordination layer; repository-version correspondence still requires provenance confirmation. |
+
 ## Proposed positioning, subject to the final evidence audit
 
 Nexus ATOM is a research prototype for an auditable scientific translation
@@ -28,10 +30,12 @@ across Earth-system models.
 
 ## Citation checks still required
 
-The earlier briefing cites Millison et al., “State machine structured agents for
-physical science reasoning,” DOI 10.1609/aaaiss.v8i1.42579. The DOI resolver could
-not be retrieved in this check. Verify the publisher record and the precise
-relationship to the APL implementation before using it in the revised paper.
-Do not infer paper authorship or implementation provenance from a matching name.
-Confirm author contributions and APL citation preferences with collaborators
-before external submission; no submission is authorized by this work.
+The publisher record for Millison et al., “State Machine Structured Agents for
+Physical Science Reasoning,” was retrieved after the DOI resolver failed. It
+confirms Proceedings of the AAAI Symposium Series 8(1), 474–483, published
+2026-05-18, DOI 10.1609/aaaiss.v8i1.42579, and includes Jennifer Sleeman among the
+authors. Verify the precise relationship between that published architecture
+and the pinned APL checkout before describing them as the identical artifact.
+Do not infer implementation provenance solely from matching authors or terminology.
+Confirm contributions and citation preferences before external submission;
+no submission is authorized by this work.
