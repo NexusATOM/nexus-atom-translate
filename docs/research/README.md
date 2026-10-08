@@ -3,7 +3,7 @@
 The canonical current manuscript is [paper.tex](paper.tex), a standalone IEEE
 conference-format draft. It uses the IEEEtran class specified by the supplied
 conference template and compiles with the Codex desktop editor's built-in
-compiler. References and the architecture figure are embedded; no project
+compiler. References and all six vector figures (TikZ/PGFPlots) are embedded; no project
 bibliography or image files are required. Authorship and venue remain unassigned.
 
 This draft supersedes the workspace's September architecture briefing for
@@ -11,7 +11,7 @@ current implementation descriptions. The older briefing remains a historical
 snapshot; its six-repository structure and test counts are not current evidence.
 
 The manuscript is an **exploratory research draft for collaborator review**.
-All eight registered trials are complete. The evidence audit and three-page
+All eight registered trials are complete. The evidence audit and eight-page
 layout review are recorded below; these do not establish publication approval.
 Collaborators must confirm authorship, APL provenance, artifact access and venue
 requirements before submission. A shareable PDF is retained in
@@ -35,3 +35,22 @@ Actual scientific trial evidence belongs in the GEOS repository:
 `research_artifacts/fv3-exploratory-v1/`. Keep exact generated source unchanged;
 private APL exports and oracle arrays must not be copied into this repository.
 No manuscript has been submitted or sent to anyone by this workflow.
+
+## Scientific-paper revision
+
+The current eight-page manuscript expands the supplied ATOM text into an
+Introduction, Background and Related Work, Translation Component Design,
+Materials and Methods, Results, Discussion, and Conclusion. APL Stateful Agent
+is explicitly the orchestration foundation. Three diagrams explain architecture,
+repair/evaluation flow, and state/provenance; three graphs show the observed PPM
+repair, experimental token use, and workflow time. All graphics are editable
+vector elements in the standalone source. See [revision notes](REVISION_NOTES.md).
+
+Verify the graph data without inference:
+
+```sh
+python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
+```
+
+This verifies the eight exported artifact sets and graph coordinates, and writes
+`paper-data-verification.json`. It does not alter the frozen experiments.

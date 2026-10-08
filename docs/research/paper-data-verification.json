@@ -1,0 +1,77 @@
+{
+  "registration_sha256": "833710fd228ffd293ade71c66d66eb678792c54fa23fc80d0fbb3a53d5b1e2d6",
+  "manuscript_sha256": "6cdc158312b762830a823b6467703d493ab8dbd5e5e064190578418b4192b6bf",
+  "checks": [
+    "all eight artifact exports verified",
+    "token plot coordinates match reported usage",
+    "workflow time plot coordinates match retained elapsed times",
+    "repair counts match numerical reports"
+  ],
+  "trials": [
+    {
+      "kernel": "ppm",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 2,
+      "tokens": 69457,
+      "heldout_cases_passed": 1368
+    },
+    {
+      "kernel": "ppm",
+      "condition": "specialist",
+      "outcome": "failed/rejected",
+      "calls": 1,
+      "tokens": 32375,
+      "heldout_cases_passed": null
+    },
+    {
+      "kernel": "ppm",
+      "condition": "adversarial",
+      "outcome": "failed/rejected",
+      "calls": 2,
+      "tokens": 64749,
+      "heldout_cases_passed": null
+    },
+    {
+      "kernel": "ppm",
+      "condition": "combined",
+      "outcome": "accepted",
+      "calls": 4,
+      "tokens": 133510,
+      "heldout_cases_passed": 1368
+    },
+    {
+      "kernel": "fillz",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 1,
+      "tokens": 14262,
+      "heldout_cases_passed": 14
+    },
+    {
+      "kernel": "fillz",
+      "condition": "specialist",
+      "outcome": "failed/rejected",
+      "calls": 3,
+      "tokens": 43725,
+      "heldout_cases_passed": null
+    },
+    {
+      "kernel": "fillz",
+      "condition": "adversarial",
+      "outcome": "failed/rejected",
+      "calls": 3,
+      "tokens": 42091,
+      "heldout_cases_passed": null
+    },
+    {
+      "kernel": "fillz",
+      "condition": "combined",
+      "outcome": "accepted",
+      "calls": 4,
+      "tokens": 58660,
+      "heldout_cases_passed": 14
+    }
+  ],
+  "interpretation": "One observation per kernel/condition; no statistical superiority inference; workflow time is not kernel performance."
+}
