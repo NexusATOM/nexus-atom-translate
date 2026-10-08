@@ -1,0 +1,37 @@
+[
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-agents/issues/1",
+    "title": "Evaluate live runtimes and specialist quality on representative GEOS tasks",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/1"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-hpc/issues/2",
+    "title": "Unify the scheduler resources interface across local and Slurm backends",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/2"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-hpc/issues/1",
+    "title": "Qualify Discover scheduler recovery, cancellation and accounting",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/3"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-controller/issues/4",
+    "title": "Track NexusATOM plan completion and GEOS production readiness",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/4"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-controller/issues/3",
+    "title": "Roadmap: qualify multi-model scientific workflows beyond the Phase I examples",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/5"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-controller/issues/2",
+    "title": "Publish a coordinated release containing the migrated agents and current workflow features",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/6"
+  },
+  {
+    "old_url": "https://github.com/NexusATOM/nexus-atom-controller/issues/1",
+    "title": "Resolve natural-language objectives into explicit executable goals and site profiles",
+    "new_url": "https://github.com/NexusATOM/nexus-atom/issues/7"
+  }
+]
