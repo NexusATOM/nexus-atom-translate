@@ -1,11 +1,13 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "eed3609e2a9b531dce4364ede90c222fe8b63b8c9552a335dfde202430aed23f",
+  "source_sha256": "14f6fecf49e8e2a9805043b16b9b99d9f489b8e42f520578cdc600d1bd95c357",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "fe3dc03708e80b7743be1d689d10c1c827e9479902f22ee315eb573102f43c85",
-  "pages": 12,
-  "compiler": "existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources",
-  "visual_check": "All 12 pages inspected in figure revision; role table and seven-agent diagram re-rendered and checked after AccelerationAgent rename.",
-  "authorization": "User requested current paper PDF for review on 2026-10-08.",
+  "pdf_sha256": "c55cbcbf57e937522adb0b0ec90bba1a5b908061a858d86768873111a04f459f",
+  "pages": 11,
+  "compiler": "Existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources; native editor compilation also successful",
+  "visual_check": "All 11 pages reviewed in contact sheet; pages 1, 8 and 9 inspected at readable resolution. Latest caption change does not alter geometry.",
+  "evidence": "Completed 28 registered trials and three supplemental audits; excludes ongoing fv3-mechanism-v1 pilot",
+  "authorship": "Unassigned at user request",
+  "authorization": "User requested current paper PDF for review and ongoing manuscript updates.",
   "sent_to_collaborator": false
 }

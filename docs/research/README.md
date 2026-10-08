@@ -1,82 +1,75 @@
-# Research and publication artifacts
+# ATOM-Translate research artifacts
 
-The canonical current manuscript is [paper.tex](paper.tex), a standalone IEEE
-conference-format draft. It uses the IEEEtran class specified by the supplied
-conference template and compiles with the Codex desktop editor's built-in
-compiler. References and all nine vector figures (TikZ/PGFPlots) are embedded; no project
-bibliography or image files are required. Authorship and venue remain unassigned.
+The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
+with embedded references and six editable vector figures. Authorship is
+unassigned at the user's request; no venue or page limit is imposed. The existing
+LaTeX editor compiles this file directly. The exported
+[review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
+binding its source and PDF hashes. Nothing has been submitted or sent.
 
-This draft supersedes the workspace's September architecture briefing for
-current implementation descriptions. The older briefing remains a historical
-snapshot; its six-repository structure and test counts are not current evidence.
+The current scientific argument is that translation must return executed
+acceptance evidence, not only generated code or favorable agent reviews. The
+paper describes ATOM-Translate within ATOM for the Nexus modeling office,
+its integration with **State Machine Structured Agents for Physical Science
+Reasoning**, NOOA's interchangeable inference interface, and the seven GEOS roles.
+The external framework is from the **Johns Hopkins University Applied Physics
+Laboratory**. Tested coordinator dispatch is scripted through its actual runner;
+the translation and review calls use live inference.
 
-The manuscript is an **exploratory research draft for collaborator review**.
-All eight previously registered trials are complete. Their evidence audit is
-retained; it does not establish publication approval. The current source has
-additional architecture material and is being revised under the ATOM-Translate goal.
-Collaborators must confirm authorship, APL provenance, artifact access and venue
-requirements before submission. The prior revision's PDF (not updated by the current in-editor revision) is retained in
-[`output/pdf/nexus-atom-research.pdf`](../../output/pdf/nexus-atom-research.pdf).
+## Current evidence
 
-- [Architecture and ownership](../ARCHITECTURE.md): two active Nexus repositories,
-  external APL coordination, and candidate/evaluator boundaries.
-- [Active research goal](ATOM_TRANSLATE_GOAL.md) and [same-day closure](SAME_DAY_PUBLICATION_PLAN.md): current scope and acceptance criteria.
-- [Original publication plan](PUBLICATION_PLAN.md): historical scope; dated progress statements should be read alongside actual trial exports.
-- [Claim audit](CLAIM_AUDIT.md): what the evidence can and cannot support.
-- [Completion audit](COMPLETION_AUDIT.md): requirement-level evidence and exact
-  scope of the executed checks.
-- [Summary for Jenniffer](JENNIFFER_SUMMARY.md): current implementation, ownership,
-  observed outcomes and proposed collaboration steps; prepared but not sent.
-- [Primary related work](RELATED_WORK.md): verified sources and bounded positioning.
-- [Agentic translation](AGENTIC_TRANSLATION.md): bounded review and repair implementation.
-- [Candidate isolation](CANDIDATE_ISOLATION.md): tested controls and open limits.
+The two main cohorts contain all 28 registered trials over five related FV3
+translation tasks. Numerical repair, self-review and specialist review each
+accept 7/7; one-shot generation accepts 3/7. The remaining one-shot outcomes are
+one numerical rejection, one runtime failure and two supervision timeouts.
+Total measured effort is 76 physical calls and 2,128,983 reported tokens.
+Numerical repair uses nine calls, self-review 28, and specialist review 32.
+These observations do not establish specialist superiority or equivalence.
 
-Actual scientific trial evidence belongs in the GEOS repository:
-`docs/FV3_STUDY.md`, `docs/FV3_RESULTS.md`, and
-`research_artifacts/fv3-exploratory-v1/`. Keep exact generated source unchanged;
-private APL exports and oracle arrays must not be copied into this repository.
-The separately registered NOOA pilot is retained under
-`research_artifacts/fv3-nooa-pilot-v1/`. Run
-`python docs/research/analyze_nooa_pilot.py --geos ../nexus-atom-geos` to verify
-registration, artifact hashes, exact generated source and physical-call usage.
-The resulting [analysis](nooa-pilot-analysis.json) explicitly identifies unexported
-trials; these must not be counted as failures or successes.
-No manuscript has been submitted or sent to anyone by this workflow.
+Three separate audits retain their own identities: both timed-out candidates
+pass unchanged after delayed inspection; all six paired pre/post-review extension
+proposals pass; and an explicitly authored two-expression transport mutation
+passes the physical invariants while failing two development and six held-out
+numerical checks. This last result illustrates why conservation and reference
+fidelity are complementary checks. It is not a new physical parameterization.
 
-## Scientific-paper revision
+Exact sources, trial exports and supplemental audits are indexed in the GEOS
+repository's `research_artifacts/TRANSLATION_EXPERIMENTS.md`. The principal cohort
+is `fv3-role-comparison-v2`; the extension is `fv3-complexity-v1`. The older
+`fv3-exploratory-v1` and `fv3-nooa-pilot-v1` records are historical, separately
+registered studies and are not pooled into the current paper.
 
-The current manuscript expands the supplied ATOM text into an
-Introduction, Background and Related Work, Translation Component Design,
-Materials and Methods, Results, Discussion, and Conclusion. State Machine Structured Agents for Physical Science Reasoning
-is explicitly the orchestration foundation. Five diagrams explain architecture, seven GEOS roles, repair/evaluation flow,
-state/provenance, and conservation-based rejection. Four graphs show historical
-PPM repair, the spatial localization and correction of NOOA PPM errors,
-NOOA trial resource use, and the precision-specific failure. All graphics are editable
-vector elements in the standalone source. See [revision notes](REVISION_NOTES.md).
+The new eight-trial `fv3-mechanism-v1` executable-probe pilot is separately
+registered. It is not part of the current paper's 28-trial results. Pending,
+unrun and failed trials must remain visible; no favorable outcome is assumed.
 
-Verify the graph data without inference:
+## Verify the manuscript data
+
+With the workspace Python packages installed:
 
 ```sh
 python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 ```
 
-This verifies the eight historical exported artifact sets and the spatial graph
-coordinates against `repair-spatial-evidence.json`, and writes
-`paper-data-verification.json`. The spatial aggregate can be recomputed with
-`derive_spatial_repair.py --experiment <retained-private-experiment-directory>`;
-its receipt records hashes of the four input files. Raw reference arrays remain
-private. The conservation diagram is illustrative arithmetic, explicitly distinct
-from executed trials. These operations do not alter the frozen experiments.
+This checks exact generated sources and artifact hashes for all 28 trials,
+measured calls/tokens, outcome and effort plot coordinates, the six review pairs,
+delayed audits, and the arithmetic-audit figure cells. It writes
+[paper-data-verification.json](paper-data-verification.json). These are explicit
+data checks, not automatic verification of every prose claim. No inference runs.
+The raw private orchestration output and oracle arrays are not publication assets.
 
-The active [ATOM-Translate goal](ATOM_TRANSLATE_GOAL.md) defines the
-model-independent architecture and separates new NOOA experiments from the
-frozen earlier study. Nexus is the modeling office; ATOM is the project.
+## Reading guide
 
-## Current review PDF
+- [Summary for Jenniffer](JENNIFFER_SUMMARY.md): integration, ownership and findings;
+  prepared for discussion but not sent.
+- [Claim audit](CLAIM_AUDIT.md): claims supported by current evidence.
+- [Architecture](../ARCHITECTURE.md): two active Nexus repositories and external orchestration.
+- [Related work](RELATED_WORK.md): source-backed context; the paper contains current citations.
+- [Candidate isolation](CANDIDATE_ISOLATION.md): tested execution controls and limits.
+- [Earlier completion audit](COMPLETION_AUDIT.md) and [original plan](PUBLICATION_PLAN.md):
+  historical development records, not the current numerical results.
 
-At the user's request on 8 October 2026, the current source was exported to
-[the 12-page ATOM-Translate review PDF](../../output/pdf/atom-translate-paper.pdf).
-All pages were rendered and visually inspected. The adjacent JSON receipt records
-source and PDF hashes. This explicitly requested export supersedes the earlier
-no-export restriction for this deliverable; the LaTeX editor remains open.
-Authorship remains a placeholder and nothing was sent to a collaborator.
+No full-model GEOS climate validation, CUDA/Discover result, kernel speedup,
+ECCO/ModelE/LIS scientific translation, Julia qualification or novel physics is
+claimed. The paper is a collaborator-review research draft; authorship, scientific
+review, artifact accessibility and venue requirements still precede submission.
