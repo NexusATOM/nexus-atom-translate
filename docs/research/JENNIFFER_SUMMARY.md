@@ -4,12 +4,21 @@ Prepared for discussion with Jenniffer; not sent or submitted. Updated 8 October
 2026 from the completed comparison, supplemental audits and registered follow-ups.
 
 ATOM-Translate is the code translation component of ATOM, the modernization
-project developed for the Nexus modeling office. It builds on **State Machine
+project exploring technologies for the **NASA Earth Modeling Nexus**, an
+integrated modeling community including GEOS, ModelE, ECCO, LIS and ISSM. It builds on **State Machine
 Structured Agents for Physical Science Reasoning**, developed at the **Johns
 Hopkins University Applied Physics Laboratory** and implemented in
 `Stateful-Orchestration`. That framework owns project-level coordination;
 ATOM-Translate provides a bounded translation capability with independently
 executed numerical acceptance and a persistent result.
+
+ATOM aims to implement AI agents for translation of GEOS dynamical-core model
+elements and orchestration of translation agents, a GEOS CF emulator and a
+Noah-MP emulator. The intended impact is an assessment of science quality and
+explainability of new outputs, reducing risk and building confidence before larger
+refactoring investments for other Nexus models. The present paper evaluates the
+translation component; it does not report completed emulator integration or a
+systematic project-wide assessment of explainability.
 
 ## What we integrated
 
@@ -67,7 +76,7 @@ physical invariants, not a claim of discovering new physics.
 
 The reusable contribution is a scientific acceptance boundary: the orchestrator
 receives code together with the evidence needed to judge it. This supports future
-GEOS, ECCO, ModelE and LIS adapters while keeping each model's scientific criteria
+GEOS, ModelE, ECCO, LIS and ISSM adapters while keeping each model's scientific criteria
 explicit. Only the FV3/JAX routine cases are numerically qualified here; other
 model/backend combinations remain prospective or synthetic demonstrations.
 

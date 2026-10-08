@@ -9,9 +9,16 @@ binding its source and PDF hashes. Nothing has been submitted or sent.
 
 The current scientific argument is that translation must return executed
 acceptance evidence, not only generated code or favorable agent reviews. The
-paper describes ATOM-Translate within ATOM for the Nexus modeling office,
+paper describes ATOM-Translate within ATOM for the NASA Earth Modeling Nexus,
+an integrated modeling community including GEOS, ModelE, ECCO, LIS and ISSM,
 its integration with **State Machine Structured Agents for Physical Science
 Reasoning**, NOOA's interchangeable inference interface, and the seven GEOS roles.
+ATOM explores relevant technologies, implements agents for GEOS dynamical-core
+code translation, and aims to orchestrate those agents with GEOS CF and Noah-MP
+emulators. Its intended impact is assessment of science quality and explainability
+and reduced risk in larger refactoring investments for other Nexus models. The
+paper evaluates the translation component; emulator orchestration and the full
+project-level impact are not reported as completed results.
 The external framework is from the **Johns Hopkins University Applied Physics
 Laboratory**. Tested coordinator dispatch is scripted through its actual runner;
 the translation and review calls use live inference.
