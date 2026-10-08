@@ -31,12 +31,16 @@ ATOM_TEST_MACOS_SANDBOX=1 python -m pytest packages/nexus-atom-hpc/tests/test_sa
 
 The integration test is explicitly opt-in because nested sandbox setup may be prohibited by the caller's host policy. If sandbox setup fails, stop; do not rerun candidate code outside it. During development in Codex the nested sandbox was unavailable in ordinary tool execution; an approved host invocation was required for the negative-control tests. The recorded run used macOS 26.6.2, Python 3.13 and JAX 0.8.0. All three sandbox tests passed, including timeout and output-overflow checks, and the JAX probe passed all five controls. See [probe evidence](sandbox-probe.json).
 
-## Remaining gates
+## Integration responsibilities and remaining limits
 
 - Bind candidate bytes, staged inputs, driver, policy, runtime dependencies and outputs into immutable experiment evidence. A filesystem owner can alter inputs or libraries; this runner does not defend against a malicious host operator.
 - Keep authoritative expected outputs outside the candidate process. Never accept a candidate-produced `passed` flag or numerical score. The parent evaluator must compare bounded raw outputs to independently computed reference values.
 - Hard CPU time, wall time and output size are enforced. A hard RAM cap remains unverified: this macOS host rejects `RLIMIT_AS` and `RLIMIT_DATA` limits, including outside the enclosing tool sandbox. Do not claim memory isolation or unattended hostile-code readiness. A backend with validated memory limits is needed for that guarantee.
-- Integrate this runner with the source-generation/repair workflow and separately isolate the model runtime. Candidate isolation does not prove that Codex cannot read a checked-in solution.
+- The registered PPM/fillz study integrates this runner with source generation
+  and repair, and separately applies protected paths to the model runtime.
+  Candidate isolation does not prove that Codex cannot read a checked-in solution.
+  The PPM combined trial records a transient candidate copy outside those paths;
+  that limitation must accompany the reported outcome.
 - Add and validate another backend for Linux/Discover before claiming portability. There is no fallback to unrestricted execution.
 
 This boundary reduces accidental access and blocks the tested negative controls. OS vulnerabilities, side channels, untested IPC avenues and overly broad trusted-runtime selection remain outside the evidence. Do not present it as a production multi-tenant execution service.

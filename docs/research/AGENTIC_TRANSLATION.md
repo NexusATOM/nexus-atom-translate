@@ -20,7 +20,12 @@ backend = AgenticTranslationBackend(
 # Register backend with the approved model and pass that service to APLTranslationAgent.
 ```
 
-This example describes configuration, not authorization to launch calls. The current study still needs verified model-context isolation, frozen cases, appropriate candidate resource isolation and a bounded live pilot. Do not pass generated Python to the original unrestricted reviewed-code validator.
+This abbreviated example describes configuration, not authorization to launch
+calls or a complete isolation profile. Use the GEOS registered launcher for
+protected-path configuration, frozen cases and the isolated candidate evaluator.
+The eight-trial study has completed with the limitations in the claim audit,
+including one protected-path inventory deviation. Do not pass generated Python
+to the original unrestricted reviewed-code validator.
 
 ## Execution and acceptance
 
@@ -42,4 +47,10 @@ Malformed proposals, syntax errors, transport failures, exhausted call budgets a
 
 Scripted runtime and evaluator fixtures exercise all four modes through `APLTranslationAgent` and the real persistent `TranslationService`. They verify numerical repair, shared budget exhaustion, rejection of agent pass claims, no forwarding of hidden evaluator fields, single held-out evaluation, development-failure gating and completed-run idempotency. The translation test group passed 21 tests with three environment-dependent skips in the local base environment.
 
-These tests establish control flow, not source-translation quality, actual external APL scheduler execution with this backend, or numerical fidelity. The isolated PPM evaluator has separately passed reviewed-port/negative controls; binding frozen PPM development and held-out suites into this backend is subsequent work.
+These fixture tests establish control flow, not source-translation quality.
+Separate registered PPM and fillz trials now exercise this backend through the
+pinned APL runner with frozen development and held-out suites. Their live model
+outcomes, response-contract failures and inspection interventions are retained
+in the GEOS repository's `research_artifacts/fv3-exploratory-v1/`. APL dispatch
+remains scripted. See the [summary](JENNIFFER_SUMMARY.md) and
+[claim audit](CLAIM_AUDIT.md) for the measured scope.

@@ -1,0 +1,10 @@
+{
+  "source": "docs/research/paper.tex",
+  "source_sha256": "b177987fab3a714bb7cb39e44cb253edab8fcee7793e78b19dbdb632a59f98fc",
+  "pdf": "output/pdf/nexus-atom-research.pdf",
+  "pdf_sha256": "e5c4775277f37c13bc43613f3d91c7ce9efabd71c6d7ef61a2298d68bdde4b98",
+  "native_compilation": "success",
+  "export_engine": "existing Tectonic 0.17.0, cached resources and user-supplied IEEEtran.cls",
+  "visual_review": "All three final PDF pages rendered with pdftoppm and inspected; no clipping or overlap observed.",
+  "status": "internal research draft; authorship and venue unassigned"
+}
