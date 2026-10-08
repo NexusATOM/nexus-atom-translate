@@ -1,7 +1,7 @@
 # ATOM-Translate research artifacts
 
 The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
-with embedded references and six editable vector figures. Authorship is
+with embedded references and seven editable vector figures. Authorship is
 unassigned at the user's request; no venue or page limit is imposed. The existing
 LaTeX editor compiles this file directly. The exported
 [review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
@@ -39,9 +39,13 @@ is `fv3-role-comparison-v2`; the extension is `fv3-complexity-v1`. The older
 `fv3-exploratory-v1` and `fv3-nooa-pilot-v1` records are historical, separately
 registered studies and are not pooled into the current paper.
 
-The new eight-trial `fv3-mechanism-v1` executable-probe pilot is separately
-registered. It is not part of the current paper's 28-trial results. Pending,
-unrun and failed trials must remain visible; no favorable outcome is assumed.
+The separate eight-trial `fv3-mechanism-v1` executable-probe pilot is complete:
+three accepted the authored mutation after repair; five stopped at tool contracts.
+Its team trace turns one executed counterexample into a passing repair, but the
+general and independent workflows also correct the mutation. The paper describes
+this pilot separately, including every failure; it is not pooled with the 28
+fresh-translation trials. Subsequent interface fixes pass 19 focused tests but
+have not been evaluated in new live trials.
 
 ## Verify the manuscript data
 
@@ -53,7 +57,7 @@ python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 
 This checks exact generated sources and artifact hashes for all 28 trials,
 measured calls/tokens, outcome and effort plot coordinates, the six review pairs,
-delayed audits, and the arithmetic-audit figure cells. It writes
+delayed audits, the arithmetic-audit figure cells, and the separate pilot trace. It writes
 [paper-data-verification.json](paper-data-verification.json). These are explicit
 data checks, not automatic verification of every prose claim. No inference runs.
 The raw private orchestration output and oracle arrays are not publication assets.

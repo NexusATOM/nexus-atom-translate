@@ -1,13 +1,15 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "14f6fecf49e8e2a9805043b16b9b99d9f489b8e42f520578cdc600d1bd95c357",
+  "source_sha256": "40d9418c5c62765b7a3e05415c7906a9a3bcb6fc86b58ff251fd05e39034d1c1",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "c55cbcbf57e937522adb0b0ec90bba1a5b908061a858d86768873111a04f459f",
+  "pdf_sha256": "1e17478821cc81fae2a5f7f0f7374fd2e216479358daf95083bc6480a2b785d8",
   "pages": 11,
+  "figures": 7,
   "compiler": "Existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources; native editor compilation also successful",
-  "visual_check": "All 11 pages reviewed in contact sheet; pages 1, 8 and 9 inspected at readable resolution. Latest caption change does not alter geometry.",
-  "evidence": "Completed 28 registered trials and three supplemental audits; excludes ongoing fv3-mechanism-v1 pilot",
+  "visual_check": "All pages rendered and reviewed in contact sheets; results, arithmetic and collaboration figures inspected at readable resolution, with final abstract and references checked.",
+  "evidence": "28 registered translation trials and three supplemental audits; a separate eight-trial shared-proposal pilot is reported without pooling",
   "authorship": "Unassigned at user request",
-  "authorization": "User requested current paper PDF for review and ongoing manuscript updates.",
+  "code_checks": "19 focused interface/control tests passed; source/evidence data checks passed",
+  "authorization": "User requested current review PDF and ongoing manuscript updates.",
   "sent_to_collaborator": false
 }

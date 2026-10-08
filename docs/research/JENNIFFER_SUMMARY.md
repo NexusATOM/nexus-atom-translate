@@ -74,9 +74,14 @@ model/backend combinations remain prospective or synthetic demonstrations.
 Specialization should next be tested through concrete work products—dependency
 contracts, executable counterexamples and evidence-driven repairs—with the same
 tools and budgets available to single-agent baselines. A separately registered
-eight-trial shared-proposal pilot is underway; its outcomes are not included above.
-It uses one accepted coupled candidate and an authored mutation, so even favorable
-results would remain a narrow mechanism finding.
+eight-trial shared-proposal pilot is complete and remains separate from the
+comparison above. Three workflows correct an authored mutation; five trials stop
+at interface contracts. The team provides one concrete trace: a requested probe
+fails despite passing smoke and physical checks, a later role repairs the source,
+and all 128 final checks pass. General repair and independent proposals also
+correct the mutation. This demonstrates executable collaboration, not a team
+advantage. The interface defects have subsequent tested fixes, without rewriting
+trial outcomes or claiming a new live evaluation.
 
 Before publication, agree on author contributions, attribution and the external
 checkout's relationship to the published method, artifact access, and a venue.

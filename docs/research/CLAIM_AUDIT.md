@@ -29,6 +29,11 @@ not independent agent-study observations. Equal ceilings do not mean equal
 consumed compute. Extension tasks were selected after the principal comparison;
 post-hoc audits are labeled and never replace registered outcomes.
 
-The separate `fv3-mechanism-v1` pilot is not included in these results until
-completed and audited. It tests a shared accepted proposal and an authored
-mutation; it cannot supply general superiority or cross-model replication.
+The separate `fv3-mechanism-v1` pilot completed all eight trials: three accepted
+repairs, four probe-contract failures and one proposal-contract failure. It used
+28 calls and 986,000 reported tokens. Its team mutation trial demonstrates one
+executed counterexample-to-repair trace with 128 final passes. General repair and
+independent proposals also correct the mutation; this is not team superiority.
+The same unique failing probe persists across two actions and must not be counted
+as two discoveries. Subsequent contract fixes pass 19 focused tests, but have no
+new live-model qualification. The frozen results remain unchanged.

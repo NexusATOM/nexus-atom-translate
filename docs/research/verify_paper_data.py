@@ -57,9 +57,12 @@ def verify(geos, base):
             sum(r["reported_tokens"] for r in group),
         )
         assert actual == expected
-        totals[arm] = dict(
-            accepted=actual[0], trials=len(group), calls=actual[1], tokens=actual[2]
-        )
+        totals[arm] = {
+            "accepted": actual[0],
+            "trials": len(group),
+            "calls": actual[1],
+            "tokens": actual[2],
+        }
     assert sum(a["primary"]["ties"] for a in analyses) == 7
     assert all(
         a["primary"]["team_wins"] == a["primary"]["team_losses"] == 0 for a in analyses
@@ -131,26 +134,72 @@ def verify(geos, base):
                     + f"!{min(100, round(abs(value) / flux['maximum_absolute_flux_difference'] * 100))}!white"
                 )
                 assert f"\\fill[{color}] ({i},{j}) rectangle ({i + 1},{j + 1});" in tex
-    record = dict(
-        manuscript_sha256=sha(base / "paper.tex"),
-        input_sha256=inputs,
-        checks=[
+    pilot_root = artifacts / "fv3-mechanism-v1"
+    for relative, digest in read(pilot_root / "sha256.json").items():
+        path = (pilot_root / relative).resolve()
+        assert path.is_relative_to(pilot_root.resolve()) and sha(path) == digest
+    pilot = read(pilot_root / "analysis.json")
+    assert pilot["completed"] == 8 and pilot["accepted"] == 3
+    assert sum(r["calls"] for r in pilot["trials"]) == 28
+    assert sum(r["tokens"] for r in pilot["trials"]) == 986000
+    assert sum(r["failure_category"] == "probe_contract" for r in pilot["trials"]) == 4
+    assert (
+        sum(r["failure_category"] == "proposal_contract" for r in pilot["trials"]) == 1
+    )
+    trace = read(pilot_root / "mechanism-v1-B-team/evidence-history.json")
+    assert [a["role"] for a in trace] == [
+        "architecture",
+        "validation",
+        "adversarial",
+        "repository",
+    ]
+    assert [a["evidence"]["probes"]["cases"] for a in trace] == [4, 8, 9, 13]
+    assert [len(a["evidence"]["probes"]["failed_cases"]) for a in trace] == [1, 1, 0, 0]
+    assert (
+        trace[0]["evidence"]["probes"]["failed_cases"]
+        == trace[1]["evidence"]["probes"]["failed_cases"]
+    )
+    assert trace[0]["evidence"]["probes"]["max_absolute_error"] == 0.00797128677368164
+    assert all(a["evidence"]["development"]["passed"] for a in trace)
+    assert all(not a["evidence"]["probes"]["physics_failures"] for a in trace)
+    assert (
+        trace[2]["evidence"]["candidate_sha256"]
+        == trace[3]["evidence"]["candidate_sha256"]
+    )
+    final = read(pilot_root / "mechanism-v1-B-team/validation.json")
+    assert final["passed"] and final["cases"] == 128
+    for text in (
+        "1/4 fails numerically",
+        "1/8 fails",
+        "0/9 fails",
+        "0/13 fails",
+        "128/128 pass",
+        "986,000",
+    ):
+        assert text in tex
+    inputs["fv3-mechanism-v1/sha256.json"] = sha(pilot_root / "sha256.json")
+    record = {
+        "manuscript_sha256": sha(base / "paper.tex"),
+        "input_sha256": inputs,
+        "checks": [
             "28 exact generated-source and hash-checked exports",
             "registered outcomes, calls and tokens",
             "28 outcome symbols and 28 effort-plot coordinates",
             "six paired review replays on both splits",
             "two unchanged delayed candidates; original timeouts retained",
             "controlled arithmetic rejection and all flux figure cells",
+            "eight separate pilot outcomes and exact counterexample-to-repair trace",
         ],
-        totals=totals,
-        trials=rows,
-        scope="Named data checks only, not a proof of prose completeness or statistical superiority. No new inference.",
-    )
+        "pilot": pilot,
+        "totals": totals,
+        "trials": rows,
+        "scope": "Named data checks only, not a proof of prose completeness or statistical superiority. No new inference.",
+    }
     (base / "paper-data-verification.json").write_text(
         json.dumps(record, indent=2) + "\n"
     )
     print(
-        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays and three audit sets."
+        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays, three audit sets, and the separate eight-trial pilot."
     )
 
 
