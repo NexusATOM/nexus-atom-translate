@@ -12,6 +12,8 @@
       "repeat": 1,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 192.0186557499983,
       "development": [
         {
@@ -33,6 +35,8 @@
       "repeat": 1,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 165.02152024999668,
       "development": [
         {
@@ -54,6 +58,8 @@
       "repeat": 1,
       "unknown_usage_calls": 1,
       "error_type": null,
+      "error": "TimeoutError: ",
+      "failure_category": "TimeoutError",
       "elapsed_seconds_including_inspection": 482.56417554100335,
       "development": []
     },
@@ -68,6 +74,8 @@
       "repeat": 1,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 334.7407657080039,
       "development": [
         {
@@ -95,6 +103,8 @@
       "repeat": 2,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 118.56274979099544,
       "development": [
         {
@@ -116,6 +126,8 @@
       "repeat": 2,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 193.38072504199954,
       "development": [
         {
@@ -137,6 +149,8 @@
       "repeat": 2,
       "unknown_usage_calls": 0,
       "error_type": null,
+      "error": null,
+      "failure_category": null,
       "elapsed_seconds_including_inspection": 177.27963562500372,
       "development": [
         {

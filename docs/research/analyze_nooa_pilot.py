@@ -72,6 +72,12 @@ for trial, row in zip(envelope["specification"]["trials"], rows, strict=True):
     row.update(
         unknown_usage_calls=unknown,
         error_type=summary["error_type"],
+        error=summary["error"],
+        failure_category=(
+            "TimeoutError"
+            if (summary["error"] or "").startswith("TimeoutError:")
+            else summary["error_type"]
+        ),
         elapsed_seconds_including_inspection=summary[
             "elapsed_seconds_including_inspection"
         ],

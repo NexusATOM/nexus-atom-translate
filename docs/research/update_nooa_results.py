@@ -28,7 +28,7 @@ assert [d["failed"] for d in repair["development"]] == [216, 0]
 assert repair["heldout_cases_passed"] == 1368
 assert by_id["fv3-nooa-pilot-v1-ppm-single-2"]["heldout_cases_passed"] == 1368
 assert all(r["heldout_cases_passed"] == 14 for r in rows if r["kernel"] == "fillz")
-assert by_id["fv3-nooa-pilot-v1-ppm-combined-1"]["error_type"] == "TimeoutError"
+assert by_id["fv3-nooa-pilot-v1-ppm-combined-1"]["failure_category"] == "TimeoutError"
 lines, accepted, failed = [], [], []
 for index, row in enumerate(rows, 1):
     if row["outcome"] == "accepted":
@@ -36,7 +36,7 @@ for index, row in enumerate(rows, 1):
         outcome = "Accepted after repair" if repaired else "Accepted"
         accepted.append(f"({index},{row['tokens'] / 1000:.3f})")
     else:
-        outcome = row["error_type"] or "Rejected"
+        outcome = row["failure_category"] or "Rejected"
         failed.append(f"({index},{row['tokens'] / 1000:.3f})")
     unknown = r"$^{\dagger}$" if row["unknown_usage_calls"] else ""
     lines.append(
