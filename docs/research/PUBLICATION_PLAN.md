@@ -1,6 +1,6 @@
 # Publication-readiness goal and evaluation plan
 
-Status: active development; no live-agent study result yet. A completed paper draft is not evidence of completed scientific evaluation. Publication acceptance or novelty is not guaranteed.
+Status: active development; one registered live candidate-generation trial completed, seven remain unrun. A completed paper draft is not evidence of completed scientific evaluation. Publication acceptance or novelty is not guaranteed.
 
 ## Research claim to test
 
@@ -12,7 +12,7 @@ The current reviewed PPM port is a comparison artifact, not an agent-generated r
 
 1. A source-to-candidate agent path, bounded repair/revalidation loop, and explicit specialist/adversarial configurations using the APL component boundary.
 2. An evaluator that keeps candidate execution separate from authoritative reference evidence and denies access to the existing target implementation. Untrusted generated Python must not run unrestricted in the host workspace.
-3. Pinned Fortran references, development cases and held-out evaluation cases for FV3 PPM and an additional independently selected kernel. xppm/yppm are related routines and must not be counted as independent model generalization. The second kernel is to be selected after dependency/provenance review; ECCO/ModelE support will not be invented from toy examples.
+3. Pinned Fortran references, development cases and held-out evaluation cases for FV3 PPM and an additional independently selected kernel. xppm/yppm are related routines and must not be counted as independent model generalization. The additional kernel is pinned FV3 fillz, with independent mass checks and separate frozen splits; ECCO/ModelE support will not be invented from toy examples.
 4. Matched-budget single-agent, specialist-review, adversarial-review and combined conditions; immutable run manifests and complete failure/usage records. Dry-run tests exercise these conditions without model calls.
 5. Reproducible result tables/figures, updated APL/two-repository architecture diagrams, a related-work and claim audit, and an evidence-grounded IEEE-style manuscript and summary for Jenniffer.
 
@@ -22,7 +22,7 @@ The owner delegated model choice and requested use of the existing ChatGPT/Codex
 
 Use one explicitly selected subscription-available model and fixed reasoning setting across conditions. The earlier proposed API model/cost cap is superseded as the initial runtime route; `gpt-6-sol` access was confirmed by the initial native-subscription transport response; freeze its settings and record the alias before study trials. Record requested and returned model identifiers separately; do not invent an immutable snapshot when only an alias is available. Subscription token usage is measurable when reported, but dollar cost is unknown, not a zero-cost performance claim.
 
-The experimental `CodexRuntime` transport has a per-instance two-call default, time/output bounds and failure receipts. These are not durable experiment budgets or hard token limits. A SQLite `CallLedger` now provides persistent call reservations across restarts and concurrent workers. Before live study execution, bind it into the study launcher, verify tool/context isolation, and test the actual CLI protocol. Begin with a bounded two-call transport/source-proposal smoke test, not the full study. No live trials have yet run through the new adapter. See [runtime limitations](../../packages/nexus-atom-agents/docs/CODEX_RUNTIME.md).
+The experimental `CodexRuntime` transport has a per-instance two-call default, time/output bounds and failure receipts. These are not durable experiment budgets or hard token limits. A SQLite `CallLedger` now provides persistent call reservations across restarts and concurrent workers. Before live study execution, bind it into the study launcher, verify tool/context isolation, and test the actual CLI protocol. Begin with a bounded two-call transport/source-proposal smoke test, not the full study. The two-call pilot is exhausted and preserved: transport smoke plus a PPM proposal rejected on development cases. The separately registered fillz single-agent trial passed 14 development and 14 held-out checks on one native subscription call; seven registered conditions remain unrun. APL dispatch was scripted and a supervising Codex assistant inspected the unchanged candidate before execution. See [runtime limitations](../../packages/nexus-atom-agents/docs/CODEX_RUNTIME.md).
 
 Official authentication source: https://learn.chatgpt.com/docs/auth
 
@@ -48,3 +48,19 @@ Performance is secondary: JAX compilation, transfers and synchronized steady exe
 ## Completion gates
 
 Offline infrastructure and tests can finish while live-runtime isolation and trial-budget gates are being implemented. The overall goal remains incomplete until the authorized live trials run, results/failures are retained, the claims and manuscript match that evidence, and another person can reproduce the documented examples. Null or negative findings are valid results; success cannot be manufactured by substituting the reviewed port for a failed agent output.
+
+## Registered study and current evidence
+
+The GEOS repository now contains `docs/FV3_STUDY.md` and an immutable-by-convention
+registration digest `833710fd228ffd293ade71c66d66eb678792c54fa23fc80d0fbb3a53d5b1e2d6`.
+It specifies eight exploratory kernel/condition trials, with equal ceilings of
+eight calls, two evaluated candidates and 600 seconds each. These are not equal
+consumed-token budgets; the native CLI has no verified hard token bound. Actual
+usage and interventions must be reported separately. The sole completed trial
+consumed one call and 14,262 reported tokens; dollar cost remains unknown.
+
+Evidence lives at `research_artifacts/fv3-exploratory-v1/fillz-single-1/` in the
+GEOS repository. It includes the exact request, unchanged generated candidate,
+numerical reports and hash-bound supervising-assistant inspection. APL source
+and raw oracle outputs remain private. Do not describe the scripted APL
+coordinator as a live-model planner or this inspected trial as unattended.
