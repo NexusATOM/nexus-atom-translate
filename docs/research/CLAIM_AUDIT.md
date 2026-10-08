@@ -1,56 +1,58 @@
-# Publication claim audit
+# Current publication claim audit
 
-This is a claim boundary, not a completion certificate. Actual trial results live
-in the GEOS repository under `research_artifacts/fv3-exploratory-v1/`; the frozen
-registration is `docs/fv3-study-registration.json`. All eight registered trials
-have terminal exports; the result table has been regenerated from their verified
-artifact hashes. This does not establish that every publication deliverable is complete.
+Evidence snapshot: 28 trials in `fv3-role-comparison-v2` and `fv3-complexity-v1`,
+plus three explicitly separate audits and separately registered follow-ups. Earlier studies remain historical records.
+This is a claim boundary, not a publication acceptance certificate.
 
-| Proposed claim | Evidence required | Current defensible wording |
-| --- | --- | --- |
-| APL orchestrates Nexus translation | Execution through the pinned APL runner, request identity, authoritative terminal result | Scripted FunctionModel dispatch through APL invokes a bounded Nexus translation component. This does not establish a live-model APL planner. |
-| Agents translate real scientific source | Exact pinned Fortran input, recorded live prompt/output, unchanged candidate, executed reference comparison | Actual source-to-JAX inference has been run. Report individual numerical outcomes; reviewed ports and scripted controls are separate. |
-| Specialist/adversarial review improves translation | Repeated matched trials, uncertainty at trial/kernel level, retained failures, comparable resource accounting | Not established. The current exploratory design has one trial per kernel/condition and equal ceilings, not equal consumed tokens. |
-| Numerical fidelity | Development and held-out reference checks, fixed tolerances, independent invariants | Finite CPU kernel checks for the tested domains; not universal equivalence, gradient fidelity, long-horizon stability or full GEOS science acceptance. |
-| Generalization | Independent kernels and ultimately separate models with real references | PPM and fillz exercise different algorithms within FV3. xppm/yppm are related axes, not independent model replications. ECCO/ModelE support is not established. |
-| Reliable rejection | Wrong-code and false-success controls; authoritative evidence gate | Tested controls reject deliberate wrong candidates and unexecuted success claims. No quantified general false-acceptance probability follows from a small control set. |
-| Recovery without duplicate work | Interrupted-process tests, call reservations, terminal replay, verified artifacts | Component recovery and terminal replay are tested within documented single-host limits. The study launcher does not resume interrupted generation; reservations stay consumed. |
-| Safe unattended execution | Verified isolation, resource limits and a reviewed threat model | Not established. macOS path/network/process restrictions are tested; hard RAM limits remain unverified. Source inspections are recorded interventions. |
-| Reproducibility | Source/manifest/environment hashes, exact prompts and candidates, commands, original reference available | Artifacts enable audit and replay of the numerical checks. Stochastic model aliases and unavailable returned snapshot IDs prevent a promise of identical regenerated candidates. |
-| Cost efficiency | Actual usage, failures included, measured billing and comparable workloads | Report observed input/output tokens and calls. Subscription dollar cost is unknown; generic ledger cost defaults must not be interpreted as measured zero cost. |
-| Performance acceleration | Equivalent native/JAX timing scopes, warmup/compile separation, synchronization, repeated measurements | No GEOS, GPU or kernel speedup claim is currently supported by the live translation study. Trial latency is workflow time, including inspection and evaluation. |
-| Novel research contribution | Related-work comparison and evidence of a specific distinction | Candidate contribution: the integrated, auditable boundary between APL coordination and reference-checked scientific translation. Novelty and publication acceptance are not established. |
+| Claim | Evidence and defensible interpretation |
+| --- | --- |
+| Translation integrates with stateful orchestration | Pinned actual runner, scripted coordinator dispatch, typed requests, authoritative completion checks. No measured autonomous-planner benefit or non-stateful ablation. |
+| Real Fortran-to-JAX translation | Live NOOA generation, exact retained candidates and original Fortran references for five related FV3 tasks. Not five independent Earth-system models. |
+| Numerical feedback enables repair | Three observed within-trial trajectories reduce 96, 160 and two development failures to zero, followed by held-out acceptance. Not a population treatment-effect estimate. |
+| Specialists outperform a single agent | **Not established.** Numerical repair, self-review and team each accept 7/7; repair uses 9 calls, self-review 28 and team 32. Six paired replays find no review-induced correctness rescue. |
+| One-shot is numerically wrong in 4/7 | **Incorrect wording.** It has one numerical rejection, one runtime failure and two supervision timeouts; both delayed candidates pass unchanged. Workflow completion and numerical fidelity differ. |
+| Conservation establishes correctness | **False in the controlled audit.** A two-expression mutation passes physical checks but fails two development and six held-out reference checks. |
+| New physics was discovered | **Not established.** Arithmetic sensitivity is a numerical finding; no new parameterization or model-level physical benefit was demonstrated. |
+| Full GEOS scientific validity | **Not established.** Frozen routine-level CPU tests cover specified domains and precisions; climate, coupling, gradients and long-horizon checks remain. |
+| All seven roles are empirically validated | **Not established.** The broader architecture contains seven roles; experiments exercise explicitly configured subsets. |
+| Model independence | Interfaces separate NOOA roles, inference clients, model adapters and backends. Experiments use one mutable model alias; no cross-provider quality claim. |
+| ECCO, ModelE, LIS, Julia or CUDA qualification | **Not established.** Extension interfaces and synthetic fixtures are not model-specific scientific results. |
+| Reproducibility | Exact source and artifact hashes permit numerical replay and audit. Mutable inference aliases prevent identical-generation guarantees. |
+| Recovery and authoritative state | Tested terminal replay and persistent reservations; interrupted generation is not automatically resumed. No universal distributed exactly-once claim. |
+| Safe unattended execution | **Not established.** Source inspection and tested isolation controls support supervised research; a hard RAM limit is unverified. |
+| Cost and speedup | Report calls/tokens, including failed trials. Workflow wall time includes inspection; no GEOS/kernel speedup or measured dollar-cost claim. |
+| State of the art | **Not established by this study.** Position as an implemented evidence-producing integration and an empirical workflow comparison with bounded scientific lessons. |
 
-## Failure taxonomy
+The current data check verifies all 28 exported candidates, artifact hashes, plot
+coordinates and supplemental audit sets. Arrays are test cases within trials,
+not independent agent-study observations. Equal ceilings do not mean equal
+consumed compute. Extension tasks were selected after the principal comparison;
+post-hoc audits are labeled and never replace registered outcomes.
 
-Keep response-contract failures, syntax errors, candidate execution failures,
-numerical rejections, timeouts, budget exhaustion and interrupted/unknown runs
-separate. A reviewed proposal that fails parsing has not been numerically tested;
-it must not be described as scientifically incorrect. Conversely, successful
-JSON parsing does not establish numerical correctness.
+The separate `fv3-mechanism-v1` pilot completed all eight trials: three accepted
+repairs, four probe-contract failures and one proposal-contract failure. It used
+28 calls and 986,000 reported tokens. Its team mutation trial demonstrates one
+executed counterexample-to-repair trace with 128 final passes. General repair and
+independent proposals also correct the mutation; this is not team superiority.
+The same unique failing probe persists across two actions and must not be counted
+as two discoveries. The corrected-interface replication accepts 7/8, with no recurrence of the earlier
+Courant/null-retention errors. Its remaining transport-contract failure is retained;
+the recorded response passes offline replay after a parser fix. Forty-two focused
+tests pass, with one existing opt-in sandbox test skipped. The original frozen
+results remain unchanged; improved rates across registrations do not isolate a
+causal effect of a single software fix.
 
-The initial registered fillz review trials exposed the distinction between the
-outer response schema and the inner proposal object: a syntactically valid outer
-JSON envelope can contain raw Python where JSON-encoded proposal data is required.
-Retain those failures in the frozen study. Any subsequent contract improvement
-requires a new protocol version for comparative experiments; do not reinterpret
-or silently repair previous responses and count them as successful original runs.
+## Completed compound-defect comparison
 
-## Required disclosures in the manuscript
+A separate prospective eight-trial comparison repairs four authored mutations of
+one FV3 transport implementation. General repair and the role team each accept
+4/4, with four paired ties. General repair uses 597,235 reported tokens and the
+team 598,351; each uses 16 calls. All eight final accepted source hashes are
+already present after action one, so later actions do not correct the source.
+This does not support multi-agent superiority or a complexity-dependent benefit.
 
-- Selection of FV3 kernels, branch coverage and finite test domains; only two
-  algorithms from one model family.
-- Requested model alias, reasoning level, CLI version, execution dates and call
-  ledger; returned snapshot identifier unavailable where applicable.
-- Public upstream source and residual training-data contamination risk; protected
-  paths cover known local copies, not an exhaustive proof of no contamination.
-- Scripted APL dispatch versus live candidate inference; no use of NOOA inference
-  in the registered native Codex conditions.
-- Exact reviewer prompts and role routing. Named role differences alone do not
-  establish independent expert knowledge or diversity of model errors.
-- Supervising-assistant versus human inspection; no edits to accepted generated
-  candidates; inspection time included in workflow latency.
-- All registered outcomes, unknown usage and intervention, plus failures from
-  preparatory pilots reported separately rather than pooled as matched trials.
-- No claim of production readiness, Discover qualification, GPU acceleration,
-  external-model support or publication novelty based on architecture alone.
+All four starting mutations pass the existing physical-invariant checks while
+failing 64, 16, 72 and 75 of 128 numerical reference cases. This strengthens the
+case for complementary local-reference and physical checks. The mutations are
+correlated, the final split is reused, and each workflow has one observation per
+case; these are repair challenges, not eight new GEOS translations.

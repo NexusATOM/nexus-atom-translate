@@ -1,0 +1,34 @@
+{
+  "study": "fv3-nooa-pilot-v1",
+  "trial": "ppm-single-1",
+  "aggregation": "Maximum elementwise error/tolerance per reconstructed face across all 1368 development cases, both axes and precisions. Not an additional generation trial.",
+  "input_sha256": {
+    "development-1/reference.json": "736cc497e64c98cdcfa1b6475e3a921e630b773c2f95f22c8d552021e356618d",
+    "development-1/cases.json": "4e31610faa6c97564700d411aacf9d587d9de2932b416156c0b840a2492c306f",
+    "development-1/observations.json": "f167a61e09a7bc1e9115e54552e1b0eafeb84c1ac34845ee4f0a8f60225bfb88",
+    "development-2/observations.json": "f77b8fc48ef1c71fd6d4e8ab74dd5234d4a83bb3c9e9e9f5b82e1328065dc8d6"
+  },
+  "initial_max_ratio_per_face": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    24081465244.1105,
+    130314548409.82648,
+    283364004402.9847,
+    269124409882.27347
+  ],
+  "repaired_max_ratio_per_face": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "acceptance_threshold": 1
+}

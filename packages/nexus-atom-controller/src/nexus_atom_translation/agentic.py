@@ -34,7 +34,12 @@ class AgenticTranslationBackend:
             or not 1 <= max_candidates <= 3
         ):
             raise ValueError("Explicit name/interface and 1..3 candidates required")
-        if len(set(reviewers)) != len(reviewers) or set(reviewers) - {"specialist", "adversarial"}:
+        if len(set(reviewers)) != len(reviewers) or set(reviewers) - {
+            "specialist",
+            "adversarial",
+            "self_review",
+            "self_review_second",
+        }:
             raise ValueError("Select each supported review role at most once")
         if max_source_bytes <= 0:
             raise ValueError("Positive source byte bound required")

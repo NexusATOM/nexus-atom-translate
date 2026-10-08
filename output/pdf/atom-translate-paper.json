@@ -1,0 +1,15 @@
+{
+  "source": "docs/research/paper.tex",
+  "source_sha256": "7851c19547246e63e8167c251e750ba7044e9b4e81a38da4867ea65cb4642b55",
+  "pdf": "output/pdf/atom-translate-paper.pdf",
+  "pdf_sha256": "926a86cf3b909d8ac032c893c7e2c6d7304e0494fd1bbf14a6cadcf9921299ba",
+  "pages": 13,
+  "figures": 8,
+  "compiler": "Existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources; native editor compilation also successful",
+  "visual_check": "All 13 pages rendered and reviewed in contact sheets; first page, follow-up table/results and compound figure inspected at readable resolution. Compound panel spacing corrected and inspected after recompilation.",
+  "evidence": "28 registered translation trials, three supplemental audits, original eight-trial shared-proposal pilot, eight-trial corrected-interface replication and eight-trial compound-defect comparison; studies reported separately.",
+  "authorship": "Unassigned at user request",
+  "code_checks": "Manuscript data verifier checks source/artifact hashes, all study outcomes, calls/tokens, paired results, first-action source identity and figure coordinates; Ruff and git diff checks pass. Earlier transport/interface qualification: 42 tests passed, one opt-in test skipped.",
+  "authorization": "User requested current review PDF and ongoing manuscript updates.",
+  "sent_to_collaborator": false
+}

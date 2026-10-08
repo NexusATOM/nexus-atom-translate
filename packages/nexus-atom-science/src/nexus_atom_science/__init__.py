@@ -1,3 +1,4 @@
+from .budgets import BudgetInterval, BudgetPolicy, BudgetTerm
 from .fields import (
     DatasetArtifact,
     FieldData,
@@ -27,6 +28,9 @@ from .statistics import (
 )
 
 __all__ = [
+    "BudgetInterval",
+    "BudgetPolicy",
+    "BudgetTerm",
     "DatasetArtifact",
     "FieldData",
     "ScientificComparison",

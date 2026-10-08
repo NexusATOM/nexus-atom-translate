@@ -22,7 +22,7 @@ class Scripted:
         self.requests.append(context.model_dump(mode="json"))
         attempt, role = task.id.split(".")[-2:]
         proposal = {"source": f"def compute(): return {attempt}\n", "passed": True}
-        if role in {"specialist", "adversarial"}:
+        if role in {"specialist", "adversarial", "self_review", "self_review_second"}:
             proposal = {"review": "Scripted critique; no tests executed", "passed": True}
         return AgentResult(proposal=proposal, rationale="scripted offline fixture", runtime="fake")
 
@@ -84,7 +84,14 @@ def setup(tmp_path, reviewers=(), calls=8):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "reviewers", [(), ("specialist",), ("adversarial",), ("specialist", "adversarial")]
+    "reviewers",
+    [
+        (),
+        ("specialist",),
+        ("adversarial",),
+        ("specialist", "adversarial"),
+        ("self_review", "self_review_second"),
+    ],
 )
 async def test_apl_agentic_repair_review_and_heldout_rejection(tmp_path, reviewers):
     service, adapter, provider, ledger, model = setup(tmp_path, reviewers)
@@ -138,3 +145,20 @@ async def test_development_failure_cannot_be_overridden_by_heldout(tmp_path):
         assert len(provider.requests) == 2
     finally:
         service.close()
+
+
+def test_longer_translation_deadline_is_explicit_and_bounded():
+    from pydantic import ValidationError
+
+    request = dict(
+        request_id="deadline",
+        idempotency_key="deadline",
+        apl_run_id="a",
+        model="m",
+        backend="b",
+        validation_policy="p",
+        source=Source(path="x", revision="r", sha256="0" * 64),
+    )
+    assert TranslationRequest(**request, wall_seconds=1800).wall_seconds == 1800
+    with pytest.raises(ValidationError):
+        TranslationRequest(**request, wall_seconds=1801)

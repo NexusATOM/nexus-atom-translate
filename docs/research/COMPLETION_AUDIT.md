@@ -1,5 +1,10 @@
 # Research prototype completion audit
 
+> Historical audit of `fv3-exploratory-v1`. This is not a completion audit of
+> the revised NOOA architecture or the current manuscript. See
+> [the active goal](ATOM_TRANSLATE_GOAL.md) and
+> [the separate pilot analysis](nooa-pilot-analysis.json).
+
 Audit date: 8 October 2026. This checks the agreed research-prototype objective,
 not the original production target architecture. Tests are evidence for their
 specific assertions; finite numerical checks do not establish universal fidelity.

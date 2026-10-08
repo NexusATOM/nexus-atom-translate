@@ -6,7 +6,7 @@ NOOA is NVIDIA's Python agent framework (`nooa==0.0.10`), not NOAA, the US agenc
 
 ## Specialist agents versus proposal backends
 
-GEOS has six specialist classes: RepositoryAgent, ArchitectureAgent, CUDAAgent,
+GEOS has six specialist classes: RepositoryAgent, ArchitectureAgent, AccelerationAgent,
 PerformanceAgent, ValidationAgent, and the coordinating GEOSAgent. See the
 [agent usage guide](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/AGENTS.md)
 for runnable examples and tool composition. They are distinct from the three
@@ -58,4 +58,14 @@ Install `[openai]`, configure `OPENAI_API_KEY`, and instantiate `OpenAIRuntime(m
 
 The local and hosted adapters never confer approval by returning text such as “passed.” Credential values must not be added to AgentContext evidence, command arguments or persisted reports. The generic subprocess adapter is not a dedicated Codex CLI integration; that would require a tested wrapper for its actual protocol.
 
-See [API](API.md), [tests](../tests/test_runtime.py) and the [main architecture](https://github.com/NexusATOM/nexus-atom/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).
+See [API](API.md), [tests](../tests/test_runtime.py) and the [main architecture](https://github.com/NexusATOM/nexus-atom-translate/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).
+
+### Typed communication with NOOA
+
+NOOA's output model is now passed as `AgentContext.response_schema` to the native
+coding-model transport. The transport requests that object directly, and NOOA
+validates it on return. This avoids placing a second JSON document inside a string,
+which previously allowed valid outer responses with unusable inner content.
+Legacy callers without a response schema retain the original envelope protocol.
+No malformed source/review is silently coerced, and transport failures still consume
+a physical-call reservation. The model-independent role boundary is unchanged.

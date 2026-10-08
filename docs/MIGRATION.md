@@ -1,6 +1,6 @@
 # Repository consolidation
 
-Keep `NexusATOM/nexus-atom` and `NexusATOM/nexus-atom-geos`; APL's repository remains external. Core, Agents, HPC, Science and Controller move under `packages/` here with unchanged Python distribution/import names. The original repositories are eligible for removal only after preservation, transferred issues, validated installation/tests and a verified remote checkpoint.
+Keep `NexusATOM/nexus-atom-translate` and `NexusATOM/nexus-atom-geos`; APL's repository remains external. Core, Agents, HPC, Science and Controller move under `packages/` here with unchanged Python distribution/import names. The original repositories are eligible for removal only after preservation, transferred issues, validated installation/tests and a verified remote checkpoint.
 
 ## Preservation
 

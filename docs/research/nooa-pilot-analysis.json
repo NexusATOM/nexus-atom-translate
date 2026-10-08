@@ -1,0 +1,195 @@
+{
+  "registration_sha256": "a184dae6289dd2503eacc70ff4c7f461ae98b908e385751cb0788f9a5982b0d9",
+  "trials": [
+    {
+      "kernel": "fillz",
+      "condition": "combined",
+      "outcome": "accepted",
+      "calls": 4,
+      "tokens": 66136,
+      "heldout_cases_passed": 14,
+      "trial_id": "fv3-nooa-pilot-v1-fillz-combined-1",
+      "repeat": 1,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 192.0186557499983,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 14,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "fillz",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 1,
+      "tokens": 17503,
+      "heldout_cases_passed": 14,
+      "trial_id": "fv3-nooa-pilot-v1-fillz-single-1",
+      "repeat": 1,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 165.02152024999668,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 14,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "ppm",
+      "condition": "combined",
+      "outcome": "failed/rejected",
+      "calls": 3,
+      "tokens": 73449,
+      "heldout_cases_passed": null,
+      "trial_id": "fv3-nooa-pilot-v1-ppm-combined-1",
+      "repeat": 1,
+      "unknown_usage_calls": 1,
+      "error_type": null,
+      "error": "TimeoutError: ",
+      "failure_category": "TimeoutError",
+      "elapsed_seconds_including_inspection": 482.56417554100335,
+      "development": []
+    },
+    {
+      "kernel": "ppm",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 2,
+      "tokens": 76029,
+      "heldout_cases_passed": 1368,
+      "trial_id": "fv3-nooa-pilot-v1-ppm-single-1",
+      "repeat": 1,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 334.7407657080039,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 1368,
+          "failed": 216,
+          "passed": false
+        },
+        {
+          "artifact": "development-2/validation.json",
+          "cases": 1368,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "fillz",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 1,
+      "tokens": 16554,
+      "heldout_cases_passed": 14,
+      "trial_id": "fv3-nooa-pilot-v1-fillz-single-2",
+      "repeat": 2,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 118.56274979099544,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 14,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "fillz",
+      "condition": "combined",
+      "outcome": "accepted",
+      "calls": 4,
+      "tokens": 65648,
+      "heldout_cases_passed": 14,
+      "trial_id": "fv3-nooa-pilot-v1-fillz-combined-2",
+      "repeat": 2,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 193.38072504199954,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 14,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "ppm",
+      "condition": "single",
+      "outcome": "accepted",
+      "calls": 1,
+      "tokens": 36010,
+      "heldout_cases_passed": 1368,
+      "trial_id": "fv3-nooa-pilot-v1-ppm-single-2",
+      "repeat": 2,
+      "unknown_usage_calls": 0,
+      "error_type": null,
+      "error": null,
+      "failure_category": null,
+      "elapsed_seconds_including_inspection": 177.27963562500372,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 1368,
+          "failed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "kernel": "ppm",
+      "condition": "combined",
+      "outcome": "failed/rejected",
+      "calls": 8,
+      "tokens": 264611,
+      "heldout_cases_passed": null,
+      "trial_id": "fv3-nooa-pilot-v1-ppm-combined-2",
+      "repeat": 2,
+      "unknown_usage_calls": 1,
+      "error_type": "TimeoutError",
+      "error": "",
+      "failure_category": "TimeoutError",
+      "elapsed_seconds_including_inspection": 601.5394029589952,
+      "development": [
+        {
+          "artifact": "development-1/validation.json",
+          "cases": 1368,
+          "failed": 402,
+          "passed": false
+        }
+      ]
+    }
+  ],
+  "exported": 8,
+  "registered": 8,
+  "accepted": 6,
+  "reported_tokens": 615940,
+  "physical_calls": 24,
+  "unknown_usage_calls": 2,
+  "interpretation": "Two algorithms, two repeats per configuration. Missing trials are not failures. Tokens exclude unknown interrupted usage; elapsed time is not kernel performance. No pooled comparison with the earlier runtime."
+}

@@ -17,7 +17,7 @@ openai = ["openai>=1.66,<3"]
 nooa = ["nooa==0.0.10"]
 
 [project.urls]
-Repository = "https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-agents"
+Repository = "https://github.com/NexusATOM/nexus-atom-translate/tree/main/packages/nexus-atom-agents"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nexus_atom_agents"]

@@ -61,8 +61,9 @@ class CodexNOOAClient(UnifiedLLM):
                 Task(capability="nooa.predict"),
                 AgentContext(
                     objective="Satisfy the supplied NOOA prediction messages and response schema. "
-                    "Place the complete typed response object inside proposal_json.",
+                    "Return the typed response object directly; do not wrap or JSON-encode it as a string.",
                     directory=self.directory,
+                    response_schema=output_model.model_json_schema(),
                     max_output_tokens=kwargs.get("max_tokens") or 4096,
                     evidence={
                         "messages": messages,
