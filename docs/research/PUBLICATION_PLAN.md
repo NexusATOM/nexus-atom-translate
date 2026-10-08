@@ -33,7 +33,7 @@ Official authentication source: https://learn.chatgpt.com/docs/auth
 - Disable agent filesystem/web tools for the initial text-proposal study. Use fresh source-only context per trial. Record all prompts and context hashes.
 - A clean-context prompt is not proof against training-data contamination: the upstream Fortran is public. State this limitation; independent additional kernels and withheld inputs strengthen but do not eliminate it.
 - Freeze development/evaluation splits and configuration before confirmatory trials. Evaluate final candidates on held-out cases without feeding held-out failures into repair. Changes after inspecting those failures require a new, clearly exploratory study version.
-- Candidate execution must have a tested isolation boundary. The current reviewed-code local runner is insufficient for arbitrary model-generated Python. A deny-by-default execution profile, timeout, resource bounds, network restrictions and minimal file mounts are implementation gates, not existing guarantees.
+- Candidate execution must have a tested isolation boundary. The [macOS research runner](CANDIDATE_ISOLATION.md) now passes JAX CPU and direct-read/symlink/network/spawn/write negative controls; resource bounds and study integration remain open. The current reviewed-code local runner is insufficient for arbitrary model-generated Python. A deny-by-default execution profile, timeout, resource bounds, network restrictions and minimal file mounts are implementation gates, not existing guarantees.
 
 ## Experimental design
 
