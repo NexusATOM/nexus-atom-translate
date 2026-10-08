@@ -48,7 +48,7 @@ async def main(args):
         [],
     )
     if not isinstance(result.proposal.get("source"), str):
-        raise ValueError("Transport result lacks the requested source proposal")
+        raise TypeError("Transport result lacks the requested source proposal")
     print(
         json.dumps(
             {
