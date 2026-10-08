@@ -182,6 +182,7 @@ class CodexRuntime(AgentRuntime):
         (record / "request.json").write_bytes(encoded)
         receipt = {
             "schema_version": 1,
+            "task_id": task.id,
             "runtime": "codex-chatgpt",
             "status": "started",
             "requested_model": self.model,
