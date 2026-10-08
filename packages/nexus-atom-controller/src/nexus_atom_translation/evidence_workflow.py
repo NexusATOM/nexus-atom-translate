@@ -57,6 +57,7 @@ def feedback(report):
             "numerical_failures",
             "physics_failures",
             "max_absolute_error",
+            "probe_requests",
             "failure_kind",
             "diagnostic",
         )
@@ -86,7 +87,7 @@ class EvidenceTranslationBackend:
             raise ValueError("Bounded initial source and explicit interface required")
         self.name, self.runtime, self.interface = name, runtime, interface
         self.initial_source, self.arm, self.rounds = initial_source, arm, rounds
-        self.version = "evidence-v1-" + digest(
+        self.version = "evidence-v2-" + digest(
             json.dumps(
                 dict(
                     initial_sha256=digest(initial_source),
@@ -159,7 +160,7 @@ class EvidenceTranslationBackend:
                 history=[] if independent else history,
                 instruction=CHECKLIST[step % 4]
                 if self.arm in ("team", "checklist")
-                else "Inspect, request executable probes, and repair using the same checklist and tools. Return a complete candidate for independent sampling.",
+                else "Inspect, request executable probes, and repair using the same checklist and tools. Return complete source for a change, or null to explicitly retain the supplied candidate.",
             )
             result = await self.runtime.execute(
                 Task(
@@ -179,8 +180,6 @@ class EvidenceTranslationBackend:
                 raise ValueError("Probe request byte budget exceeded")
             path = root / f"action-{step + 1}.json"
             path.write_text(result.model_dump_json(indent=2))
-            if independent and action.source is None:
-                raise ValueError("Independent sampling must produce a complete candidate")
             current = action.source if action.source is not None else candidate
             if not current or len(current.encode()) > 262144:
                 raise ValueError("Bounded nonempty candidate required")

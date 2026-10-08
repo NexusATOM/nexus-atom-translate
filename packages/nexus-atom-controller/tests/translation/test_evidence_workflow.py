@@ -76,3 +76,30 @@ async def test_common_tools_executed_feedback_and_no_final_leakage(tmp_path, arm
 def test_agent_cannot_award_acceptance():
     with pytest.raises(ValidationError):
         EvidenceAction.model_validate(dict(rationale="Trust me", passed=True))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("arm", ["repair", "checklist", "independent", "team"])
+async def test_null_source_explicitly_retains_valid_input_in_every_arm(tmp_path, arm):
+    class RetainWorker:
+        async def execute(self, task, context, capabilities):
+            return AgentResult(
+                proposal=dict(
+                    rationale="Retain supplied source", constraints=[], probes=[], source=None
+                ),
+                runtime="fixture",
+                rationale="offline",
+            )
+
+    initial = "def compute(): return 1\n"
+    ledger = CallLedger(tmp_path / "calls.sqlite", max_calls=4, configuration={"arm": arm})
+    backend = EvidenceTranslationBackend(
+        "retain",
+        BudgetedRuntime(RetainWorker(), ledger),
+        initial_source=initial,
+        interface="compute",
+        arm=arm,
+    )
+    context = SimpleNamespace(experiment_id="retain", remaining=SimpleNamespace(wall_seconds=30))
+    assert await backend.translate_in_workspace("original", tmp_path, Model(), context) == initial
+    assert ledger.snapshot()["consumed_calls"] == 4
