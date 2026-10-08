@@ -17,7 +17,7 @@ netcdf = ["xarray>=2024.1", "netCDF4>=1.6"]
 plots = ["matplotlib>=3.8"]
 
 [project.urls]
-Repository = "https://github.com/NexusATOM/nexus-atom/tree/main/packages/nexus-atom-science"
+Repository = "https://github.com/NexusATOM/nexus-atom-translate/tree/main/packages/nexus-atom-science"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nexus_atom_science"]

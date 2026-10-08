@@ -58,4 +58,4 @@ Install `[openai]`, configure `OPENAI_API_KEY`, and instantiate `OpenAIRuntime(m
 
 The local and hosted adapters never confer approval by returning text such as “passed.” Credential values must not be added to AgentContext evidence, command arguments or persisted reports. The generic subprocess adapter is not a dedicated Codex CLI integration; that would require a tested wrapper for its actual protocol.
 
-See [API](API.md), [tests](../tests/test_runtime.py) and the [main architecture](https://github.com/NexusATOM/nexus-atom/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).
+See [API](API.md), [tests](../tests/test_runtime.py) and the [main architecture](https://github.com/NexusATOM/nexus-atom-translate/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).

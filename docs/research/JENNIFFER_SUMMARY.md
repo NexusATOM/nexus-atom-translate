@@ -17,7 +17,7 @@ cannot substitute for an executed validation result.
 | Repository | Responsibility |
 | --- | --- |
 | APL Stateful-Orchestration, external | Project orchestration and shared workflow state. The integration uses a pinned local checkout; no APL changes were pushed. |
-| `NexusATOM/nexus-atom` | Shared contracts, runtime adapters, persistent translation service, bounded review/repair, execution controls, numerical utilities and APL adapter. Previously separate support packages live here. |
+| `NexusATOM/nexus-atom-translate` | Shared contracts, runtime adapters, persistent translation service, bounded review/repair, execution controls, numerical utilities and APL adapter. Previously separate support packages live here. |
 | `NexusATOM/nexus-atom-geos` | GEOS expertise, pinned FV3 reference cases, JAX interfaces, scientific evaluators, study registration and experimental evidence. |
 
 The old support repositories remain archived. The existing standalone Nexus

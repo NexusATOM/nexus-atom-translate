@@ -1,12 +1,12 @@
-# Nexus ATOM
+# ATOM-Translate
 
-Nexus provides scientific code translation components, local/HPC execution, deterministic validation and persistent evidence for ATOM. **APL Stateful-Orchestration owns project orchestration.** The included Controller supplies bounded engineering execution and a standalone compatibility CLI.
+ATOM-Translate provides scientific code translation, local/HPC execution, deterministic validation and persistent evidence for ATOM, the modernization project serving the Nexus modeling office. **APL Stateful-Orchestration owns project orchestration.** The included Controller supplies bounded engineering execution and a standalone compatibility CLI.
 
 ## Repositories to keep
 
 | Repository | Ownership |
 |---|---|
-| **[nexus-atom](https://github.com/NexusATOM/nexus-atom)** | Shared platform, contracts, runtimes, execution, diagnostics, translation service, main documentation and roadmap |
+| **[nexus-atom-translate](https://github.com/NexusATOM/nexus-atom-translate)** | Shared platform, contracts, runtimes, execution, diagnostics, translation service, main documentation and roadmap |
 | **[nexus-atom-geos](https://github.com/NexusATOM/nexus-atom-geos)** | Canonical GEOS agents, model integration, reference harnesses and GEOS acceptance cases, including FV3 PPM → JAX |
 | **APL Stateful-Orchestration** (external) | Jennifer/APL's planning, coordination and shared workflow state; no ownership transfer or upstream pushes |
 
@@ -19,8 +19,8 @@ Five shared distributions retain their package names and import APIs under `pack
 Python 3.12/3.13:
 
 ```bash
-git clone https://github.com/NexusATOM/nexus-atom.git
-cd nexus-atom
+git clone https://github.com/NexusATOM/nexus-atom-translate.git
+cd nexus-atom-translate
 python3 scripts/bootstrap.py --dev
 .venv/bin/atom demo --state /tmp/atom-demo
 ```

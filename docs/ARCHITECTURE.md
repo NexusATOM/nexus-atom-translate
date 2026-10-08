@@ -37,7 +37,7 @@ flowchart TB
     shared[(APL workflow state)]
     apl <--> shared
   end
-  subgraph platform[NexusATOM/nexus-atom]
+  subgraph platform[NexusATOM/nexus-atom-translate]
     seam[Approved request ID / authoritative terminal result]
     service[TranslationService: bounded component execution]
     agents[Agentic backend: generate, optional review, revise]

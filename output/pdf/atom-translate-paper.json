@@ -1,8 +1,8 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "33e6a5d8751a5a23bd78d28157ef40866d1142399a6e8c861cb78eecea97f5cd",
+  "source_sha256": "eed3609e2a9b531dce4364ede90c222fe8b63b8c9552a335dfde202430aed23f",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "7b691caaaec8486f88063db75e76d7b3321500389e26dd3d30c8c3a5efdbb022",
+  "pdf_sha256": "fe3dc03708e80b7743be1d689d10c1c827e9479902f22ee315eb573102f43c85",
   "pages": 12,
   "compiler": "existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources",
   "visual_check": "All 12 pages inspected in figure revision; role table and seven-agent diagram re-rendered and checked after AccelerationAgent rename.",
