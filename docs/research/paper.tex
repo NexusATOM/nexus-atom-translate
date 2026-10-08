@@ -1,120 +1,317 @@
 \documentclass[conference]{IEEEtran}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,booktabs,url}
+\usepackage{amsmath,amssymb,booktabs,array,url,graphicx,xcolor}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{173B50}
+\definecolor{teal}{HTML}{16847D}
+\definecolor{amber}{HTML}{BA641A}
+\definecolor{purple}{HTML}{69529D}
+\definecolor{lightblue}{HTML}{EAF1F7}
+\definecolor{lightteal}{HTML}{E7F3F1}
+\definecolor{lightamber}{HTML}{FFF1DD}
+\tikzset{box/.style={draw=ink!55,rounded corners=3pt,fill=lightblue,align=center,font=\sffamily\small,inner sep=7pt},arr/.style={-{Latex[length=2mm]},thick,draw=ink!75},note/.style={font=\sffamily\footnotesize,align=center,text=ink},panel/.style={rounded corners=5pt,draw=ink!25,fill=ink!3}}
+\pgfplotsset{every axis/.append style={font=\footnotesize,axis line style={ink!50},tick style={ink!50},label style={font=\small},grid style={ink!12},title style={font=\small\bfseries}}}
+\newcommand{\code}[1]{\texttt{#1}}
 \begin{document}
-\title{Nexus ATOM: An Auditable Scientific Code Translation Component for APL-Orchestrated Workflows}
-\author{\IEEEauthorblockN{Internal Research Draft: Authorship Unassigned}
-\IEEEauthorblockA{Implementation and experiment update, October 2026}}
+\title{Nexus ATOM: Stateful Agentic Translation and Numerical Verification for Earth System Model Modernization}
+\author{\IEEEauthorblockN{Author information to be supplied}
+\IEEEauthorblockA{Manuscript for collaborator review}}
 \maketitle
+
 \begin{abstract}
-Scientific code translation requires a distinction between a plausible generated program and evidence that it preserves a reference computation. Nexus ATOM provides a bounded translation component invoked through an external APL stateful orchestration interface. The component records source provenance, optional specialist and adversarial critiques, development-only repair feedback, isolated numerical evaluation, and authoritative terminal outcomes. Two active repositories separate shared execution contracts from GEOS expertise. An exploratory study uses pinned FV3 Fortran routines and JAX CPU candidates with frozen development and held-out cases. Completed trials include an unchanged PPM candidate that passed 1,368 held-out checks after one model-generated repair, successful fillz translations, and review-path response-contract failures retained as outcomes. This exploratory study does not establish reviewer superiority, generalization beyond FV3, production readiness, GPU acceleration, or novelty. The observed protocol failures and inspection requirements identify engineering limits that must be addressed before stronger autonomy or comparative claims.
+Modernizing Earth system models requires preserving numerical behavior while changing implementation languages and execution strategies. We present the code translation component of Nexus ATOM, the Agentic Translation and Orchestration of Models framework, built on the APL Stateful Agent orchestration foundation. The component couples source-grounded generation and optional specialist or adversarial critique with bounded repair, persistent execution state, and reference-based numerical acceptance. APL manages workflow coordination; the translation component manages candidate construction and deterministic evaluation, preventing a generated success statement from substituting for execution evidence. We evaluate this design using two algorithms from the GEOS finite-volume dynamical core: piecewise-parabolic reconstruction and vertical tracer-mass redistribution. Eight exploratory Fortran-to-JAX trials compare four review configurations under common call, candidate, and wall-time ceilings. Four trials pass their development and held-out checks; four terminate at response-contract boundaries. One PPM candidate is repaired from 12 failing development cases to agreement on all 1,368 held-out cases. The study demonstrates a reproducible translation and verification process while revealing interface reliability and intervention requirements as important limits on autonomy. It provides a foundation for staged model modernization rather than a claim of full-model scientific equivalence or comparative reviewer superiority.
 \end{abstract}
 \begin{IEEEkeywords}
-scientific code translation, workflow orchestration, numerical validation, provenance, FV3, JAX
+Earth system models, scientific software, agentic code translation, stateful orchestration, numerical verification, JAX
 \end{IEEEkeywords}
 
-\section{Scope and Contribution}
-The engineering responsibility addressed here is code translation within a larger Earth-system workflow. APL retains ownership of project-level orchestration; Nexus ATOM supplies a bounded component that accepts an approved request and returns an evidence-backed result. This boundary avoids requiring collaborators to adopt a second project coordinator.
+\section{Introduction}
+Earth system models (ESMs) represent interactions among the atmosphere, ocean, land, cryosphere, and biogeochemical systems. Their development combines scientific theory, numerical methods, observational evidence, and large software infrastructures. Modernization must preserve the meaning of these computations while making effective use of changing hardware and programming environments. Recent work on the ICON dynamical core illustrates both the performance opportunities of new execution frameworks and the need for testing beyond isolated numerical kernels~\cite{icon}. Climate reproducibility methods similarly distinguish implementation changes from scientifically significant changes in model behavior~\cite{climate}.
 
-The candidate systems contribution is the integration of delegation, constrained generation and repair, original-source numerical references, persistent evidence, and failure-inclusive reporting. These ingredients are not individually new. The study asks what this implementation can demonstrate on actual scientific routines and which failures remain. The experimental coordinator is a scripted FunctionModel dispatcher running through the pinned APL implementation. Candidate and reviewer inference is live; autonomous model-driven APL planning is not evaluated.
+Modernization is therefore more demanding than converting Fortran syntax into a target language. A branch condition may encode a boundary convention; an apparently redundant limiter may preserve monotonicity; an in-place update may carry an essential dependence between vertical levels. Such decisions are often distributed across source code, comments, build configurations, and the experience of domain scientists. A translation that compiles can still change these decisions. Conversely, exact floating-point identity may be unnecessarily restrictive when a well-defined numerical or statistical criterion is appropriate. The acceptance policy must express which properties matter for the intended scientific use.
 
-\section{Architecture and Ownership}
-The active repositories are \texttt{NexusATOM/nexus-atom} and \texttt{NexusATOM/nexus-atom-geos}. The former contains separately packaged Core, Agents, HPC, Science, and Controller components, preserving their distribution and import interfaces. The latter retains GEOS-oriented tools and provides pinned reference cases and acceptance policies. Superseded standalone repositories remain archived. The external APL source is neither copied into these repositories nor pushed by this work.
+Large language models (LLMs) provide a promising means of navigating legacy code and proposing alternative implementations. Fortran-to-C++ studies, multi-turn translation systems, and agentic Fortran-to-Kokkos workflows have already demonstrated substantial progress~\cite{ranasinghe,fortran2cpp,kokkos}. Particularly relevant is recent Fortran-to-JAX work that combines dependency analysis, reference comparisons, integration, and gradient verification for a land-surface model~\cite{lahlou}. These results motivate a question beyond whether an LLM can produce target-language code: how should translation be embedded in a stateful scientific workflow so that proposals, executed checks, failures, and acceptance decisions remain distinguishable and reproducible?
+
+Nexus ATOM addresses this question through a dedicated translation component built on the APL Stateful Agent foundation. We use ``APL Stateful Agent'' for the stateful orchestration framework supplied in APL's stateful orchestration repository. Its coordinator, typed shared state, per-agent history, and event lifecycle provide the orchestration base. Nexus contributes a bounded translation service, model-specific knowledge and evaluators, and persistent evidence linked to orchestration requests. The scientific workflow can thus delegate translation without transferring numerical acceptance authority to the coordinating LLM.
+
+This paper develops three contributions. First, it specifies a component architecture that links APL stateful delegation to source-grounded translation, optional critique, and bounded development repair. Second, it defines an acceptance process that separates model-generated assessments from independently executed reference checks and retains both successful and failed outcomes. Third, it presents an exploratory GEOS/FV3 case study with exact generated artifacts, fixed evaluation splits, explicit resource accounting, and numerical replay. The contribution is the design and evaluation of this integrated process; it is not a claim that orchestration, provenance, or iterative code generation is individually new.
+
+We ask three research questions. \emph{RQ1:} Can the integrated component generate JAX implementations of real FV3 routines that satisfy frozen numerical acceptance criteria? \emph{RQ2:} What outcomes and resource use arise when specialist and adversarial critique are added under common execution ceilings? \emph{RQ3:} Can the workflow preserve enough state and evidence to distinguish numerical success, protocol failure, repair, and replay? These questions organize the methods and results rather than treating implementation test counts as a measure of scientific success.
+
+\section{Background and Related Work}
+\subsection{Scientific Translation and Performance Portability}
+Ranasinghe et al. evaluate Fortran-to-C++ translation across computational platforms using compilation, code similarity, and output comparisons~\cite{ranasinghe}. Fortran2CPP develops a Questioner--Solver dialogue approach and a training dataset that includes compilation, execution, and correction~\cite{fortran2cpp}. Gupta et al. combine specialized agents with compilation, testing, and optimization to translate Fortran kernels into Kokkos~\cite{kokkos}. Lahlou et al. extend the scope to a Fortran land-surface model translated into JAX, using a reference oracle before integration and gradient validation~\cite{lahlou}. Our study shares reference-driven refinement with these efforts. Its focus is the translation service's relationship to an externally developed stateful orchestrator and the evidence required to interpret every terminal outcome.
+
+Domain-specific languages (DSLs) provide another route to portability. In the ICON-exclaim work, GT4Py separates numerical formulation from hardware-specific execution while retaining a Fortran integration context~\cite{icon}. Nexus does not require a new intermediate DSL for the experiments here: candidates are generated directly from Fortran into JAX. This choice changes where validation responsibility lies. Agent instructions and domain profiles can communicate scientific context, but they do not replace a compiler's formal semantics, transformation rules, or guarantees. Direct generation remains dependent on explicit interfaces and executable tests.
+
+\subsection{Stateful Scientific Agents and Provenance}
+The APL state-machine approach uses explicit structured state and typed interfaces for physical-science reasoning~\cite{state}. Nexus adopts that orchestration foundation rather than introducing a competing project-level coordinator. The translation service extends it with a specific engineering operation whose completion can be verified independently of the dialogue. The pinned repository supplies the implementation used in this study; the cited work supplies the related stateful scientific-agent methodology.
+
+General agent platforms such as OpenHands provide software-development execution and evaluation infrastructure~\cite{openhands}. Scientific workflow systems such as AiiDA have long treated provenance and automated execution as central concerns~\cite{aiida}. PROV-AGENT explicitly connects agent prompts, responses, and decisions to downstream workflow provenance~\cite{provagent}. These works establish that recording agent activity is an existing research area. Here, the required trace connects an approved source revision to exact candidate bytes, reference executions, feedback-visible information, and the result returned to APL.
+
+\subsection{Levels of Verification}
+KernelBench emphasizes functional correctness and performance evaluation for generated GPU kernels~\cite{kernelbench}. A successful kernel comparison, however, is only one level of evidence for an ESM. Climate reproducibility testing may require ensembles and statistical criteria when bitwise identity is neither expected nor sufficient~\cite{climate}. We distinguish three levels: software execution, finite-domain numerical behavior, and model-level scientific behavior. This paper evaluates the first two for selected routines. The distinction prevents a unit-test pass from being interpreted as climate equivalence and motivates the staged transition discussed in Section~\ref{sec:discussion}.
+
+\section{Translation Component Design}
+\subsection{APL as the Orchestration Foundation}
+Figure~\ref{fig:architecture} places translation within the broader ATOM workflow. The APL base maintains shared Pydantic state, agent conversation histories, event streams, and capability-based delegation. Nexus registers a translation capability that accepts an approved request identity. A request binds the source revision and hash, target backend, model adapter, validation policy, execution limits, and an idempotency key. The coordinator can request status or obtain a terminal result without placing complete source arrays and logs in conversational state.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,fill=ink,text=white,text width=15.0cm,minimum height=1.05cm] (apl) at (0,0) {\textbf{APL Stateful Agent: orchestration foundation}\\Scientific objective $\cdot$ capability delegation $\cdot$ shared typed state $\cdot$ agent history and events};
+\node[note] at (0,-1.02) {Approved translation request $\downarrow$ \hspace{12mm} $\uparrow$ authoritative result and evidence receipt};
+\node[box,text width=4.05cm,minimum height=1.8cm] (knowledge) at (-5.2,-2.9) {\textbf{Scientific context}\\Pinned Fortran and dependencies\\Interfaces, precision, boundaries\\Model-specific acceptance policy};
+\node[box,fill=lightteal,text width=4.05cm,minimum height=1.8cm] (reason) at (0,-2.9) {\textbf{Translation and critique}\\Generate target implementation\\Optional specialist / adversary\\Bounded development repair};
+\node[box,fill=lightamber,text width=4.05cm,minimum height=1.8cm] (evaluate) at (5.2,-2.9) {\textbf{Deterministic evaluation}\\Inspect and isolate candidate\\Execute original Fortran reference\\Development then held-out checks};
+\draw[arr] (knowledge)--(reason); \draw[arr] (reason)--(evaluate);
+\node[box,fill=purple!10,draw=purple!60,text width=15.0cm,minimum height=.85cm] (evidence) at (0,-5.35) {\textbf{Persistent translation state and provenance}\\Request ID $\cdot$ reserved calls $\cdot$ exact responses and source $\cdot$ numerical reports $\cdot$ terminal receipts};
+\draw[arr] (knowledge.south)--(knowledge.south |- evidence.north);
+\draw[arr] (reason.south)--(evidence.north);
+\draw[arr] (evaluate.south)--(evaluate.south |- evidence.north);
+\node[note] at (0,-6.15) {Shared platform: \texttt{nexus-atom} \qquad GEOS knowledge and reference adapters: \texttt{nexus-atom-geos}};
+\end{tikzpicture}
+\caption{The translation component within Nexus ATOM. APL Stateful Agent supplies the orchestration base; Nexus supplies the bounded scientific translation and acceptance operation. The measured experiments use scripted dispatch through the real APL runner and live inference within the translation/critique block. Domain knowledge guides generation; executed evidence determines acceptance.}
+\label{fig:architecture}
+\end{figure*}
+
+The adapter validates completion against the component's persistent result rather than a natural-language response. In particular, ``execution completed'' and ``candidate validated'' are separate states: a completed numerical evaluation may reject a candidate. APL receives this distinction explicitly. The study uses scripted coordinator decisions through the real APL runner to isolate the translation component under investigation. It does not measure the ability of an autonomous APL planner to choose scientific objectives or allocate work.
+
+The implementation is organized into two active repositories. The shared platform retains separate Core, Agents, HPC, Science, and Controller packages and their existing import interfaces. The GEOS repository contains domain-oriented agents, source adapters, reference cases, and numerical policies. Repository organization is an implementation detail of a more general boundary: model knowledge and scientific criteria are replaceable adapters, whereas request identity, budgeting, execution records, and completion semantics are shared.
+
+\subsection{Domain Knowledge and Specialist Roles}
+The supplied GEOS framework includes a coordinator and six advisory roles: repository analysis, architecture synthesis, CUDA planning, performance analysis, validation planning, and adversarial review. These are composable roles, not seven independently trained models or simultaneously running services. Repository and architecture reviews identify relevant source and cross-component assumptions; validation and adversarial reviews identify weaknesses in proposed checks. CUDA and performance roles provide an extension path for hardware modernization but are not exercised as GPU experiments in this paper.
+
+Domain knowledge is represented through source excerpts, provenance, typed role instructions, optional repository/objective profiles, and operator-defined acceptance policies. Version-controlled skill descriptions can package reusable guidance, but runtime \code{SKILL.md} files are not required by the current implementation. This distinction matters: a prose instruction to preserve mass is a request to the generator, while a weighted mass comparison is executable evidence that a tested candidate satisfies that property.
+
+The legacy specialist interface supports NVIDIA NOOA for typed generation. Pydantic validates record structure, while deterministic code checks allowed evidence identifiers, file targets, and hashes. Neither structured parsing nor a valid source citation proves the semantics of an assessment. The measured translation backend uses native Codex inference instead of NOOA and reduces review to two explicit optional roles: specialist critique and adversarial critique. This controlled configuration avoids conflating the entire available GEOS role catalog with the agents actually evaluated.
+
+\subsection{Generation, Critique, and Bounded Repair}
+Figure~\ref{fig:workflow} shows the data flow for one translation attempt. The generator receives pinned source, a target interface, precision requirements, and constraints. Optional reviewers critique the candidate independently of one another within the configured sequence; a revision call receives their text. All roles use the same requested model and reasoning setting. Their perspectives differ through instructions, not through independently trained expertise.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=2.15cm] (source) at (-6.35,0) {\textbf{Pinned source}\\Interface + policy};
+\node[box,fill=lightteal,text width=2.15cm] (gen) at (-3.15,0) {\textbf{Generate}\\Candidate proposal};
+\node[box,fill=purple!10,text width=2.65cm] (review) at (.25,0) {\textbf{Optional critique}\\Specialist / adversarial\\Then revise candidate};
+\node[box,text width=2.35cm] (inspect) at (4.1,0) {\textbf{Inspect + isolate}\\Exact source hash};
+\draw[arr] (source)--(gen); \draw[arr] (gen)--(review); \draw[arr] (review)--(inspect);
+\node[box,fill=lightamber,text width=2.35cm] (dev) at (4.1,-2.35) {\textbf{Development}\\Reference + invariants};
+\node[box,fill=lightteal,text width=2.65cm] (held) at (.25,-2.35) {\textbf{Held-out evaluation}\\One final acceptance gate};
+\node[box,fill=ink,text=white,text width=2.15cm] (result) at (-3.15,-2.35) {\textbf{Terminal result}\\Validated / rejected};
+\draw[arr] (inspect)--(dev); \draw[arr] (dev)--node[above,note]{pass}(held); \draw[arr] (held)--(result);
+\draw[arr,dashed,draw=amber] (dev.east)--++(1.35,0)--++(0,-1.25)--node[below,note,text=amber]{Failure feedback: pass flag + development case IDs; remaining budget required}(-4.9,-3.6)--(-4.9,-.95)-|(gen.south);
+\node[note,text=purple] at (-.2,-4.5) {Held-out results return to evidence and APL state; they never enter the repair prompt.};
+\end{tikzpicture}
+\caption{Generation and verification are coupled through a restricted feedback channel. Without reviewers, the critique/revision block is bypassed. Protocol or execution failures terminate the attempt; numerical development failures may trigger a second candidate. The dashed loop carries only development feedback, preserving the held-out split for final evaluation.}
+\label{fig:workflow}
+\end{figure*}
+
+A proposal must satisfy a structured response contract and contain syntactically valid Python. These checks precede execution. Candidate bytes are saved unchanged and inspected before entering the isolated numerical runner. Inspection records identify the reviewer and candidate hash; in the reported experiments the reviewer was the supervising Codex assistant, not a human scientific expert. No candidate source was manually corrected.
+
+Let $c_k$ denote the candidate at attempt $k$ and $D$ the development set. After a failed numerical check, the feedback is
+\begin{equation}
+ b_k=\bigl(\operatorname{pass}_D(c_k),\;\operatorname{failedIDs}_D(c_k)\bigr),
+\end{equation}
+where the implementation forwards at most 20 failed identifiers. A new generation may use the previous candidate and $b_k$, but not oracle arrays or held-out outcomes. In this study $k\leq 2$. A development pass permits one held-out evaluation; a held-out failure is terminal. Contract and execution failures are retained rather than silently rewritten into successful responses.
+
+\subsection{Persistent State and Evidence}
+The orchestration state, translation state, and call ledger serve different purposes (Fig.~\ref{fig:state}). APL retains the workflow context. Translation state records request identity, source snapshot, execution status, and validated artifacts. The ledger reserves a call before inference, so an error or unknown interrupted outcome cannot silently restore its allowance. Completed requests return their existing result under the same identity; a changed request cannot reuse that identity as if it were the original operation.
 
 \begin{figure}[t]
-\centering\setlength{\fboxsep}{5pt}
-\fbox{\parbox{0.88\columnwidth}{\centering APL: project coordination and shared state\\Scripted dispatch in the measured study}}\\[3pt]
-$\downarrow$ approved request ID \quad $\uparrow$ authoritative result\\[3pt]
-\fbox{\parbox{0.88\columnwidth}{\centering Nexus platform: bounded translation service\\Generate; optional critique; revise; call ledger}}\\[3pt]
-$\downarrow$ candidate \quad $\uparrow$ development-only feedback\\[3pt]
-\fbox{\parbox{0.88\columnwidth}{\centering GEOS adapter: pinned original Fortran\\Isolated development checks; held-out acceptance}}\\[3pt]
-$\downarrow$\\[3pt]
-\fbox{\parbox{0.88\columnwidth}{\centering Sealed artifacts, receipts and terminal state}}
-\caption{Implemented ownership boundary. Agent prose does not award numerical acceptance. Held-out failures do not enter repair prompts.}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=6.9cm] (a) at (0,0) {\textbf{APL workflow state}\\Objective, delegated request, result reference};
+\node[box,fill=lightteal,text width=6.9cm] (b) at (0,-1.8) {\textbf{Translation state}\\Source hash $\rightarrow$ attempts $\rightarrow$ authoritative outcome};
+\node[box,fill=purple!10,text width=2.9cm] (c) at (-2,-4.0) {\textbf{Call ledger}\\Reserve before inference\\Retain failed reservations};
+\node[box,fill=lightamber,text width=2.9cm] (d) at (2,-4.0) {\textbf{Evidence artifacts}\\Exact candidate + reports\\Hashes and inspections};
+\draw[arr] (a)--node[right,note]{request ID}(b);
+\draw[arr] (b.south)--++(0,-.3)-|(c.north);
+\draw[arr] (b.south)--++(0,-.3)-|(d.north);
+\node[note,text width=7.2cm] at (0,-5.9) {Terminal replay reads the existing result. Interrupted execution requires explicit recovery; consumed calls are not refunded.};
+\end{tikzpicture}
+\caption{State responsibilities across the APL/Nexus boundary. Compact state links to detailed artifacts rather than copying them into the conversation. The implementation provides single-host recovery and integrity checks, not a distributed transaction or tamper-proof ledger.}
+\label{fig:state}
 \end{figure}
 
-\subsection{Structured Requests and Results}
-An approved request identifies the source hash and revision, model adapter, backend, validation policy, wall-time bound, and idempotency key. APL invokes the component by request identity. The integration guard reads authoritative component state rather than accepting a model-written success statement. Large source, array, and log artifacts remain outside shared conversational state.
+Records include exact requests and responses, candidate versions, model usage when available, inspection decisions, numerical observations, and terminal receipts. Artifact hashes connect the accepted source to the evaluated bytes. Recovery tests cover cancellation, duplicate-worker exclusion, and a failure between artifact publication and receipt completion. The study launcher deliberately refuses automatic resumption of interrupted generation: an uncertain provider outcome remains visible rather than becoming an unrecorded retry.
 
-Pydantic validates structured contracts; it does not establish numerical equivalence. The retained GEOS tooling includes optional NOOA-based roles, but the registered study uses the native Codex subscription runtime. A named specialist role is a configured critique call, not an independently trained expert or a guarantee of diverse errors.
+\section{Materials and Methods}
+\subsection{Reference Algorithms and Frozen Inputs}
+Both cases are drawn from the GEOS-ESM FV3 repository at revision \code{019ce53fa646}; the full commit and source hashes are retained in the registration. We compile verbatim Fortran routine bodies with standalone input/output wrappers, bounds checking, and no fast-math transformations. The comparison therefore targets the pinned implementation rather than an independently rewritten approximation.
 
-\subsection{Generation, Review and Repair}
-The backend receives original source and a target interface. It can generate directly or add specialist, adversarial, or both critique calls followed by revision. The same requested model alias and reasoning setting apply to every condition. A persistent ledger reserves each call before dispatch; failures and unknown interrupted calls are not refunded.
+The first case combines \code{xppm}, \code{yppm}, and their limiter logic from \code{tp\_core.F90}. These piecewise-parabolic reconstruction routines expose branch-sensitive translation issues involving order selection, array slices, precision, and boundary treatment. The two axes are variants of one algorithm family. The full development and held-out sets each contain 1,368 checks spanning 19 order settings, two axes, three qualified boundary configurations, two precisions, and six field families. Development uses tiles of size $8\times3$ and seed 1907; held-out inputs use $11\times4$ and seed 271828.
 
-A candidate is evaluated on development cases. The repair prompt receives only a Boolean pass flag and failed development case identifiers, together with prior source and candidate context. No reference arrays or held-out results enter that feedback. At most two candidate attempts are permitted. Final held-out evaluation follows development acceptance. Response-contract, syntax, execution, deadline, and budget failures remain recorded outcomes rather than excluded trials.
+The second case is \code{fillz} from \code{fv\_fill.F90}, compiled with \code{DEV\_GFS\_PHYS} undefined. It redistributes negative tracer mass vertically and introduces sequential dependencies and a physical invariant distinct from PPM reconstruction. Each split contains seven input families in two precisions: positive, zero, top deficit, interior deficit, bottom deficit, nonlocal redistribution, and insufficient mass. Development and held-out array shapes are $(2,6,2)$ and $(3,9,3)$ for columns, levels, and tracers. Their seeds are 1219 and 4429, respectively. Input fingerprints reject numerical duplicates within or across the split, including duplicates with different case names.
 
-\subsection{Execution and State}
-The macOS research evaluator separates candidate-readable inputs from the original-Fortran oracle and performs comparisons in the parent process. Tested controls cover known protected paths, network access, process spawning, writes, and symlink access. Time and output bounds are enforced. A hard RAM bound has not been verified; generated candidates therefore pass a recorded source-inspection gate before execution. In the reported runs the reviewer was the supervising Codex assistant, not a human scientific reviewer, and made no candidate edits.
+\subsection{Numerical Acceptance Policy}
+For a candidate output $\widehat y$ and the original-Fortran reference $y$, acceptance requires valid case identity, compatible shape and dtype, finite values, and the elementwise condition
+\begin{equation}\label{eq:tolerance}
+ |\widehat y_i-y_i|\leq a_p+r_p|y_i|\quad\text{for every tested element }i,
+\end{equation}
+where $p$ denotes precision. For PPM, $a_p=r_p$ is $2\times10^{-12}$ in float64 and $3\times10^{-6}$ in float32. For \code{fillz}, the corresponding values are $3\times10^{-12}$ and $8\times10^{-6}$. The policies are fixed before generation; an agent cannot relax them after observing a failure.
 
-APL workflow state, component state and call reservations have distinct responsibilities linked by request identity. Component terminal replay returns the existing outcome. The study launcher refuses duplicate trial directories and does not resume an interrupted model-generation call. Local SQLite state and artifact hashes support audit and recovery within documented single-host restrictions; they are not a tamper-proof distributed transaction system.
+For \code{fillz}, a separate invariant tests pressure-weighted column mass. With tracer values $q_{ikn}$ and positive layer weights $\Delta p_{ik}$, define
+\begin{equation}
+ M_{in}(q)=\sum_k q_{ikn}\Delta p_{ik},\qquad
+ S_{in}=\sum_k |q^{\mathrm{in}}_{ikn}|\Delta p_{ik}.
+\end{equation}
+The evaluator requires
+\begin{equation}
+ |M_{in}(\widehat q)-M_{in}(q^{\mathrm{in}})|\leq a_p+r_pS_{in}.
+\end{equation}
+Appropriate cases also require nonnegativity within $a_p$. Insufficient-mass inputs are excluded from that positivity requirement because the original routine itself may retain negative values. This exception illustrates why scientific acceptance must be derived from the algorithm's domain, not from a universally imposed desirable property.
 
-\section{Experimental Design}
-\subsection{Reference Kernels and Cases}
-Both kernels come from the GEOS-ESM FV3 repository, pinned to revision \texttt{019ce53fa646} (full revision and source hashes are retained in the experiment artifacts). Verbatim routine bodies are compiled with bounds checking and without fast-math transformations. Extraction wrappers are retained.
+The original Fortran oracle runs outside the candidate process. Candidate code receives inputs and returns bounded raw outputs; the parent evaluator performs comparisons and assigns pass/fail. A candidate-provided score cannot establish acceptance. The final trial indicator is
+\begin{equation}
+ A(c)=G(c)\land V_D(c)\land V_H(c),
+\end{equation}
+where $G$ represents satisfied protocol/execution gates and $V_D,V_H$ are the development and held-out numerical predicates. This finite-domain predicate is not a proof of program equivalence.
 
-PPM covers \texttt{xppm}, \texttt{yppm} and their limiter logic in \texttt{tp\_core.F90}. The frozen development and held-out sets each contain 1,368 checks spanning supported orders, axes, boundary modes, fields and two precisions, with different tile sizes and seeds. The two axes are related routines, not independent model replications. Tolerances are $2\times10^{-12}$ for float64 and $3\times10^{-6}$ for float32, applied as the documented absolute and relative thresholds.
+\subsection{Experimental Conditions and Resource Accounting}
+We register two kernels and four conditions: a single generator, generator with specialist review, generator with adversarial review, and generator with both reviews. Each condition has one trial per kernel. One candidate round consumes one call without review, three calls with one reviewer (generate, critique, revise), and four with both reviewers. All trials have ceilings of eight calls, two evaluated candidates, and 600 seconds, including inspection and evaluation. Early success terminates a trial. Equal ceilings make the permitted resources comparable but do not imply equal realized token consumption.
 
-The independently selected additional algorithm is \texttt{fillz} from \texttt{fv\_fill.F90}, with \texttt{DEV\_GFS\_PHYS} undefined. It redistributes negative tracer mass through a vertical column. Each split contains 14 cases covering positive, zero, boundary, interior, nonlocal, and insufficient-mass inputs in two precisions. Reference agreement is supplemented by column-mass checks and appropriate nonnegativity checks. Insufficient mass can leave negative values in the original routine; the evaluator does not impose an invalid universal positivity requirement. Tolerances are $3\times10^{-12}$ and $8\times10^{-6}$ for float64 and float32 respectively.
+The candidate and critique calls request \code{gpt-6-sol} with medium reasoning through Codex CLI 0.155.1 using native ChatGPT sign-in. The returned immutable model snapshot is unavailable. The numerical environment uses Python 3.13.1, JAX 0.8.0 on CPU, NumPy 2.5.3, GNU Fortran, and macOS 26.6.2 on arm64. APL dispatch uses a scripted FunctionModel through the pinned stateful runner; candidate and critique generation are live. Runtime revisions, requests, and dependency versions are retained per trial.
 
-These are finite kernel tests, not transport-system conservation, long-horizon climate validation, gradient fidelity, or full GEOS science acceptance. No ECCO, ModelE, Julia, CUDA or Discover result is implied.
+We record initial and final numerical outcomes, repair count, consumed calls, reported input/output tokens, terminal failure category, and elapsed workflow time. Token totals exclude the supervising assistant and implementation work, and subscription dollar cost is unknown. The runtime has no verified hard token ceiling. Failed normal receipts can lack usage; where available, separately retained completion events provide the observed counts. Numerical cases are nested checks within a trial, not independent samples of agent performance. We therefore report individual outcomes without confidence intervals or significance tests over the thousands of array checks.
 
-\subsection{Protocol and Resource Accounting}
-The registration defines eight exploratory trials: two kernels and four conditions, with one trial per condition. Each has ceilings of eight subscription calls, two evaluated candidates and 600 seconds. Early success stops a trial. These are equal ceilings, not equal consumed tokens: a reviewed attempt requires extra calls. The native runtime cannot enforce a hard token limit. Reported token usage includes failures where saved completion events provide observations; subscription dollar cost is unknown. The 20 experimental role calls reported 458,829 input-plus-output tokens. Supervising-assistant and implementation usage are excluded, so these counts are not full workflow costs.
+\subsection{Isolation, Intervention, and Negative Controls}
+Fresh source-only inference contexts disable tool use and protect known solution copies, prior candidates, evaluation data, and session history. Candidate execution uses a macOS profile that restricts filesystem access, network access, process creation, and writes. CPU time, wall time, and output bounds are tested. A hard memory bound is not established on this host, so each executed candidate also passes a recorded source-inspection gate. Inspection is a disclosed intervention and not a numerical certification.
 
-The requested model is \texttt{gpt-6-sol}, medium reasoning, through native ChatGPT sign-in with Codex CLI 0.155.1. Returned immutable model identifiers are unavailable. The numerical environment uses JAX 0.8.0 on CPU. Exact repository revisions, dependencies, prompts, output hashes and intervention records accompany each trial.
+The evaluation includes controls designed to fail. A zero-output PPM candidate must be rejected by numerical comparisons; an attempted oracle read must be denied. For \code{fillz}, clipping negative values to zero appears to improve positivity but generally changes mass, so the weighted invariant must reject it. At the orchestration layer, an unexecuted success claim must not satisfy completion. These controls test specific failure mechanisms rather than estimating a general false-acceptance probability.
 
-Fresh source-only requests disable tool use and protect known solution checkouts, installed target copies, prior candidates, oracle data and session history. The source is public, so training-data contamination cannot be ruled out. Protected paths also cannot prove that every possible local copy is absent. One recorded deviation affects PPM combined: a concurrent fixed-candidate replay briefly created an additional copy outside denied roots. Its path was not supplied to the model and tool activity was disabled, but the filesystem profile did not explicitly deny that copy. It was moved under the protected root; exhaustive filesystem withholding is not claimed for this condition. Case definitions and configuration were frozen before the registered runs. Preparatory pilots and reviewed implementation baselines are reported separately.
+One protocol deviation is retained for the PPM combined condition. A concurrent fixed-candidate replay temporarily created an additional candidate copy outside the explicitly denied roots. Its path was not supplied to the model, tool use was disabled, and no access was observed; nevertheless, the recorded filesystem inventory did not cover that copy during the overlap. Exhaustive filesystem withholding cannot be asserted for that trial. Public upstream source also leaves training-data contamination unresolved. We preserve the outcome and disclose the deviation rather than silently rerunning the condition.
 
-\section{Registered Results}
-All eight registered trials reached terminal outcomes: four numerical passes and four response-contract failures. Table~\ref{tab:results} retains every condition. Numerical cases are checks within a trial, not independent agent successes.
+\section{Results}
+\subsection{RQ1: Numerical Outcomes and Repair}
+Table~\ref{tab:results} reports all eight registered outcomes. Four trials pass the development and held-out criteria: the single and combined configurations for both algorithms. The other four terminate at response-contract boundaries before numerical acceptance. This distinction is substantive: no evidence establishes that those unexecuted proposals were numerically incorrect.
 
-\begin{table}[t]
-\caption{All registered outcomes; one trial per condition.}
+\begin{table*}[t]
+\caption{Complete exploratory comparison. One trial per kernel/condition; tokens include input and output for experimental role calls only.}
 \label{tab:results}\centering\small
-\begin{tabular}{llrr}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{5.7cm}rrr}
 \toprule
-Kernel / condition & Outcome & Calls & Tokens\\
+Kernel & Configuration & Terminal outcome & Calls & Tokens & Workflow time (s)\\
 \midrule
-PPM / single & Pass after repair & 2 & 69,457\\
-PPM / specialist & Contract failure & 1 & 32,375\\
-PPM / adversarial & Contract failure & 2 & 64,749\\
-PPM / combined & Pass & 4 & 133,510\\
-fillz / single & Pass & 1 & 14,262\\
-fillz / specialist & Contract failure & 3 & 43,725\\
-fillz / adversarial & Contract failure & 3 & 42,091\\
-fillz / combined & Pass & 4 & 58,660\\
+PPM & Single & Accepted after one development repair & 2 & 69,457 & 267.12\\
+PPM & Specialist & Initial proposal contract failure; reviewer not reached & 1 & 32,375 & 75.72\\
+PPM & Adversarial & Critique contract failure; revision not reached & 2 & 64,749 & 114.16\\
+PPM & Combined & Accepted on first evaluated candidate & 4 & 133,510 & 293.02\\
+fillz & Single & Accepted on first evaluated candidate & 1 & 14,262 & 76.24\\
+fillz & Specialist & Revision contract failure & 3 & 43,725 & 117.59\\
+fillz & Adversarial & Revision contract failure & 3 & 42,091 & 79.46\\
+fillz & Combined & Accepted on first evaluated candidate & 4 & 58,660 & 169.46\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-The first PPM single-agent candidate failed 12 development checks involving non-nested order-$\pm6$ boundaries. A second model-generated candidate changed the boundary mask and limiter expressions and passed all 1,368 development and 1,368 held-out checks. Both versions exactly match saved model proposals. The maximum held-out absolute errors were zero for float64 and $1.1921\times10^{-7}$ for float32 on the tested inputs. This is one observed bounded repair, not a universal correctness result.
+The PPM single-agent trial provides a concrete repair trajectory (Fig.~\ref{fig:repair}). The first candidate fails 12 of 1,368 development cases. All failures concern non-nested, grid-type-zero boundaries at order $+6$ or $-6$, across both axes and precisions. Its maximum absolute discrepancy is approximately 0.338. Feedback supplies the failed development identifiers, not oracle output arrays. The second generated candidate changes a boundary mask and limiter expressions, then passes all development checks and all 1,368 held-out checks. The held-out maximum absolute error is zero in float64 and $1.1921\times10^{-7}$ in float32. Both candidate versions exactly match the saved model proposals.
 
-The PPM specialist-condition trial failed the proposal contract during its initial generation call, before any specialist review or numerical evaluation. This is an outcome for the assigned condition, not evidence about the effect of a critique that never ran.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.98\columnwidth,height=4.7cm,ybar,bar width=24pt,ymin=0,ymax=15,ytick={0,4,8,12},xtick={1,2,3},xticklabels={Initial dev.,Repaired dev.,Held-out},ylabel={Failing cases},xmin=.45,xmax=3.55,ymajorgrids,point meta=explicit symbolic,nodes near coords, nodes near coords style={font=\footnotesize},title={PPM single: one bounded repair}]
+\addplot[fill=amber!75,draw=amber] coordinates {(1,12) [12 / 1368] (2,0) [0 / 1368] (3,0) [0 / 1368]};
+\end{axis}
+\end{tikzpicture}
+\caption{The observed repair reduces development failures from 12 to zero; the final candidate also passes the distinct held-out set. The connecting narrative is one trial with two generated candidates, not three independent agent trials. Zero-height bars are explicitly labeled.}
+\label{fig:repair}
+\end{figure}
 
-The PPM adversarial condition returned a list where bounded review text was required and failed before revision. PPM combined passed all development and held-out checks on its first evaluated candidate after four calls.
+The combined PPM condition passes both splits on its first evaluated candidate after generation, two critiques, and revision. Its held-out precision-specific maxima match the single-agent final candidate. For \code{fillz}, accepted single and combined candidates each pass 14 development and 14 held-out cases, including the separate conservation checks. These outcomes establish successful translations for the tested inputs and pinned branch; they do not establish gradient fidelity, coupled transport behavior, or long-horizon model stability.
 
-The fillz single and combined conditions passed both 14-case splits without repair rounds. Specialist-only and adversarial-only conditions failed before numerical execution: the revision response placed raw Python in a field requiring a JSON-encoded proposal object. Those failures were not repaired, retried, or reclassified. They do not establish that the proposed algorithms were numerically incorrect. Saved completion-event usage is reported separately when the normal failed receipt lacks usage.
+\subsection{RQ2: Review Paths, Failures, and Resource Use}
+Review increases the number of interfaces that must succeed before a candidate can be evaluated. In the PPM specialist condition, the initial generator response fails the proposal schema, so no specialist critique occurs. In the PPM adversarial condition, the critique returns a list where bounded text is required. Both \code{fillz} single-review conditions reach revision but return raw Python where a JSON-encoded proposal object is required. These are failures of protocol conformance at different stages. Retaining their assigned conditions supports failure-inclusive analysis while avoiding attribution of an early generator failure to a review that never ran.
 
-Offline negative controls remain distinct from these live trials. A registered scripted fillz control rejected two deliberately wrong candidates, retained eight scripted calls and 67 component artifacts, rejected an unexecuted success claim, and verified unchanged terminal replay. Other isolation and wrong-output controls support specific gate behavior, not a statistical false-acceptance guarantee. Trial latency includes inspection and evaluation on a non-exclusive host and is not a kernel speedup measurement. A fresh replay of the exported PPM single-agent final candidate reproduced all held-out passes with no model calls; it is not an independent generated trial.
+Figures~\ref{fig:tokens} and~\ref{fig:time} summarize resource use. The eight trials consume 20 role calls and 458,829 reported input-plus-output tokens. The largest consumption is the combined PPM trial at 133,510 tokens. The single-agent PPM repair uses 69,457 tokens across two calls; accepted \code{fillz} single generation uses 14,262. These differences reflect distinct source lengths, generated outputs, critique paths, and early terminations. They cannot be interpreted as an estimate of the cost-effectiveness of review from this sample.
 
-\section{Related Work and Interpretation}
-KernelBench evaluates functional correctness and performance of generated GPU kernels, including iterative feedback\cite{kernelbench}. OpenHands provides general software-agent execution and evaluation infrastructure\cite{openhands}. AiiDA establishes scientific workflow automation and provenance as mature concerns\cite{aiida}. PETSCAgent-Bench combines deterministic and model-based assessments of generated scientific-library code\cite{petsc}. These works preclude claims that generic agent coordination, provenance, or correctness-gated refinement are individually new.
+% BEGIN GENERATED TOKEN FIGURE
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.98\columnwidth,height=5.5cm,ybar,bar width=10pt,ymin=0,ymax=155,ytick={0,50,100,150},xtick={1,2,3,4},xticklabels={Single,Specialist,Adversarial,Combined},xmin=.5,xmax=4.5,ylabel={Reported tokens (thousands)},ymajorgrids,legend style={at={(.02,.98)},anchor=north west,draw=none,font=\footnotesize},nodes near coords,nodes near coords style={font=\scriptsize},every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=1}]
+\addplot[fill=ink!80,draw=ink] coordinates {(1,69.457) (2,32.375) (3,64.749) (4,133.510)};
+\addplot[fill=teal!65,draw=teal] coordinates {(1,14.262) (2,43.725) (3,42.091) (4,58.660)};
+\legend{PPM,fillz}
+\end{axis}
+\end{tikzpicture}
+\caption{Observed experimental role-call tokens, including failed trials. Each bar is one trial; there are no uncertainty estimates. Supervising-assistant and development usage are excluded. Common call ceilings do not equalize actual token consumption.}
+\label{fig:tokens}
+\end{figure}
+% END GENERATED TOKEN FIGURE
 
-Millison et al. study explicit structured state and typed tool invocation for physical-science reasoning\cite{state}. Nexus is intended to complement externally owned coordination with a bounded translation component. The exact provenance relationship between that publication and the pinned APL checkout should be confirmed with collaborators before external submission.
+% BEGIN GENERATED TIME FIGURE
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.98\columnwidth,height=5.1cm,ybar,bar width=10pt,ymin=0,ymax=340,ytick={0,100,200,300},xtick={1,2,3,4},xticklabels={Single,Specialist,Adversarial,Combined},xmin=.5,xmax=4.5,ylabel={Workflow elapsed time (s)},ymajorgrids,legend style={at={(.02,.98)},anchor=north west,draw=none,font=\footnotesize}]
+\addplot[fill=ink!80,draw=ink] coordinates {(1,267.12) (2,75.72) (3,114.16) (4,293.02)};
+\addplot[fill=teal!65,draw=teal] coordinates {(1,76.24) (2,117.59) (3,79.46) (4,169.46)};
+\legend{PPM,fillz}
+\end{axis}
+\end{tikzpicture}
+\caption{Elapsed workflow time includes inference, source inspection, and evaluation on a non-exclusive host. Contract failures can terminate before numerical execution. These measurements are neither kernel timings nor acceleration comparisons. Each bar is one observation.}
+\label{fig:time}
+\end{figure}
+% END GENERATED TIME FIGURE
 
-The present evidence supports a working delegation boundary and specific successful and failed translations. It does not establish that review improves outcomes: there is one trial per condition, model outputs are stochastic, and actual token consumption differs. Stronger comparative conclusions require additional preregistered repetitions, broader kernels and models, and comparable resource accounting. Any response-contract improvement discovered during this study should be evaluated under a new protocol rather than retroactively correcting its failures.
+There is one trial per configuration and algorithm, and the execution order is fixed. The observed four-of-eight numerical acceptance count describes this run set; it is not a population success-rate estimate. In particular, the two accepted combined trials do not establish superiority over either single-review condition. A comparative study would require repeated trials, a declared treatment of interface failures, and resource accounting appropriate to the question being tested.
 
-\section{Artifacts and Remaining Work}
-The two Nexus repositories retain runnable examples and sanitized evidence. The GEOS study registration fixes source, evaluator and split hashes. Exports preserve exact requests, model responses, candidates, checks and inspections; private APL code and oracle arrays are not redistributed. The result-table command checks artifact hashes and accepted held-out reports. Hash integrity enables audit but is not proof against an operator rewriting both evidence and digests.
+\subsection{RQ3: Rejection Behavior and Reproducibility}
+Offline controls distinguish mechanical workflow reliability from model quality. The zero-output PPM candidate is rejected, the candidate's oracle-read attempt is denied, and clipping negative \code{fillz} values violates the mass criterion in ten cases. A scripted combined \code{fillz} workflow rejects two wrong candidates while retaining eight scripted calls and 67 component artifacts. The adapter rejects an unexecuted success claim and returns an unchanged result on terminal replay. These results support the specified gates, without treating scripted agents as live translation evidence.
 
-All registered outcomes are retained. A requirement-by-requirement evidence audit and document layout review accompany this research draft. Collaborators must confirm authorship, APL provenance, artifact access and venue requirements before external submission. Hosted GEOS CI currently lacks a scoped credential for the private platform dependency; local test evidence is explicitly separated from hosted-CI status. No external submission, production deployment or upstream GEOS change is part of this work.
+All four accepted candidate files were checked against their exact recorded final-response source strings. No differences were found. A separate, provider-free replay of the accepted PPM single-agent candidate reproduces all 1,368 held-out passes with the same precision-specific maximum errors. This verifies reproducibility of the numerical evaluation for a fixed candidate in the documented environment. It does not add an independent translation trial or promise that a stochastic model alias will regenerate identical code.
 
-\begin{thebibliography}{9}
-\bibitem{kernelbench} A. Ouyang et al., ``KernelBench: Can LLMs write efficient GPU kernels?'' arXiv:2502.10517, 2025. \url{https://arxiv.org/abs/2502.10517}
-\bibitem{openhands} X. Wang et al., ``OpenHands: An open platform for AI software developers as generalist agents,'' arXiv:2407.16741v3, 2025. \url{https://arxiv.org/abs/2407.16741v3}
+The persistent records also preserve unsuccessful runs. A response-contract failure remains a failure even when token usage can be recovered from a saved completion event. An interrupted call remains consumed even if its provider-side outcome is uncertain. Consequently, the evidence distinguishes an unsuccessful translation attempt from an unexecuted test, and a numerical replay from an additional generation. These distinctions are necessary for interpreting agentic workflows that may otherwise present only their eventual successful artifact.
+
+\section{Discussion}\label{sec:discussion}
+\subsection{Modernization as an Orchestrated Scientific Workflow}
+The experiments support the central motivation for ATOM: modernization benefits from an orchestrated interplay of translation, analysis, verification, and documentation. They also sharpen that premise. Advisory reasoning, executed numerical evidence, and domain-expert acceptance have different authority. A specialist may identify a plausible defect; a comparator can establish failure on a defined case; a scientist must decide whether the selected cases and tolerances address the intended scientific use. Additional reasoning roles do not eliminate the latter two responsibilities.
+
+APL's stateful base makes this separation expressible at the workflow boundary. The coordinator delegates a named capability and receives a result tied to a request, rather than relying on the narrative confidence of the translating agent. Nexus supplies the domain-specific transformation and its acceptance policy. This division allows the orchestration layer to evolve independently of the supported model or target language while retaining a common completion contract.
+
+The observed protocol failures show that reliable composition is itself an experimental concern. A syntactically valid outer JSON envelope can still violate the semantics of an inner proposal field. Review adds opportunities for informative critique but also adds schema transitions. A revised interface could remove unnecessary nested encodings or adopt stronger structured-output contracts. Such changes should be evaluated under a new protocol, preserving the original failures rather than correcting their historical responses after the fact.
+
+\subsection{Domain Knowledge, Generalization, and Staged Acceptance}
+The broader GEOS roles offer a way to organize domain questions: repository agents locate evidence, architecture agents identify coupling, validation agents formulate scientific requirements, and adversarial agents seek counterexamples. The experiment does not quantify the value of every role. Its successful examples instead show how a small number of explicitly configured reasoning steps can be coupled to independent checks. The \code{fillz} mass control is especially instructive: nonnegative output alone would reward an incorrect clipping implementation, whereas a physically motivated invariant rejects it.
+
+Extending this design to ECCO or ModelE requires more than registering an agent name. Each model needs pinned source and dependencies, a target interface, representative development/held-out inputs, domain-specific invariants, and an accepted comparison policy. Similarly, Julia or CUDA requires a separately tested execution backend and appropriate precision, memory-layout, synchronization, and performance procedures. The shared component can reuse state and provenance machinery, but those model/backend combinations are not qualified by the present FV3 results.
+
+A transition toward GEOS scientific use should proceed from routine tests to coupled dynamical-core experiments and then to broader configurations. Held--Suarez experiments provide a prospective controlled dynamical-core benchmark~\cite{held}; ensemble reproducibility methods provide complementary tools at the climate-model level~\cite{climate}. These stages evaluate properties absent from finite kernel comparisons, including coupled conservation, integration stability, and distributional behavior. They remain future experimental work, not consequences of passing Eq.~\eqref{eq:tolerance}.
+
+\subsection{Threats to Validity}
+The sample includes only two algorithms from one model family. PPM's two axes are correlated variants, not separate model replications. A single trial per condition cannot separate review effects from stochastic generation, execution order, or unequal token consumption. Early protocol failures also make elapsed times incomparable as measures of numerical work. All roles share a model alias, so critiques may share errors with the generator.
+
+Input separation restricts feedback during the experiment but cannot exclude prior training exposure to public source. The PPM combined inventory deviation further limits claims of complete local withholding. Candidate isolation blocks the tested accesses; it is not a security proof, and the unverified RAM limit requires explicit intervention. The supervising assistant's source inspection is neither unattended execution nor independent human scientific review.
+
+Finally, matching a Fortran implementation can preserve defects in that implementation. Independent invariants reduce this risk for selected properties, but the present checks are not a complete specification of the underlying physics. Gradient correctness, accelerator performance, distributed execution, restart behavior, and long-horizon scientific equivalence require additional experiments. These limitations constrain the scope of the findings while leaving the integration and its recorded outcomes directly inspectable.
+
+\section{Conclusion}
+We have presented the translation component of Nexus ATOM built on APL Stateful Agent, combining stateful delegation with source-grounded generation, optional critique, bounded repair, and deterministic numerical acceptance. The FV3 case study produces four accepted JAX translations and preserves four response-contract failures under common execution ceilings. A real PPM repair and a provider-free numerical replay demonstrate the connection between generated source, development feedback, held-out evaluation, and persistent evidence.
+
+The principal finding is that a stateful translation workflow can make both success and failure scientifically inspectable, while the observed interface failures show why agent composition must be evaluated as part of the method. Future work should test improved contracts under a new protocol, repeat the comparative conditions, and extend acceptance from individual routines to coupled model behavior. This provides a concrete path from agent-assisted code generation toward evidence-based ESM modernization.
+
+\section*{Artifact Availability and AI Assistance}
+Implementation, registration, exact candidate responses, numerical reports, and reproduction instructions are retained in \url{https://github.com/NexusATOM/nexus-atom} and \url{https://github.com/NexusATOM/nexus-atom-geos}. The study identifier is \code{fv3-exploratory-v1}. The APL base is pinned to revision \code{69623c4e7aca}; collaborators require access to that separately maintained repository for orchestration replay. Fixed-candidate numerical replay does not require APL or model credentials. Repository access arrangements must be confirmed before submission.
+
+Candidate generation and critique used the recorded Codex model; software and manuscript development also used AI assistance. Supervising-assistant inspections are recorded as interventions, and generated candidates were not edited. Author identities, contributions, and final scientific approval remain to be supplied by the collaborating researchers. The recorded experiments and exact source artifacts, rather than a model's self-assessment, support the reported results.
+
+\begin{thebibliography}{99}
+\bibitem{icon} A. Dipankar et al., ``Toward exascale climate modelling: a python DSL approach to ICON's (icosahedral non-hydrostatic) dynamical core (icon-exclaim v0.2.0),'' \emph{Geosci. Model Dev.}, vol. 19, pp. 713--729, 2026, doi: 10.5194/gmd-19-713-2026.
+\bibitem{climate} M. E. Kelleher and S. Mahajan, ``Enhanced climate reproducibility testing with false discovery rate correction,'' \emph{Earth Syst. Dynam.}, vol. 17, pp. 23--39, 2026, doi: 10.5194/esd-17-23-2026.
+\bibitem{ranasinghe} N. R. Ranasinghe et al., ``LLM-Assisted Translation of Legacy FORTRAN Codes to C++: A Cross-Platform Study,'' arXiv:2504.15424, 2025.
+\bibitem{fortran2cpp} L. Chen et al., ``Fortran2CPP: Automating Fortran-to-C++ Translation using LLMs via Multi-Turn Dialogue and Dual-Agent Integration,'' arXiv:2412.19770v2, 2025.
+\bibitem{kokkos} S. Gupta et al., ``From Legacy Fortran to Portable Kokkos: An Autonomous Agentic AI Workflow,'' arXiv:2509.12443v3, 2025.
+\bibitem{lahlou} A. Lahlou, L. Hawkins, and P. Gentine, ``Systematic LLM Translation of Legacy Scientific Code to Differentiable Frameworks: Application to a Land Surface Model,'' arXiv:2606.07681, 2026.
+\bibitem{state} J. Millison et al., ``State Machine Structured Agents for Physical Science Reasoning,'' \emph{Proceedings of the AAAI Symposium Series}, vol. 8, no. 1, pp. 474--483, 2026, doi: 10.1609/aaaiss.v8i1.42579.
+\bibitem{openhands} X. Wang et al., ``OpenHands: An open platform for AI software developers as generalist agents,'' arXiv:2407.16741v3, 2025.
 \bibitem{aiida} S. P. Huber et al., ``AiiDA 1.0, a scalable computational infrastructure for automated reproducible workflows and data provenance,'' \emph{Scientific Data}, vol. 7, art. 300, 2020, doi: 10.1038/s41597-020-00638-4.
-\bibitem{petsc} H. Zhang et al., ``An agentic evaluation framework for AI-generated scientific code in PETSc,'' arXiv:2603.15976v2, 2026. \url{https://arxiv.org/abs/2603.15976v2}
-\bibitem{state} J. Millison et al., ``State machine structured agents for physical science reasoning,'' \emph{Proceedings of the AAAI Symposium Series}, vol. 8, no. 1, pp. 474--483, 2026, doi: 10.1609/aaaiss.v8i1.42579.
+\bibitem{provagent} R. Souza et al., ``PROV-AGENT: Unified Provenance for Tracking AI Agent Interactions in Agentic Workflows,'' in \emph{IEEE International Conference on e-Science}, 2025. Preprint: arXiv:2508.02866v3.
+\bibitem{kernelbench} A. Ouyang et al., ``KernelBench: Can LLMs write efficient GPU kernels?'' arXiv:2502.10517, 2025.
+\bibitem{held} I. M. Held and M. J. Suarez, ``A Proposal for the Intercomparison of the Dynamical Cores of Atmospheric General Circulation Models,'' \emph{Bull. Amer. Meteor. Soc.}, vol. 75, pp. 1825--1830, 1994.
 \end{thebibliography}
 \end{document}
