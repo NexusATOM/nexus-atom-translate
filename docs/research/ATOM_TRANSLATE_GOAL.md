@@ -59,8 +59,11 @@ Keep the existing LaTeX editor open and do not produce a separate PDF in this re
   one existing optional sandbox check skipped; GEOS specialist/session/legacy
   regression checks: 62 passed. Lint and graph-evidence verification passed.
   These are offline interface/regression tests, not new scientific trials.
-- New research experiments have not yet been registered or run. Historical FV3
-  results must not be described as seven-role NOOA experiments.
+- The separate `fv3-nooa-pilot-v1` study is registered (eight integration-pilot
+  trials, two repeats). First fillz/combined trial passed 14 development and 14
+  held-out checks with four physical calls and 66,136 reported tokens. Remaining
+  trials are pending. Historical FV3 results remain attributed to their original
+  direct runtime, not to the NOOA architecture.
 
 
 ## Expanded scientific scope
@@ -70,6 +73,7 @@ validation, and asked whether HPC is needed. The proposed
 [science validation and scale plan](SCIENCE_VALIDATION_PLAN.md) now governs design
 of the main study. The previously suggested two-kernel NOOA comparison is an
 integration pilot only; it is not sufficient evidence of GEOS-wide effectiveness.
-No new study has been registered yet. Model-level experiments require selected
+The NOOA integration pilot is registered; the larger science study remains a
+proposal. Model-level experiments require selected
 configuration/data and scientific acceptance criteria; HPC execution remains
 pending explicit site access/scope. No new physics has been discovered.
