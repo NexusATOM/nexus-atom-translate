@@ -1,0 +1,150 @@
+import asyncio
+import json
+import sys
+
+import pytest
+from nexus_atom_core import Task
+
+from nexus_atom_agents import AgentContext, CodexRuntime
+from nexus_atom_agents.codex import parse_events
+
+
+def events():
+    return [
+        {"type": "thread.started", "thread_id": "test"},
+        {"type": "turn.started"},
+        {
+            "type": "item.completed",
+            "item": {
+                "type": "agent_message",
+                "text": json.dumps(
+                    {"proposal_json": '{"source":"def candidate(): return 1"}', "rationale": "test"}
+                ),
+            },
+        },
+        {
+            "type": "turn.completed",
+            "usage": {"input_tokens": 20, "cached_input_tokens": 5, "output_tokens": 10},
+        },
+    ]
+
+
+def fake_cli(tmp_path, *, body=None, auth="Logged in using ChatGPT", version="codex-cli 0.155.1"):
+    path = tmp_path / "fake-codex"
+    protocol = "\n".join(json.dumps(e) for e in events()) + "\n"
+    body = body or f"print({protocol!r})"
+    path.write_text(f"""#!{sys.executable}
+import sys, json, os, time
+if sys.argv[1] == '--version':
+    print({version!r})
+elif sys.argv[1:3] == ['login', 'status']:
+    print({auth!r}, file=sys.stderr)
+else:
+    assert 'OPENAI_API_KEY' not in os.environ
+    assert '--ignore-user-config' in sys.argv
+    assert 'read-only' in sys.argv
+    assert 'forced_login_method="chatgpt"' in sys.argv
+    assert 'web_search="disabled"' in sys.argv
+    assert 'shell_tool' in sys.argv
+    request = json.load(sys.stdin)
+    assert request['objective'] == 'translate'
+    {body}
+""")
+    path.chmod(0o700)
+    return str(path)
+
+
+def context(tmp_path):
+    return AgentContext(objective="translate", directory=tmp_path / "records")
+
+
+def receipt(tmp_path):
+    return json.loads(next((tmp_path / "records").glob("*/receipt.json")).read_text())
+
+
+@pytest.mark.asyncio
+async def test_native_login_protocol_and_record(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "must-not-propagate")
+    runtime = CodexRuntime("selected-model", executable=fake_cli(tmp_path), max_calls=1)
+    result = await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    assert result.proposal["source"].startswith("def candidate")
+    assert result.usage.tokens == 30  # Cached input is already included in input_tokens.
+    saved = receipt(tmp_path)
+    assert saved["status"] == "completed"
+    assert saved["requested_model"] == "selected-model"
+    assert saved["returned_model"] is None  # Do not invent unreported metadata.
+    assert saved["cost_usd"] is None
+    assert saved["token_limit_enforced"] is False
+    with pytest.raises(RuntimeError, match="call limit"):
+        await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    assert len(list((tmp_path / "records").iterdir())) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "config,match",
+    [
+        ({"auth": "Logged in using an API key"}, "subscription login"),
+        ({"version": "codex-cli 9.0.0"}, "Unaudited"),
+        ({"body": "sys.exit(3)"}, "status 3"),
+        ({"body": "print('invalid')"}, "Expecting value"),
+    ],
+)
+async def test_failures_retained(tmp_path, config, match):
+    runtime = CodexRuntime("m", executable=fake_cli(tmp_path, **config))
+    with pytest.raises((RuntimeError, ValueError), match=match):
+        await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    assert receipt(tmp_path)["status"] == "failed"
+    assert runtime.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_output_overflow_retains_bounded_partial_output(tmp_path):
+    runtime = CodexRuntime(
+        "m", executable=fake_cli(tmp_path, body="print('x' * 20000)"), max_bytes=100
+    )
+    with pytest.raises(ValueError, match="output limit"):
+        await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    raw = next((tmp_path / "records").glob("*/events.jsonl")).read_bytes()
+    assert len(raw) == 100
+    assert receipt(tmp_path)["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_timeout(tmp_path):
+    runtime = CodexRuntime("m", executable=fake_cli(tmp_path, body="time.sleep(30)"), timeout=0.2)
+    with pytest.raises(TimeoutError):
+        await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    assert receipt(tmp_path)["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_cancellation_records_failure(tmp_path):
+    runtime = CodexRuntime("m", executable=fake_cli(tmp_path, body="time.sleep(30)"))
+    task = asyncio.create_task(runtime.execute(Task(capability="translate"), context(tmp_path), []))
+    await asyncio.sleep(0.15)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert receipt(tmp_path)["status"] == "cancelled"
+
+
+@pytest.mark.parametrize(
+    "change", ["tool", "missing_usage", "negative_usage", "error", "duplicate", "unknown"]
+)
+def test_protocol_rejects_false_completion(change):
+    rows = events()
+    if change == "tool":
+        rows.insert(2, {"type": "item.started", "item": {"type": "command_execution"}})
+    elif change == "missing_usage":
+        rows[-1]["usage"].pop("input_tokens")
+    elif change == "negative_usage":
+        rows[-1]["usage"]["output_tokens"] = -1
+    elif change == "error":
+        rows.append({"type": "turn.failed"})
+    elif change == "duplicate":
+        rows.append(rows[-1])
+    else:
+        rows.append({"type": "new_unknown_event"})
+    with pytest.raises(ValueError):
+        parse_events("\n".join(json.dumps(r) for r in rows).encode())
