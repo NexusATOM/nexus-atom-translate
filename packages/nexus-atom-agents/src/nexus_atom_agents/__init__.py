@@ -8,6 +8,7 @@ from .runtime import (
     LocalRuntime,
     NOOARuntime,
     OpenAIRuntime,
+    create_nooa_client,
 )
 
 __all__ = [
@@ -23,4 +24,5 @@ __all__ = [
     "LocalRuntime",
     "NOOARuntime",
     "OpenAIRuntime",
+    "create_nooa_client",
 ]

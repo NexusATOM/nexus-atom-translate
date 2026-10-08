@@ -44,3 +44,50 @@ Apache-2.0. This is an independent implementation for model orchestration, not a
 - [Contributing](CONTRIBUTING.md)
 - [Execution boundaries](SECURITY.md)
 - [Changes](CHANGELOG.md)
+
+## Model-independent NOOA agents
+
+NOOA owns typed agent methods, role prompts and structured prediction. The
+injected `UnifiedLLM` client owns inference. Agent definitions and deterministic
+acceptance criteria do not depend on a particular model, provider, or billing
+method. Install the `nooa` extra to use this layer.
+
+`NOOARuntime(model, llm=client)` accepts an existing NOOA client. Ordinary
+`provider/model` identifiers continue through NOOA's provider registry. The
+optional `codex-chatgpt/<model>` route uses `CodexNOOAClient`, retaining NOOA
+prediction and parsing while delegating inference to the native Codex CLI:
+
+```python
+from pathlib import Path
+from nexus_atom_agents import create_nooa_client
+from nooa import Agent, PredictStrategy, strategy
+from nooa.config import PredictConfig
+from pydantic import BaseModel
+
+class Assessment(BaseModel):
+    summary: str
+
+class Reviewer(Agent):
+    @strategy(PredictStrategy(config=PredictConfig(max_retries=2)))
+    async def review(self, source: str) -> Assessment:
+        """Assess the supplied source; do not claim to execute it."""
+        ...
+
+# Choose an actual configured NOOA provider/model, or opt in to the native
+# transport with codex-chatgpt/<available-model>. No model is hard-coded.
+llm = create_nooa_client("provider/model", directory=Path("run/inference"))
+reviewer = Reviewer(llm=llm)
+# result = await reviewer.review(source)
+```
+
+The native adapter requires the audited Codex CLI 0.155.1 and native ChatGPT
+sign-in. It supports typed prediction, not NOOA tool/code-execution strategies.
+It has no API-key fallback. Raw transport requests, responses and receipts are
+saved in the supplied directory. Failed inference consumes the client's call
+allowance; schema retries are additional calls (NOOA 0.0.10 `max_retries` denotes
+maximum attempts). The factory allows eight calls per native client by default;
+construct `CodexNOOAClient` directly to set other bounded transport options.
+Persistent campaign budgets must be enforced by the outer study ledger. Token
+limits are advisory; receipts report observed usage and unknown dollar cost.
+Changing a provider requires conformance testing and new experiment metadata;
+architectural model independence is not evidence of equal model quality.

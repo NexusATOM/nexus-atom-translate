@@ -63,3 +63,23 @@ was exported with the existing Tectonic binary and the supplied IEEEtran class;
 all eight final pages were rendered and inspected. The current source/PDF hashes
 are recorded in `output/pdf/research-build.json`. The prior completion audit's
 three-page visual-review entry refers to the earlier manuscript version.
+
+
+## ATOM-Translate architecture revision (2026-10-08)
+
+The current in-editor source supersedes the naming and architecture wording above.
+Nexus is the modeling office; ATOM is the project; ATOM-Translate is the translation
+component. The foundation is cited by its published name, State Machine Structured
+Agents for Physical Science Reasoning, with institutional attribution to Johns
+Hopkins University Applied Physics Laboratory. NOOA is the active typed reasoning
+layer and model clients are interchangeable. Subscription authentication is an
+optional implementation detail, not a research contribution.
+
+A seven-role table and a fourth vector diagram describe GEOS specialization. The
+code audit identified and supplied the missing named AdversarialAgent. ECCO,
+ModelE and LIS are described as model-adapter extension paths with synthetic
+examples, not as validated ports. The recorded FV3 experiments still represent
+their original direct inference path; no experimental history has been relabeled.
+New experiments belong to a separate preregistered study. The existing PDF export
+and its eight-page layout audit describe the previous revision only. This revision
+uses the open source and native editor preview; it does not export a separate PDF.

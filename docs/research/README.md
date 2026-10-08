@@ -3,7 +3,7 @@
 The canonical current manuscript is [paper.tex](paper.tex), a standalone IEEE
 conference-format draft. It uses the IEEEtran class specified by the supplied
 conference template and compiles with the Codex desktop editor's built-in
-compiler. References and all six vector figures (TikZ/PGFPlots) are embedded; no project
+compiler. References and all seven vector figures (TikZ/PGFPlots) are embedded; no project
 bibliography or image files are required. Authorship and venue remain unassigned.
 
 This draft supersedes the workspace's September architecture briefing for
@@ -11,10 +11,11 @@ current implementation descriptions. The older briefing remains a historical
 snapshot; its six-repository structure and test counts are not current evidence.
 
 The manuscript is an **exploratory research draft for collaborator review**.
-All eight registered trials are complete. The evidence audit and eight-page
-layout review are recorded below; these do not establish publication approval.
+All eight previously registered trials are complete. Their evidence audit is
+retained; it does not establish publication approval. The current source has
+additional architecture material and is being revised under the ATOM-Translate goal.
 Collaborators must confirm authorship, APL provenance, artifact access and venue
-requirements before submission. A shareable PDF is retained in
+requirements before submission. The prior revision's PDF (not updated by the current in-editor revision) is retained in
 [`output/pdf/nexus-atom-research.pdf`](../../output/pdf/nexus-atom-research.pdf).
 
 - [Architecture and ownership](../ARCHITECTURE.md): two active Nexus repositories,
@@ -38,11 +39,11 @@ No manuscript has been submitted or sent to anyone by this workflow.
 
 ## Scientific-paper revision
 
-The current eight-page manuscript expands the supplied ATOM text into an
+The current manuscript expands the supplied ATOM text into an
 Introduction, Background and Related Work, Translation Component Design,
-Materials and Methods, Results, Discussion, and Conclusion. APL Stateful Agent
-is explicitly the orchestration foundation. Three diagrams explain architecture,
-repair/evaluation flow, and state/provenance; three graphs show the observed PPM
+Materials and Methods, Results, Discussion, and Conclusion. State Machine Structured Agents for Physical Science Reasoning
+is explicitly the orchestration foundation. Four diagrams explain architecture,
+seven GEOS roles, repair/evaluation flow, and state/provenance; three graphs show the observed PPM
 repair, experimental token use, and workflow time. All graphics are editable
 vector elements in the standalone source. See [revision notes](REVISION_NOTES.md).
 
@@ -54,3 +55,7 @@ python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 
 This verifies the eight exported artifact sets and graph coordinates, and writes
 `paper-data-verification.json`. It does not alter the frozen experiments.
+
+The active [ATOM-Translate goal](ATOM_TRANSLATE_GOAL.md) defines the
+model-independent architecture and separates new NOOA experiments from the
+frozen earlier study. Nexus is the modeling office; ATOM is the project.
