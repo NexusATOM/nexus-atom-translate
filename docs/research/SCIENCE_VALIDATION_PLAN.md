@@ -125,3 +125,21 @@ curves that resemble experimental results.
   shows why translation alone is not a sufficient novelty claim.
 - [Fortran General-Purpose Transpiler](https://arxiv.org/abs/2608.00130) is a
   recent alternative approach to assess for an applicable comparative baseline.
+
+## Precision semantics exposed by the NOOA pilot
+
+During the second reviewed PPM trial, the first evaluated proposal failed 402
+float64 development cases while passing the float32 cases. Its coefficient helper
+rounds through float32 before casting to the input dtype. The actual float64
+Fortran reference uses `-fdefault-real-8 -fdefault-double-8`; its effective
+constant semantics therefore differ from an unqualified reading of default-real
+source declarations. The registered interface specifies float32/64 preservation
+but does not state those compiler switches. Reviews explicitly noted the missing
+precision policy. This is an observed context gap, not proof that review alone
+caused the failure, and not a new physical method.
+
+A follow-on study should bind compiler, flags, preprocessing definitions and
+effective kind/constant rules to the translation request alongside source hashes.
+Register this context intervention separately, hold the reference and numerical
+criteria fixed, and compare repeated matched tasks without replacing the original
+pilot outcomes. Do not modify the frozen pilot driver to retrofit this information.
