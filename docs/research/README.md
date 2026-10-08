@@ -65,3 +65,12 @@ This verifies the eight exported artifact sets and graph coordinates, and writes
 The active [ATOM-Translate goal](ATOM_TRANSLATE_GOAL.md) defines the
 model-independent architecture and separates new NOOA experiments from the
 frozen earlier study. Nexus is the modeling office; ATOM is the project.
+
+## Current review PDF
+
+At the user's request on 8 October 2026, the current source was exported to
+[the 11-page ATOM-Translate review PDF](../../output/pdf/atom-translate-paper.pdf).
+All pages were rendered and visually inspected. The adjacent JSON receipt records
+source and PDF hashes. This explicitly requested export supersedes the earlier
+no-export restriction for this deliverable; the LaTeX editor remains open.
+Authorship remains a placeholder and nothing was sent to a collaborator.

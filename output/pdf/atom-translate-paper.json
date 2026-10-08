@@ -1,0 +1,11 @@
+{
+  "source": "docs/research/paper.tex",
+  "source_sha256": "8e5b8fae799acdb2a97e93c9166d57566f2dc8ae4b4a00bf761feac18659d38a",
+  "pdf": "output/pdf/atom-translate-paper.pdf",
+  "pdf_sha256": "9fa19f2bc5bb3b06fa0593fff88bbe05869ef30d4e45090d1d1019c8628db228",
+  "pages": 11,
+  "compiler": "existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources",
+  "visual_check": "All 11 rendered pages inspected; no clipping or overlapping content observed.",
+  "authorization": "User requested current paper PDF for review on 2026-10-08.",
+  "sent_to_collaborator": false
+}
