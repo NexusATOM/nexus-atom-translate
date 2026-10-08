@@ -1,0 +1,17 @@
+{
+  "kind": "offline-reparse-of-subscription-transport",
+  "original_attempt_status": "failed_adapter_parse",
+  "original_record_unchanged": true,
+  "additional_model_calls": 0,
+  "usage": {
+    "input_tokens": 8556,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 363,
+    "reasoning_output_tokens": 264
+  },
+  "raw_events_sha256": "6d345a4494b4b4e5a220107b9af2fff18402f311f55dbb0a2406dbe544a091a4",
+  "proposal_sha256": "6979bbd218224f762a03b044a1a0b2c7958c16844fb410f1809b680762ce28f6",
+  "generated_code_executed": false,
+  "publication_translation_success": false
+}

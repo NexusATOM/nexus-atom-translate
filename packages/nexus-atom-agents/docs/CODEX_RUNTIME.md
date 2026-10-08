@@ -2,7 +2,7 @@
 
 `CodexRuntime` implements the existing `AgentRuntime` proposal interface through the locally installed Codex CLI. It uses the user's native ChatGPT login. No credential extraction, API-key fallback, credit purchase, login modification, candidate execution or automatic retry is performed by this adapter.
 
-This transport has offline subprocess/protocol tests. **No live inference through the adapter or publication trial has yet been validated.** Codex configuration changes can alter tool availability; read-only mode is not a source-isolation boundary. Do not use this adapter for leakage-controlled results until the study launcher verifies a separate isolation boundary and the actual model context/tools.
+This transport has offline subprocess/protocol tests. **A native-subscription transport response has been observed (see the failure/reparse record below); no publication trial has yet been validated.** Codex configuration changes can alter tool availability; read-only mode is not a source-isolation boundary. Do not use this adapter for leakage-controlled results until the study launcher verifies a separate isolation boundary and the actual model context/tools.
 
 ## Setup and use
 
@@ -80,3 +80,17 @@ runtime = BudgetedRuntime(
 A request digest covers the abstract task, supplied evidence, capabilities and advisory output allowance; the Codex receipt separately hashes the exact transport prompt and records `task_id` for correlation. Successful results and reported usage are hashed/recorded in the ledger. Failed-call usage is null, not zero. Context directories are deliberately excluded from request hashes. Protect the ledger and receipts in private storage; the filesystem owner can still edit/delete them, and writing them into the sealed experiment store is separate work.
 
 This is a **call-count** budget. It does not provide hard in-flight token or dollar enforcement, validate the actual runtime against operator-declared configuration, or establish a statistically matched study. Reviewers, generators and repairs must share the intended study/trial budget. The study launcher is responsible for binding the selected configuration, controlling trial allocations, retaining failures and enforcing the isolation gates before invoking this wrapper.
+
+## Blocking known solution and evidence paths
+
+On macOS, `CodexRuntime(..., protected_paths=(...))` wraps the native CLI in a Seatbelt profile that denies reads and writes under the selected canonical paths. Include all source checkouts containing target implementations, installed copies, prior run/oracle directories, and any saved session/memory trees containing solutions. The runtime records paths and the profile digest in its receipt. Existing tool-disable flags remain in effect.
+
+The opt-in test `ATOM_TEST_MACOS_SANDBOX=1 python -m pytest packages/nexus-atom-agents/tests/test_codex.py -q` verifies direct and symlink canary reads are denied. A real CLI preflight also confirmed native ChatGPT login and version discovery under the profile without inference. This is an explicit path-denial boundary, not a blanket claim that every possible copy or previously trained solution is inaccessible. The receipt conservatively leaves `isolation_verified` false; study manifests must identify the tested scope, copied artifacts and remaining limitations.
+
+The model process still needs network access and its native credentials to contact the subscription service. This profile is not the no-network candidate sandbox. Never extract the native login into a custom HTTP client. Unsupported platforms fail when protected paths are requested; there is no silent unprotected fallback.
+
+## First native-subscription transport observation
+
+A real `gpt-6-sol` call using native ChatGPT login completed under the protected-path profile. It returned structured Python source for a small synthetic scaling interface. The original adapter incorrectly classified the pinned CLI's exact disabled-Code-Mode-host warning as tool activity. No tool events occurred. The parser now permits only that exact warning and still rejects unknown errors/tool activity.
+
+The initial failed adapter receipt and consumed ledger reservation were preserved. Its saved JSONL was reparsed offline with the corrected parser; no repeat inference was used. The response reported 8,556 input tokens and 363 output tokens (including 264 reasoning output tokens). Generated code was not executed. See the [sanitized transport record](../../../docs/research/subscription-transport-evidence.json). This confirms a subscription-backed transport response, not PPM translation accuracy or a completed publication experiment.
