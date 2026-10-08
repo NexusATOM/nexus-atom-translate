@@ -73,6 +73,7 @@ class MacOSCandidateSandbox:
         arguments: tuple[str, ...] = (),
         timeout: float = 60,
         max_bytes: int = 1_000_000,
+        cpu_seconds: int = 60,
     ) -> tuple[bytes, bytes]:
         """Run one staged Python script; no shell, inherited env, files or stdin.
 
@@ -82,12 +83,23 @@ class MacOSCandidateSandbox:
         """
         if platform.system() != "Darwin":
             raise RuntimeError("macOS sandbox backend unavailable on this platform")
-        if not math.isfinite(timeout) or timeout <= 0 or max_bytes <= 0:
+        if (
+            not math.isfinite(timeout)
+            or timeout <= 0
+            or max_bytes <= 0
+            or type(cpu_seconds) is not int
+            or cpu_seconds <= 0
+        ):
             raise ValueError("Positive wall and output limits required")
         script = script.resolve(strict=True)
         if not script.is_relative_to(self.input_directory.resolve()):
             raise ValueError("Stage the script inside the input directory")
         profile = self.profile()
+        bootstrap = (
+            "import resource,runpy,sys; "
+            "resource.setrlimit(resource.RLIMIT_CPU,(int(sys.argv[2]),int(sys.argv[2]))); "
+            "sys.argv=[sys.argv[1],*sys.argv[3:]]; runpy.run_path(sys.argv[0],run_name='__main__')"
+        )
         process = await asyncio.create_subprocess_exec(
             "/usr/bin/sandbox-exec",
             "-p",
@@ -95,7 +107,10 @@ class MacOSCandidateSandbox:
             str(self.executable.resolve()),
             "-I",
             "-S",
+            "-c",
+            bootstrap,
             str(script),
+            str(cpu_seconds),
             *arguments,
             cwd=self.input_directory,
             env={"PATH": "/usr/bin:/bin", "JAX_PLATFORMS": "cpu"},

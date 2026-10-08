@@ -2,7 +2,7 @@
 
 Status: implemented and exercised with JAX CPU and explicit negative controls; not a complete security audit, portable backend, or live-agent study.
 
-`nexus_atom_hpc.sandbox.MacOSCandidateSandbox` stages a single Python script in a designated input directory. A macOS Seatbelt profile denies file reads/writes, then permits the input directory and explicitly trusted runtime libraries for reads. It denies networking, process forks and Mach-service lookup, and limits executable replacement to the selected interpreter. The parent supplies no inherited environment, stdin or extra descriptors, bounds stdout/stderr separately, and kills the process group on timeout/cancellation. Python uses `-I -S` to avoid user paths and site startup hooks; the trusted driver explicitly adds the selected dependency search directory.
+`nexus_atom_hpc.sandbox.MacOSCandidateSandbox` stages a single Python script in a designated input directory. A macOS Seatbelt profile denies file reads/writes, then permits the input directory and explicitly trusted runtime libraries for reads. It denies networking, process forks and Mach-service lookup, and limits executable replacement to the selected interpreter. The parent supplies no inherited environment, stdin or extra descriptors, sets an OS hard CPU-time limit before loading candidate code, bounds stdout/stderr separately, and kills the process group on timeout/cancellation. Python uses `-I -S` to avoid user paths and site startup hooks; the trusted driver explicitly adds the selected dependency search directory.
 
 The OS dynamic loader needs to read the root directory itself. Python imports need to list the selected dependency directory. These literal permissions expose directory entry names, not recursive contents. File metadata is readable. Required third-party package trees are explicitly listed; listing a site-packages directory does not permit reading every installed package. Reference files and existing solutions must stay outside every allowed tree. Symlink targets are checked by the OS boundary, and the policy builder rejects known protected paths that overlap a readable root.
 
@@ -35,7 +35,7 @@ The integration test is explicitly opt-in because nested sandbox setup may be pr
 
 - Bind candidate bytes, staged inputs, driver, policy, runtime dependencies and outputs into immutable experiment evidence. A filesystem owner can alter inputs or libraries; this runner does not defend against a malicious host operator.
 - Keep authoritative expected outputs outside the candidate process. Never accept a candidate-produced `passed` flag or numerical score. The parent evaluator must compare bounded raw outputs to independently computed reference values.
-- Add per-process CPU/memory resource bounds appropriate for JAX before running arbitrary generated candidates. Current enforced limits cover wall time and output size, not peak RAM.
+- Hard CPU time, wall time and output size are enforced. A hard RAM cap remains unverified: this macOS host rejects `RLIMIT_AS` and `RLIMIT_DATA` limits, including outside the enclosing tool sandbox. Do not claim memory isolation or unattended hostile-code readiness. A backend with validated memory limits is needed for that guarantee.
 - Integrate this runner with the source-generation/repair workflow and separately isolate the model runtime. Candidate isolation does not prove that Codex cannot read a checked-in solution.
 - Add and validate another backend for Linux/Discover before claiming portability. There is no fallback to unrestricted execution.
 

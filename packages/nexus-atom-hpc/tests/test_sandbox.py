@@ -80,6 +80,8 @@ print(json.dumps(results))
     driver.write_text("while True: pass")
     with pytest.raises(TimeoutError):
         await sandbox.run(driver, timeout=0.2)
+    with pytest.raises(RuntimeError, match="Sandbox process exited"):
+        await sandbox.run(driver, timeout=10, cpu_seconds=1)
     driver.write_text('print("x" * 20000)')
     with pytest.raises(ValueError, match="output limit"):
         await sandbox.run(driver, max_bytes=100)
