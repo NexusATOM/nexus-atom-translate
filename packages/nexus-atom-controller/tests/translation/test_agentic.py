@@ -1,0 +1,140 @@
+import hashlib
+
+import pytest
+from nexus_atom_agents import AgentResult, BudgetedRuntime, CallLedger
+
+from nexus_atom_translation import (
+    APLTranslationAgent,
+    Source,
+    TranslationRequest,
+    TranslationService,
+    TranslationState,
+)
+from nexus_atom_translation.agentic import AgenticTranslationBackend
+from nexus_atom_translation.backends import SOURCE
+
+
+class Scripted:
+    def __init__(self):
+        self.requests = []
+
+    async def execute(self, task, context, capabilities):
+        self.requests.append(context.model_dump(mode="json"))
+        attempt, role = task.id.split(".")[-2:]
+        proposal = {"source": f"def compute(): return {attempt}\n", "passed": True}
+        if role in {"specialist", "adversarial"}:
+            proposal = {"review": "Scripted critique; no tests executed", "passed": True}
+        return AgentResult(proposal=proposal, rationale="scripted offline fixture", runtime="fake")
+
+
+class SplitEvaluator:
+    name, policy, version, source_name = "split", "split-v1", "1", "source.f90"
+
+    def __init__(self):
+        self.development_calls = self.heldout_calls = 0
+
+    async def validate_development(self, directory, seconds, backend):
+        self.development_calls += 1
+        passed = "return 2" in (directory / "candidate.py").read_text()
+        return {
+            "passed": passed,
+            "failed_cases": [] if passed else ["development-case"],
+            "oracle": "must-not-be-forwarded",
+        }
+
+    async def validate(self, directory, seconds, backend):
+        self.heldout_calls += 1
+        return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
+
+
+def setup(tmp_path, reviewers=(), calls=8):
+    provider = Scripted()
+    ledger = CallLedger(
+        tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}
+    )
+    backend = AgenticTranslationBackend(
+        "agentic",
+        BudgetedRuntime(provider, ledger),
+        interface="compute() -> scalar",
+        reviewers=reviewers,
+    )
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "source.f90").write_text(SOURCE)
+    model = SplitEvaluator()
+    service = TranslationService(
+        tmp_path / "state", source, models={"split": model}, backends={"agentic": backend}
+    )
+    request = TranslationRequest(
+        request_id="trial1",
+        idempotency_key="trial1",
+        apl_run_id="apl",
+        model="split",
+        backend="agentic",
+        validation_policy="split-v1",
+        source=Source(
+            path="source.f90",
+            sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
+            revision="fixture",
+        ),
+    )
+    state = TranslationState(translation_requests={"trial1": request})
+    return service, APLTranslationAgent(state, service), provider, ledger, model
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reviewers", [(), ("specialist",), ("adversarial",), ("specialist", "adversarial")]
+)
+async def test_apl_agentic_repair_review_and_heldout_rejection(tmp_path, reviewers):
+    service, adapter, provider, ledger, model = setup(tmp_path, reviewers)
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        assert result.candidate_status == "rejected" and not result.target_met
+        assert model.development_calls == 2 and model.heldout_calls == 1
+        count = 2 * (1 + len(reviewers) + bool(reviewers))
+        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == count
+        assert "must-not-be-forwarded" not in str(provider.requests)
+        assert "heldout-never-forwarded" not in str(provider.requests)
+        second = [r for r in provider.requests if r["evidence"].get("development_feedback")]
+        assert second and second[0]["evidence"]["development_feedback"]["passed"] is False
+        await adapter.run("trial1")
+        assert len(provider.requests) == count  # Completed runs are not replayed.
+        with pytest.raises(ValueError, match="not validated"):
+            adapter.require_completed(["trial1"], require_validated=True)
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_exhausted_shared_budget_does_not_reach_heldout(tmp_path):
+    service, adapter, provider, ledger, model = setup(tmp_path, calls=1)
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        assert result.receipt.execution_status == "failed"
+        assert not result.target_met
+        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 1
+        assert model.heldout_calls == 0
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_development_failure_cannot_be_overridden_by_heldout(tmp_path):
+    service, adapter, provider, ledger, model = setup(tmp_path)
+
+    async def reject(*args):
+        model.development_calls += 1
+        return {"passed": False, "failed_cases": ["dev"]}
+
+    model.validate_development = reject
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        assert result.receipt.execution_status == "failed" and not result.target_met
+        assert model.development_calls == 2 and model.heldout_calls == 0
+        assert len(provider.requests) == 2
+    finally:
+        service.close()
