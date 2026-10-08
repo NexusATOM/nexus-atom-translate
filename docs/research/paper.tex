@@ -15,6 +15,9 @@
 \tikzset{box/.style={draw=ink!55,rounded corners=3pt,fill=lightblue,align=center,font=\sffamily\small,inner sep=7pt},arr/.style={-{Latex[length=2mm]},thick,draw=ink!75},note/.style={font=\sffamily\footnotesize,align=center,text=ink},panel/.style={rounded corners=5pt,draw=ink!25,fill=ink!3}}
 \pgfplotsset{every axis/.append style={font=\footnotesize,axis line style={ink!50},tick style={ink!50},label style={font=\small},grid style={ink!12},title style={font=\small\bfseries}}}
 \newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\CorrectedAccepted}{7}
+\newcommand{\CorrectedCalls}{30}
+\newcommand{\CorrectedTokens}{1,101,903}
 \begin{document}
 \title{ATOM-Translate: Evidence-Guided Orchestration for Scientific Code Translation}
 \author{\IEEEauthorblockN{Author information to be supplied}
@@ -144,7 +147,7 @@ NVIDIA NOOA remains the agent reasoning layer. Its typed prediction methods cons
 
 Model independence is an architectural property, not an assertion that every model produces equally accurate translations. Each provider must meet the response contract, expose its supported limits, and undergo conformance tests. Reasoning quality, tool support, context capacity, latency and usage reporting can differ. Model identity and configuration remain experimental variables and are recorded for reproducibility. Single-model tests establish neither model-invariant results nor cross-provider superiority.
 
-The experiments reported here use NOOA for generation and review. Their specialist workflow invokes RepositoryAgent, ValidationAgent and AdversarialAgent; the seven-role catalog describes the broader GEOS architecture. Earlier direct-adapter and NOOA pilot studies remain separately recorded in the artifact history and are not retroactively attributed to the current comparison.
+The experiments reported here use NOOA for generation and review. The main fresh-translation comparison invokes RepositoryAgent, ValidationAgent and AdversarialAgent; the seven-role catalog describes the broader GEOS architecture. Earlier direct-adapter and NOOA pilot studies remain separately recorded in the artifact history and are not retroactively attributed to the current comparison.
 
 \subsection{Generation, Critique, and Bounded Repair}
 Figure~\ref{fig:workflow} shows the data flow for one translation attempt. The generator receives pinned source, a target interface, precision requirements, and constraints. Optional reviewers critique the candidate independently of one another within the configured sequence; a revision call receives their text. All roles use the same requested model and reasoning setting. Their perspectives differ through instructions, not through independently trained expertise.
@@ -619,8 +622,43 @@ The team mutation trial provides a concrete evidence-to-repair trace (Fig.~\ref{
 \label{fig:probe-trace}
 \end{figure}
 
-The contract failures reveal two interface defects: the combined Courant bound was enforced by a validator but absent from the agent-visible schema, and the independent workflow required complete source while its output schema permitted null. A subsequent revision exposes the bound and gives null the same explicit retain-source meaning in every workflow. It also returns probe parameters beside their identifiers, because a later role could not map a failed hash back to its request. Nineteen focused tests verify these interface behaviors and existing controls. No new live trial evaluates the revised interface; the original failures remain unchanged. These results motivate complete, correlated tool contracts as a prerequisite to a stronger specialization comparison.
+The contract failures reveal two interface defects: the combined Courant bound was enforced by a validator but absent from the agent-visible schema, and the independent workflow required complete source while its output schema permitted null. A subsequent revision exposes the bound and gives null the same explicit retain-source meaning in every workflow. It also returns probe parameters beside their identifiers, because a later role could not map a failed hash back to its request. Nineteen focused tests verify these interface behaviors and existing controls. A separately registered replication evaluates the revised interface; the original failures remain unchanged. These results motivate complete, correlated tool contracts as a prerequisite to a stronger specialization comparison.
 
+
+\subsection{Interface Qualification Through Prospective Replication}
+A new eight-trial registration repeats every starting-state/workflow pair with the corrected interfaces, a newly randomized order, and unchanged source, model, tools, call ceilings and final split. It accepts \CorrectedAccepted{} of eight cases using \CorrectedCalls{} calls and \CorrectedTokens{} reported tokens (Table~\ref{tab:interface-replication}). The previous Courant-domain and null-retention failures do not recur. All four workflows retain the valid control. General repair, checklist-guided repair and the role team also correct the arithmetic mutation.
+
+The remaining independent-proposal trial terminates at a different boundary: the inference stream contains introductory prose followed by a structured response, whereas the transport parser requires exactly one assistant message. A subsequent parser revision accepts prose before one unambiguous terminal JSON object while retaining rejection of tools, incomplete turns, invalid usage, unexpected errors and competing payloads. Offline replay of the original response passes parsing, typed-action validation and Python syntax checks without changing source or rerunning the trial. Forty-two focused tests pass; one existing opt-in sandbox test is skipped. The registered outcome remains a failure. Fresh inference and simultaneous interface changes preclude causal attribution to any single fix; seven observed acceptances are evidence of exercised contracts, not a general reliability guarantee.
+
+\begin{table}[t]
+\centering
+\caption{Separate shared-proposal pilots: accepted trials and corrected-pilot effort. Each workflow receives one valid control and one authored mutation; these are repeated cases, not new translations.}
+\label{tab:interface-replication}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Workflow & Original & Corrected & Corrected tokens \\
+\midrule
+General repair & 1/2 & 2/2 & 297,745 \\
+Checklist & 0/2 & 2/2 & 296,623 \\
+Independent & 1/2 & 1/2 & 208,500 \\
+Role team & 1/2 & 2/2 & 299,035 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Repair Under Interacting Defects}
+A further prospective comparison introduces four explicitly authored mutations of the accepted coupled-transport implementation. The first omits the x-direction mass-scaling factor; the second uses the outer reconstruction order for an inner order-10 calculation that requires order 8. The third combines these defects, and the fourth additionally introduces the two arithmetic reassociations from the earlier audit. Each source is assigned to general sequential repair and the four-role team with the same model, tools, checklist, four-call ceiling and numerical policy. The eight-trial protocol was revised before any compound-study inference to include the transport fix; its superseded registration remains visible with all trials unrun. Sources, trial order and limits were unchanged.
+
+Offline qualification finds 64, 16, 72 and 75 reference failures out of 128 cases, respectively. All four starting candidates pass the constant-field smoke tests and every existing transport-invariant check. This gap is consistent with the structure of periodic finite-volume transport: in exact arithmetic,
+\begin{equation}
+ \sum_{i,j}\left(\Delta_i F^x_{ij}+\Delta_j F^y_{ij}\right)=0,
+\end{equation}
+so periodic flux perturbations can preserve the global budget while altering local updates. The tested periodic-continuity, conservation and constant-field predicates constrain the operator without uniquely identifying it. These tests expose the need for reference fidelity alongside physical invariants; they do not discover a new physical parameterization.
+
+The final split is reused from the earlier study and remains unavailable to inference. The four mutations share a parent implementation, and defect count is a construction label rather than a validated difficulty scale. We therefore interpret paired outcomes descriptively, without pooling them with fresh translations or treating the 128 numerical cases as independent agent trials.
+
+% COMPOUND_OUTCOMES
 
 \section{Discussion}\label{sec:discussion}
 \subsection{Scientific Acceptance Is the Component Boundary}

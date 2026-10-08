@@ -44,8 +44,11 @@ three accepted the authored mutation after repair; five stopped at tool contract
 Its team trace turns one executed counterexample into a passing repair, but the
 general and independent workflows also correct the mutation. The paper describes
 this pilot separately, including every failure; it is not pooled with the 28
-fresh-translation trials. Subsequent interface fixes pass 19 focused tests but
-have not been evaluated in new live trials.
+fresh-translation trials. The corrected-interface replication completed 7/8 acceptances; a new transport
+parsing defect was repaired and verified without changing that failed outcome.
+The subsequent compound study is paused at user request with six completed
+acceptances and two unrun trials. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.md)
+for exact status and resume constraints.
 
 ## Verify the manuscript data
 
