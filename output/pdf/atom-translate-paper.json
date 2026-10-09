@@ -1,15 +1,15 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "17a701790e3fbef32f974cc4b9b50395b8f12a513fa5c4287196eab40e9790b0",
+  "source_sha256": "e98a760f2945f3ff517df765e28ab5bbea205f7bade4ef2caa60ddcfa7821a0d",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "bd2ebfeca2c5593d97b3f173bed7ea335db538807288f7c48346d51401f088c6",
+  "pdf_sha256": "cdec58d6bfe30e00ca9d62973a051a755b3157392e3e94fafcba600f12f6f3d8",
   "pages": 13,
   "figures": 8,
   "compiler": "Existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources; native editor compilation also successful",
-  "visual_check": "All 13 pages rendered and inspected in contact sheets after the readability revision; the abstract and first page also inspected at readable resolution. No clipping or figure overlap observed.",
+  "visual_check": "All 13 pages rendered and inspected after the integration-focused rewrite; both new vector diagrams inspected at readable resolution. Reuse diagram heading spacing and placement corrected and the final page re-inspected.",
   "evidence": "28 registered translation trials, three supplemental audits, original eight-trial shared-proposal pilot, eight-trial corrected-interface replication and eight-trial compound-defect comparison; studies reported separately.",
   "authorship": "Unassigned at user request",
-  "code_checks": "Manuscript data verifier checks source/artifact hashes, all study outcomes, calls/tokens, paired results, first-action source identity and figure coordinates; Ruff and git diff checks pass. Earlier transport/interface qualification: 42 tests passed, one opt-in test skipped.",
+  "code_checks": "Manuscript evidence checks pass for all registered outcomes, source/artifact hashes, costs and source identity. Assertions for retired charts removed; their archived numerical evidence remains checked. Ruff and native compilation pass.",
   "authorization": "User requested current review PDF and ongoing manuscript updates.",
   "sent_to_collaborator": false
 }

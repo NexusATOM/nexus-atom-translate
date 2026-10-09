@@ -7,8 +7,10 @@ LaTeX editor compiles this file directly. The exported
 [review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
 binding its source and PDF hashes. Nothing has been submitted or sent.
 
-The current scientific argument is that translation must return executed
-acceptance evidence, not only generated code or favorable agent reviews. The
+The current preprint introduces a reusable translation component: external
+orchestration delegates tasks, configurable agents contribute code and review,
+and evaluation tools return recorded results. GEOS-to-JAX provides the first
+evaluated application. Detailed workflow comparisons remain supporting evidence. The
 paper describes ATOM-Translate within ATOM for the NASA Earth Modeling Nexus,
 an integrated modeling community including GEOS, ModelE, ECCO, LIS and ISSM,
 its integration with **State Machine Structured Agents for Physical Science
@@ -70,8 +72,8 @@ python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 
 This checks exact generated sources and artifact hashes for all 28 trials,
 measured calls/tokens, outcome and effort plot coordinates, the six review pairs,
-delayed audits, the arithmetic-audit figure cells, the separate pilot trace, both
-eight-trial follow-ups, paired outcomes and the compound-result figure. It writes
+delayed audits, the archived arithmetic-audit values, the separate pilot trace,
+both eight-trial follow-ups, paired outcomes and first-action source identity. It writes
 [paper-data-verification.json](paper-data-verification.json). These are explicit
 data checks, not automatic verification of every prose claim. No inference runs.
 The raw private orchestration output and oracle arrays are not publication assets.
@@ -91,3 +93,7 @@ No full-model GEOS climate validation, CUDA/Discover result, kernel speedup,
 ECCO/ModelE/LIS scientific translation, Julia qualification or novel physics is
 claimed. The paper is a collaborator-review research draft; authorship, scientific
 review, artifact accessibility and venue requirements still precede submission.
+
+The current preprint foregrounds orchestration integration and configurable agent
+roles. Handoff and reuse diagrams replace the earlier flux-field and compound
+effort charts; their underlying results remain in the text and archived evidence.

@@ -124,16 +124,6 @@ def verify(geos, base):
     flux = read(artifacts / "fv3-transport-arithmetic-audit/flux-difference.json")
     assert flux["maximum_absolute_flux_difference"] == 0.002237170934677124
     assert flux["difference_in_global_scalar_increment"] == 0
-    for k, key in enumerate(("initial_scalar", "delta_x_flux", "delta_y_flux")):
-        for i, row in enumerate(flux[key]):
-            for j, value in enumerate(row):
-                color = (
-                    f"teal!{max(0, min(100, round((value - 0.1) / 0.9 * 100)))}!white"
-                    if k == 0
-                    else ("red" if value > 0 else "blue")
-                    + f"!{min(100, round(abs(value) / flux['maximum_absolute_flux_difference'] * 100))}!white"
-                )
-                assert f"\\fill[{color}] ({i},{j}) rectangle ({i + 1},{j + 1});" in tex
     pilot_root = artifacts / "fv3-mechanism-v1"
     for relative, digest in read(pilot_root / "sha256.json").items():
         path = (pilot_root / relative).resolve()
@@ -191,9 +181,9 @@ def verify(geos, base):
             "28 outcome symbols and 28 effort-plot coordinates",
             "six paired review replays on both splits",
             "two unchanged delayed candidates; original timeouts retained",
-            "controlled arithmetic rejection and all flux figure cells",
+            "controlled arithmetic rejection and archived flux-difference values",
             "eight separate pilot outcomes and exact counterexample-to-repair trace",
-            "eight corrected-interface trials and eight compound-defect trials, paired outcomes and figure coordinates",
+            "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
         ],
         "followups": followups,
         "pilot": pilot,

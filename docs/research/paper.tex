@@ -28,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-Earth system models contain decades of scientific knowledge expressed in software. Updating that software for new computing approaches creates an opportunity to improve its accessibility and usefulness, but also a responsibility to preserve the calculations on which scientific results depend. We introduce ATOM-Translate, the code translation component of ATOM, a technology investment for the NASA Earth Modeling Nexus. The framework brings AI-assisted translation, coordinated scientific review and numerical testing into a common workflow, keeping a record of what changed, how it was tested and why it was accepted or rejected. We demonstrate this approach by translating selected routines from the GEOS dynamical core from Fortran to JAX. Across 28 translation trials and separate repair studies, feedback from numerical tests helped agents produce translations that met the study's criteria. Additional specialist review did not improve success over a single agent using the same kinds of feedback in the cases examined. We also found that a translation could preserve the tested conservation properties while changing local numerical results, showing why physical checks and comparisons with the original model must be used together. These findings establish an initial foundation for assessing AI-assisted model modernization. ATOM-Translate makes the evidence behind a translation available for scientific scrutiny, supporting ATOM's broader aim of reducing risk before larger refactoring efforts across the Nexus community.
+Modernizing Earth system model software requires coordination among code translation, domain knowledge and testing. We introduce ATOM-Translate, the code translation component of ATOM, a technology investment for the NASA Earth Modeling Nexus. ATOM-Translate connects an existing stateful orchestration framework with a configurable set of AI agents that examine model code, propose translations, review changes and respond to test results. A shared record links these activities to the source code and the implementation being evaluated, allowing the broader workflow to retrieve a checked result. The architecture separates project-level coordination, model-specific expertise and numerical evaluation, providing a basis for adapting the translation process to other models and computing environments. We demonstrate the integration using selected GEOS dynamical-core routines translated from Fortran to JAX. Twenty-eight translation trials and separate repair studies exercise single-agent and multi-agent workflows, including a recorded collaboration in which agents identify a failing test, revise the translation and obtain a passing result. These demonstrations establish the operation of the integrated infrastructure within the tested scope. The contribution is a reusable approach to organizing and documenting AI-assisted translation, with GEOS serving as its first application. ATOM-Translate provides a foundation for extending ATOM's orchestration capabilities and reducing uncertainty before larger refactoring efforts across the Nexus community.
 \end{abstract}
 \begin{IEEEkeywords}
 Earth system models, scientific software, agentic code translation, stateful orchestration, numerical verification, JAX
@@ -49,11 +49,11 @@ ATOM is a technology investment in risk reduction. Its intended impact is to ass
 ATOM-Translate builds on \emph{State Machine Structured Agents for Physical Science Reasoning}~\cite{state}, developed by researchers at the Johns Hopkins University Applied Physics Laboratory and implemented in \code{Stateful-Orchestration}. This framework coordinates tasks and retains the information needed to follow their progress. NVIDIA NOOA provides a common way for the translation agents to request and exchange structured responses from language models. The design allows different language models to be used while retaining the same workflow and model-specific scientific checks.
 
 \subsection{Scientific Argument and Contributions}
-Our central argument is that a scientific translation should be accompanied by enough evidence for another researcher to judge it. That evidence includes the original code, the proposed changes, the tests performed and their outcomes. Successful compilation or a favorable AI review provides only part of that picture. For the Nexus community, a shared way to produce and examine this evidence could help model teams learn from both successful translations and failures before committing to larger refactoring efforts.
+ATOM-Translate addresses an organizational challenge in AI-assisted model modernization: how to connect the work of translation agents to a broader modeling workflow. A useful component must receive a clearly defined task, coordinate the relevant expertise, evaluate the resulting code and return a result that other parts of the workflow can use. It must also retain enough information for researchers to inspect what happened. Our contribution is an implemented approach to these connections, with GEOS providing the first model-specific application.
 
-This paper contributes a working translation component, an organization of GEOS-specific agent roles, and an experimental assessment of their use. The component connects translation to the stateful orchestration framework and returns independently checked results. The GEOS architecture assigns responsibilities to a coordinator and six specialists, including agents that examine numerical validity and challenge proposed changes. The experiments comprise 28 translations of related FV3 routines, followed by separate analyses and repair studies. Together they show where testing helps translation, where additional review offers no observed improvement, and why physical conservation alone is an incomplete check. The study establishes an initial basis for further evaluation rather than a claim of superiority over existing translation systems.
+This paper makes three contributions. First, it integrates code translation with \emph{State Machine Structured Agents for Physical Science Reasoning}, preserving the distinction between project-level coordination and the translation task. Second, it provides a configurable multi-agent architecture in which specialists share source context, proposed changes and test evidence through common interfaces. Third, it demonstrates the infrastructure through 28 Fortran-to-JAX translation trials and separate repair studies, preserving the resulting code, communications and evaluation records. These experiments establish the operation of the component and illustrate its use; the numerical routines are test applications rather than the paper's principal scientific subject.
 
-We ask three research questions. \emph{RQ1:} Can the framework translate selected GEOS routines into JAX while meeting numerical criteria established before translation? \emph{RQ2:} Does specialist review improve the results, and what additional effort does it require? \emph{RQ3:} What do numerical comparisons and physical checks reveal about the reliability of a translation? These questions connect the software workflow to the concerns of researchers who may eventually use its outputs.
+We organize the presentation around three questions. How can an external orchestrator delegate a translation and retrieve its result? How can multiple agents contribute to that task through consistent communication and shared evidence? How can the workflow retain an inspectable record of the generated code and its evaluation? The architecture describes these connections, and the demonstrations show how they operate in practice. Workflow comparisons are reported as supporting measurements of the implemented configurations.
 
 \section{Background and Related Work}
 \subsection{Scientific Translation and Performance Portability}
@@ -66,8 +66,8 @@ The state-machine approach uses explicit structured state and typed interfaces f
 
 General agent platforms such as OpenHands provide software-development execution and evaluation infrastructure~\cite{openhands}. Scientific workflow systems such as AiiDA have long treated provenance and automated execution as central concerns~\cite{aiida}. PROV-AGENT explicitly connects agent prompts, responses, and decisions to downstream workflow provenance~\cite{provagent}. These works establish that recording agent activity is an existing research area. Here, the required trace connects an approved source revision to exact candidate bytes, reference executions, feedback-visible information, and the result returned to the orchestrator.
 
-\subsection{When Collaboration Merits Its Cost}
-Multi-agent collaboration is an empirical design choice. Zhang et al. report that debate methods often fail to exceed strong single-agent baselines despite additional inference effort~\cite{debate}. Kim et al. find that architecture--task alignment, capability saturation and coordination overhead affect agent-system scaling~\cite{scaling}. These findings motivate our inclusion of numerical repair and general self-review alongside specialist review. We test observed scientific acceptance and measured effort rather than treating the number of roles as a proxy for quality.
+\subsection{Organizing Multi-Agent Work}
+Multi-agent systems offer a way to assign different responsibilities within a larger task. Their behavior depends on how information is shared, how work is divided and how results are assessed. Studies of debate and agent-system scaling emphasize the importance of these design choices and of comparison with single-agent baselines~\cite{debate,scaling}. ATOM-Translate makes role selection explicit and allows the same translation infrastructure to run with or without specialist review. This flexibility supports both application development and controlled evaluation of different agent configurations.
 
 \subsection{Levels of Verification}
 KernelBench emphasizes functional correctness and performance evaluation for generated GPU kernels~\cite{kernelbench}. A successful kernel comparison, however, is only one level of evidence for an ESM. Climate reproducibility testing may require ensembles and statistical criteria when bitwise identity is neither expected nor sufficient~\cite{climate}. We distinguish three levels: software execution, finite-domain numerical behavior, and model-level scientific behavior. This paper evaluates the first two for selected routines. The distinction prevents a unit-test pass from being interpreted as climate equivalence and motivates the staged transition discussed in Section~\ref{sec:discussion}.
@@ -205,8 +205,31 @@ The orchestration state, translation state, and call ledger serve different purp
 
 Records include exact requests and responses, candidate versions, model usage when available, inspection decisions, numerical observations, and terminal receipts. Artifact hashes connect the accepted source to the evaluated bytes. Recovery tests cover cancellation, duplicate-worker exclusion, and a failure between artifact publication and receipt completion. The study launcher deliberately refuses automatic resumption of interrupted generation: an uncertain provider outcome remains visible rather than becoming an unrecorded retry.
 
-\section{Materials and Methods}
-\subsection{Reference Tasks and Scientific Scope}
+The handoff in Fig.~\ref{fig:handoff} shows how these responsibilities connect during execution. Agents contribute proposals and test requests; the component records their work and returns the independently evaluated outcome to the orchestrator.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,fill=ink,text=white,text width=3.05cm] (o) at (0,0) {\textbf{Orchestrator}\\Delegate and track};
+\node[box,fill=lightteal,text width=3.05cm] (t) at (4.15,0) {\textbf{ATOM-Translate}\\Manage the request};
+\node[box,fill=purple!12,text width=3.05cm] (a) at (8.3,0) {\textbf{Selected agents}\\Propose and review};
+\node[box,fill=lightamber,text width=3.05cm] (e) at (12.45,0) {\textbf{Evaluation tools}\\Execute and compare};
+\foreach \x in {0,4.15,8.3,12.45} {\draw[densely dashed,ink!35] (\x,-.55)--(\x,-7.45);}
+\draw[arr] (0,-1.15)--node[above,note,font=\sffamily\scriptsize]{1. Source, target, checks, limits}(4.15,-1.15);
+\draw[arr] (4.15,-2.1)--node[above,note,font=\sffamily\scriptsize]{2. Source context + prior evidence}(8.3,-2.1);
+\draw[arr] (8.3,-3.05)--node[above,note,font=\sffamily\scriptsize]{3. Proposed code + test requests}(4.15,-3.05);
+\draw[arr] (4.15,-4.0)--node[above,note,font=\sffamily\scriptsize]{4. Inspect source; execute approved checks}(12.45,-4.0);
+\draw[arr] (12.45,-4.95)--node[above,note,font=\sffamily\scriptsize]{5. Numerical results + execution record}(4.15,-4.95);
+\draw[arr] (4.15,-5.9)--node[above,note,font=\sffamily\scriptsize]{6. Feedback for the next action}(8.3,-5.9);
+\draw[arr] (4.15,-7.0)--node[above,note,font=\sffamily\scriptsize]{7. Recorded result + evidence link}(0,-7.0);
+\node[box,fill=ink!5,text width=15.0cm,font=\sffamily\footnotesize] at (6.225,-8.1) {\textbf{Shared record throughout the task}\\Request identity $\cdot$ candidate versions $\cdot$ agent responses $\cdot$ test reports $\cdot$ final decision};
+\end{tikzpicture}
+\caption{The orchestration handoff in ATOM-Translate. The external framework delegates a translation; the component manages agent actions and independent evaluation, then returns a recorded result. Steps 2--6 repeat only as allowed by the configured workflow and limits. Final acceptance uses separate checks whose results are not fed back into candidate generation. The demonstrated coordinator uses scripted decisions through the actual state-machine runner; translation and review use live inference.}
+\label{fig:handoff}
+\end{figure*}
+
+\section{Demonstration Design and Evaluation}
+\subsection{GEOS as the First Translation Application}
 We study five tasks from the GEOS-ESM FV3 repository at revision \code{019ce53fa646}. Original Fortran routine bodies are compiled with standalone input/output wrappers, bounds checks, and no fast-math transformations. The reference is the pinned numerical implementation, not an independently rewritten approximation. Effective precision settings, including \code{-fdefault-real-8} and \code{-fdefault-double-8} for the float64 reference, accompany translation requests.
 
 The first task combines \code{xppm} and \code{yppm}, the two directional piecewise-parabolic reconstruction routines. Its development and held-out splits each contain 1,368 checks spanning 19 order settings, two axes, three qualified boundary configurations, two precisions, and six field families. The axes are correlated variants, not independent algorithm replications. The second task, \code{fillz}, redistributes negative tracer mass vertically; each split contains 14 checks across seven input families and two precisions, with distinct column/level/tracer shapes.
@@ -269,8 +292,8 @@ Three supplemental audits use no new model calls and do not replace registered o
 
 Two earlier eight-trial studies remain in the artifact history: an exploratory direct-adapter study and a NOOA integration pilot. They exposed response-contract errors, timeout sensitivity and omitted precision context. Their outcomes are not pooled with the 28 trials reported here. Later fixes do not alter those historical responses, results, or disclosed protocol deviations.
 
-\section{Experimental Findings}
-\subsection{RQ1: Acceptance and Actionable Numerical Feedback}
+\section{Integration Demonstrations and Workflow Results}
+\subsection{Translation, Evaluation and Repair in Operation}
 All 28 registered trials finished. Numerical repair, self-review, and specialist review each accepted seven of seven translations across the two cohorts (Table~\ref{tab:results}). One-shot generation accepted three of seven. Its other outcomes comprise one held-out numerical rejection, one candidate array-shape failure, and two inspection timeouts. Neither a timeout nor an unexecuted candidate establishes numerical incorrectness. Both timed-out candidates passed unchanged in the separate delayed audits; their registered outcomes remain timeouts.
 
 \begin{table}[t]
@@ -332,17 +355,17 @@ Executed feedback produces three observed repair trajectories. In PPM, the secon
 \addplot[only marks,mark=*,mark size=2pt,color=amber] coordinates {(66.726,3.715) (150.427,2.715) (68.78,3.8049999999999997) (307.659,2.8049999999999997) (135.35,-0.24) (60.943,0.76) (126.755,1.76)};
 \addlegendentry{Team}
 \end{axis}\end{tikzpicture}
-\caption{Acceptance and measured inference effort across five related FV3 tasks. P: accepted; N: held-out numerical rejection; S: supervision timeout; C: candidate runtime failure. PPM and \code{fillz} have two repetitions per arm; extension tasks have one. Each effort point is one trial, including failed trials. Two delayed numerical audits passed but do not replace the S outcomes. Review does not improve observed acceptance over numerical repair.}\label{fig:workflow-results}
+\caption{Acceptance and measured inference effort across five related FV3 tasks. P: accepted; N: held-out numerical rejection; S: supervision timeout; C: candidate runtime failure. PPM and \code{fillz} have two repetitions per arm; extension tasks have one. Each effort point is one trial, including failed trials. Two delayed numerical audits passed but do not replace the S outcomes.}\label{fig:workflow-results}
 \end{figure*}
 
-\subsection{RQ2: What Additional Review Contributed}
+\subsection{Measured Outcomes Across Agent Configurations}
 There are seven matched task/repetition blocks comparing specialist review with self-review: seven acceptance ties, no specialist wins and no specialist losses. The sample neither establishes a specialist advantage nor proves equivalence. Single-agent numerical repair obtains the same observed acceptance using nine calls, compared with 28 for self-review and 32 for specialist review. Across all workflows, the study uses 76 calls and 2,128,983 reported tokens. Differences in prompt length and retries are reflected in measured costs, rather than hidden by a common call ceiling.
 
 The simpler limiter and sequential tracer-filling extension tasks pass in all four workflows. Coupled transport fails one-shot but passes with each feedback/review workflow. This pattern motivates further study of task structure, but one observation per extension arm cannot establish that task complexity favors multiple agents. The strongest tested single-agent baseline also succeeds on coupled transport.
 
 The paired review audit provides a direct check on mechanism. All six initial proposals pass both splits before review; all six first revisions also pass. Review changes source, but no acceptance rescue is observed in these cases. This result limits attribution: a successful reviewed translation is not evidence that review caused the success. No typed agent-communication failure occurs in the 28-trial cohort. The array-shape failure arises inside generated code, and the two inspection timeouts arise at the supervision gate.
 
-\subsection{RQ3: Conservation Does Not Establish Numerical Fidelity}
+\subsection{Complementary Checks in the Evaluation Service}
 The controlled arithmetic audit isolates a distinction relevant to model developers. For constant transverse transport coefficient $c$, the expressions
 \begin{align}
  q'_{\rm source} &= (q+cF_L)-cF_R,\\
@@ -350,260 +373,13 @@ The controlled arithmetic audit isolates a distinction relevant to model develop
 \end{align}
 are algebraically equivalent over real arithmetic but need not produce identical finite-precision intermediate states. The audit replaces these expressions in both directional intermediate transports and leaves the remaining candidate code unchanged.
 
-The source-order control passes all 128 development and 128 held-out checks with zero recorded discrepancy. The factored copy fails two development and six held-out numerical checks while passing every frozen physical-invariant check. All failures occur for order 5 and discontinuous fields; the held-out failures include four float32 and two float64 cases. The largest held-out absolute flux difference is $2.2371709347\times10^{-3}$. Figure~\ref{fig:arithmetic} shows the case selected by maximum held-out discrepancy, with ties resolved by fixed case order. Its global scalar-increment difference is zero even though a local flux changes.
+The source-order control passes all 128 development and 128 held-out checks with zero recorded discrepancy. The factored copy fails two development and six held-out numerical checks while passing every frozen physical-invariant check. All failures occur for order 5 and discontinuous fields; the held-out failures include four float32 and two float64 cases. The largest held-out absolute flux difference is $2.2371709347\times10^{-3}$. The case with the largest held-out discrepancy has zero difference in the global scalar increment even though a local flux changes. The field-level data remain in the archived arithmetic audit.
 
-\begin{figure*}[t]\centering
-\begin{tikzpicture}[x=.42cm,y=.42cm]
-\begin{scope}[shift={(0,0)}]
-\fill[teal!100!white] (0,0) rectangle (1,1);
-\fill[teal!100!white] (0,1) rectangle (1,2);
-\fill[teal!100!white] (0,2) rectangle (1,3);
-\fill[teal!100!white] (0,3) rectangle (1,4);
-\fill[teal!0!white] (0,4) rectangle (1,5);
-\fill[teal!0!white] (0,5) rectangle (1,6);
-\fill[teal!0!white] (0,6) rectangle (1,7);
-\fill[teal!100!white] (1,0) rectangle (2,1);
-\fill[teal!100!white] (1,1) rectangle (2,2);
-\fill[teal!100!white] (1,2) rectangle (2,3);
-\fill[teal!100!white] (1,3) rectangle (2,4);
-\fill[teal!0!white] (1,4) rectangle (2,5);
-\fill[teal!0!white] (1,5) rectangle (2,6);
-\fill[teal!0!white] (1,6) rectangle (2,7);
-\fill[teal!100!white] (2,0) rectangle (3,1);
-\fill[teal!100!white] (2,1) rectangle (3,2);
-\fill[teal!100!white] (2,2) rectangle (3,3);
-\fill[teal!100!white] (2,3) rectangle (3,4);
-\fill[teal!0!white] (2,4) rectangle (3,5);
-\fill[teal!0!white] (2,5) rectangle (3,6);
-\fill[teal!0!white] (2,6) rectangle (3,7);
-\fill[teal!100!white] (3,0) rectangle (4,1);
-\fill[teal!100!white] (3,1) rectangle (4,2);
-\fill[teal!100!white] (3,2) rectangle (4,3);
-\fill[teal!100!white] (3,3) rectangle (4,4);
-\fill[teal!0!white] (3,4) rectangle (4,5);
-\fill[teal!0!white] (3,5) rectangle (4,6);
-\fill[teal!0!white] (3,6) rectangle (4,7);
-\fill[teal!100!white] (4,0) rectangle (5,1);
-\fill[teal!100!white] (4,1) rectangle (5,2);
-\fill[teal!100!white] (4,2) rectangle (5,3);
-\fill[teal!100!white] (4,3) rectangle (5,4);
-\fill[teal!0!white] (4,4) rectangle (5,5);
-\fill[teal!0!white] (4,5) rectangle (5,6);
-\fill[teal!0!white] (4,6) rectangle (5,7);
-\fill[teal!0!white] (5,0) rectangle (6,1);
-\fill[teal!0!white] (5,1) rectangle (6,2);
-\fill[teal!0!white] (5,2) rectangle (6,3);
-\fill[teal!0!white] (5,3) rectangle (6,4);
-\fill[teal!0!white] (5,4) rectangle (6,5);
-\fill[teal!0!white] (5,5) rectangle (6,6);
-\fill[teal!0!white] (5,6) rectangle (6,7);
-\fill[teal!0!white] (6,0) rectangle (7,1);
-\fill[teal!0!white] (6,1) rectangle (7,2);
-\fill[teal!0!white] (6,2) rectangle (7,3);
-\fill[teal!0!white] (6,3) rectangle (7,4);
-\fill[teal!0!white] (6,4) rectangle (7,5);
-\fill[teal!0!white] (6,5) rectangle (7,6);
-\fill[teal!0!white] (6,6) rectangle (7,7);
-\fill[teal!0!white] (7,0) rectangle (8,1);
-\fill[teal!0!white] (7,1) rectangle (8,2);
-\fill[teal!0!white] (7,2) rectangle (8,3);
-\fill[teal!0!white] (7,3) rectangle (8,4);
-\fill[teal!0!white] (7,4) rectangle (8,5);
-\fill[teal!0!white] (7,5) rectangle (8,6);
-\fill[teal!0!white] (7,6) rectangle (8,7);
-\fill[teal!0!white] (8,0) rectangle (9,1);
-\fill[teal!0!white] (8,1) rectangle (9,2);
-\fill[teal!0!white] (8,2) rectangle (9,3);
-\fill[teal!0!white] (8,3) rectangle (9,4);
-\fill[teal!0!white] (8,4) rectangle (9,5);
-\fill[teal!0!white] (8,5) rectangle (9,6);
-\fill[teal!0!white] (8,6) rectangle (9,7);
-\draw[ink!50] (0,0) rectangle (9,7);
-\node[font=\sffamily\small\bfseries,anchor=south] at (4.5,8.5){A. Prescribed scalar};
-\node[font=\scriptsize,anchor=north] at (4.5,-.65){x index};
-\node[font=\scriptsize,rotate=90] at (-1.1,3.5){y index};
-\node[font=\scriptsize,anchor=north] at (0.5,0){0};
-\node[font=\scriptsize,anchor=north] at (4.5,0){4};
-\node[font=\scriptsize,anchor=north] at (8.5,0){8};
-\node[font=\scriptsize,anchor=east] at (0,0.5){0};
-\node[font=\scriptsize,anchor=east] at (0,3.5){3};
-\node[font=\scriptsize,anchor=east] at (0,6.5){6};
-\end{scope}
-\begin{scope}[shift={(13,0)}]
-\fill[blue!0!white] (0,0) rectangle (1,1);
-\fill[blue!0!white] (0,1) rectangle (1,2);
-\fill[blue!0!white] (0,2) rectangle (1,3);
-\fill[blue!0!white] (0,3) rectangle (1,4);
-\fill[blue!0!white] (0,4) rectangle (1,5);
-\fill[blue!0!white] (0,5) rectangle (1,6);
-\fill[blue!0!white] (0,6) rectangle (1,7);
-\fill[blue!0!white] (1,0) rectangle (2,1);
-\fill[blue!0!white] (1,1) rectangle (2,2);
-\fill[blue!0!white] (1,2) rectangle (2,3);
-\fill[blue!0!white] (1,3) rectangle (2,4);
-\fill[blue!0!white] (1,4) rectangle (2,5);
-\fill[blue!0!white] (1,5) rectangle (2,6);
-\fill[blue!0!white] (1,6) rectangle (2,7);
-\fill[blue!0!white] (2,0) rectangle (3,1);
-\fill[blue!0!white] (2,1) rectangle (3,2);
-\fill[blue!0!white] (2,2) rectangle (3,3);
-\fill[blue!0!white] (2,3) rectangle (3,4);
-\fill[blue!0!white] (2,4) rectangle (3,5);
-\fill[blue!0!white] (2,5) rectangle (3,6);
-\fill[blue!0!white] (2,6) rectangle (3,7);
-\fill[blue!0!white] (3,0) rectangle (4,1);
-\fill[blue!0!white] (3,1) rectangle (4,2);
-\fill[blue!0!white] (3,2) rectangle (4,3);
-\fill[blue!0!white] (3,3) rectangle (4,4);
-\fill[blue!0!white] (3,4) rectangle (4,5);
-\fill[blue!0!white] (3,5) rectangle (4,6);
-\fill[blue!0!white] (3,6) rectangle (4,7);
-\fill[blue!0!white] (4,0) rectangle (5,1);
-\fill[blue!0!white] (4,1) rectangle (5,2);
-\fill[blue!0!white] (4,2) rectangle (5,3);
-\fill[blue!0!white] (4,3) rectangle (5,4);
-\fill[blue!0!white] (4,4) rectangle (5,5);
-\fill[blue!0!white] (4,5) rectangle (5,6);
-\fill[blue!0!white] (4,6) rectangle (5,7);
-\fill[blue!0!white] (5,0) rectangle (6,1);
-\fill[blue!0!white] (5,1) rectangle (6,2);
-\fill[blue!0!white] (5,2) rectangle (6,3);
-\fill[blue!0!white] (5,3) rectangle (6,4);
-\fill[blue!0!white] (5,4) rectangle (6,5);
-\fill[blue!0!white] (5,5) rectangle (6,6);
-\fill[blue!0!white] (5,6) rectangle (6,7);
-\fill[blue!0!white] (6,0) rectangle (7,1);
-\fill[blue!0!white] (6,1) rectangle (7,2);
-\fill[blue!0!white] (6,2) rectangle (7,3);
-\fill[blue!0!white] (6,3) rectangle (7,4);
-\fill[blue!0!white] (6,4) rectangle (7,5);
-\fill[blue!0!white] (6,5) rectangle (7,6);
-\fill[blue!0!white] (6,6) rectangle (7,7);
-\fill[blue!0!white] (7,0) rectangle (8,1);
-\fill[blue!0!white] (7,1) rectangle (8,2);
-\fill[blue!0!white] (7,2) rectangle (8,3);
-\fill[blue!0!white] (7,3) rectangle (8,4);
-\fill[blue!0!white] (7,4) rectangle (8,5);
-\fill[blue!0!white] (7,5) rectangle (8,6);
-\fill[blue!0!white] (7,6) rectangle (8,7);
-\fill[blue!0!white] (8,0) rectangle (9,1);
-\fill[blue!0!white] (8,1) rectangle (9,2);
-\fill[blue!0!white] (8,2) rectangle (9,3);
-\fill[blue!0!white] (8,3) rectangle (9,4);
-\fill[blue!0!white] (8,4) rectangle (9,5);
-\fill[blue!0!white] (8,5) rectangle (9,6);
-\fill[blue!0!white] (8,6) rectangle (9,7);
-\fill[blue!0!white] (9,0) rectangle (10,1);
-\fill[blue!0!white] (9,1) rectangle (10,2);
-\fill[blue!0!white] (9,2) rectangle (10,3);
-\fill[blue!0!white] (9,3) rectangle (10,4);
-\fill[blue!0!white] (9,4) rectangle (10,5);
-\fill[blue!0!white] (9,5) rectangle (10,6);
-\fill[blue!0!white] (9,6) rectangle (10,7);
-\draw[ink!50] (0,0) rectangle (10,7);
-\node[font=\sffamily\small\bfseries,anchor=south] at (5.0,8.5){B. Change in x flux};
-\node[font=\scriptsize,anchor=north] at (5.0,-.65){x index};
-\node[font=\scriptsize,rotate=90] at (-1.1,3.5){y index};
-\node[font=\scriptsize,anchor=north] at (0.5,0){0};
-\node[font=\scriptsize,anchor=north] at (4.5,0){4};
-\node[font=\scriptsize,anchor=north] at (8.5,0){8};
-\node[font=\scriptsize,anchor=east] at (0,0.5){0};
-\node[font=\scriptsize,anchor=east] at (0,3.5){3};
-\node[font=\scriptsize,anchor=east] at (0,6.5){6};
-\end{scope}
-\begin{scope}[shift={(26,0)}]
-\fill[blue!0!white] (0,0) rectangle (1,1);
-\fill[blue!0!white] (0,1) rectangle (1,2);
-\fill[blue!0!white] (0,2) rectangle (1,3);
-\fill[blue!0!white] (0,3) rectangle (1,4);
-\fill[blue!0!white] (0,4) rectangle (1,5);
-\fill[blue!0!white] (0,5) rectangle (1,6);
-\fill[blue!0!white] (0,6) rectangle (1,7);
-\fill[blue!0!white] (0,7) rectangle (1,8);
-\fill[blue!0!white] (1,0) rectangle (2,1);
-\fill[blue!0!white] (1,1) rectangle (2,2);
-\fill[blue!0!white] (1,2) rectangle (2,3);
-\fill[blue!0!white] (1,3) rectangle (2,4);
-\fill[blue!0!white] (1,4) rectangle (2,5);
-\fill[blue!0!white] (1,5) rectangle (2,6);
-\fill[blue!0!white] (1,6) rectangle (2,7);
-\fill[blue!0!white] (1,7) rectangle (2,8);
-\fill[blue!0!white] (2,0) rectangle (3,1);
-\fill[blue!0!white] (2,1) rectangle (3,2);
-\fill[blue!100!white] (2,2) rectangle (3,3);
-\fill[blue!0!white] (2,3) rectangle (3,4);
-\fill[blue!0!white] (2,4) rectangle (3,5);
-\fill[blue!0!white] (2,5) rectangle (3,6);
-\fill[red!0!white] (2,6) rectangle (3,7);
-\fill[blue!0!white] (2,7) rectangle (3,8);
-\fill[blue!0!white] (3,0) rectangle (4,1);
-\fill[blue!0!white] (3,1) rectangle (4,2);
-\fill[blue!0!white] (3,2) rectangle (4,3);
-\fill[blue!0!white] (3,3) rectangle (4,4);
-\fill[blue!0!white] (3,4) rectangle (4,5);
-\fill[blue!0!white] (3,5) rectangle (4,6);
-\fill[blue!0!white] (3,6) rectangle (4,7);
-\fill[blue!0!white] (3,7) rectangle (4,8);
-\fill[blue!0!white] (4,0) rectangle (5,1);
-\fill[blue!0!white] (4,1) rectangle (5,2);
-\fill[blue!0!white] (4,2) rectangle (5,3);
-\fill[blue!0!white] (4,3) rectangle (5,4);
-\fill[blue!0!white] (4,4) rectangle (5,5);
-\fill[blue!0!white] (4,5) rectangle (5,6);
-\fill[blue!0!white] (4,6) rectangle (5,7);
-\fill[blue!0!white] (4,7) rectangle (5,8);
-\fill[blue!0!white] (5,0) rectangle (6,1);
-\fill[blue!0!white] (5,1) rectangle (6,2);
-\fill[blue!0!white] (5,2) rectangle (6,3);
-\fill[blue!0!white] (5,3) rectangle (6,4);
-\fill[blue!0!white] (5,4) rectangle (6,5);
-\fill[blue!0!white] (5,5) rectangle (6,6);
-\fill[blue!0!white] (5,6) rectangle (6,7);
-\fill[blue!0!white] (5,7) rectangle (6,8);
-\fill[blue!0!white] (6,0) rectangle (7,1);
-\fill[blue!0!white] (6,1) rectangle (7,2);
-\fill[blue!0!white] (6,2) rectangle (7,3);
-\fill[blue!0!white] (6,3) rectangle (7,4);
-\fill[blue!0!white] (6,4) rectangle (7,5);
-\fill[blue!0!white] (6,5) rectangle (7,6);
-\fill[blue!0!white] (6,6) rectangle (7,7);
-\fill[blue!0!white] (6,7) rectangle (7,8);
-\fill[blue!0!white] (7,0) rectangle (8,1);
-\fill[blue!0!white] (7,1) rectangle (8,2);
-\fill[blue!0!white] (7,2) rectangle (8,3);
-\fill[blue!0!white] (7,3) rectangle (8,4);
-\fill[blue!0!white] (7,4) rectangle (8,5);
-\fill[blue!0!white] (7,5) rectangle (8,6);
-\fill[blue!0!white] (7,6) rectangle (8,7);
-\fill[blue!0!white] (7,7) rectangle (8,8);
-\fill[blue!0!white] (8,0) rectangle (9,1);
-\fill[blue!0!white] (8,1) rectangle (9,2);
-\fill[blue!0!white] (8,2) rectangle (9,3);
-\fill[blue!0!white] (8,3) rectangle (9,4);
-\fill[blue!0!white] (8,4) rectangle (9,5);
-\fill[blue!0!white] (8,5) rectangle (9,6);
-\fill[blue!0!white] (8,6) rectangle (9,7);
-\fill[blue!0!white] (8,7) rectangle (9,8);
-\draw[ink!50] (0,0) rectangle (9,8);
-\node[font=\sffamily\small\bfseries,anchor=south] at (4.5,8.5){C. Change in y flux};
-\node[font=\scriptsize,anchor=north] at (4.5,-.65){x index};
-\node[font=\scriptsize,rotate=90] at (-1.1,4.0){y index};
-\node[font=\scriptsize,anchor=north] at (0.5,0){0};
-\node[font=\scriptsize,anchor=north] at (4.5,0){4};
-\node[font=\scriptsize,anchor=north] at (8.5,0){8};
-\node[font=\scriptsize,anchor=east] at (0,0.5){0};
-\node[font=\scriptsize,anchor=east] at (0,3.5){3};
-\node[font=\scriptsize,anchor=east] at (0,6.5){6};
-\end{scope}
-\node[font=\sffamily\footnotesize,anchor=west] at (0,-2.4) {White / teal in A: scalar 0.1 / 1.0. White in B--C: near-zero difference; blue: negative difference.};
-\node[font=\sffamily\footnotesize,anchor=west] at (0,-3.2) {Largest flux difference: $2.237\times10^{-3}$. Difference in global scalar increment: zero.};
-\end{tikzpicture}
-\caption{A conservative arithmetic rewrite changes local transport. The two-expression mutation produces the marked y-flux discrepancy while retaining the tested global budget. The illustrated float32, order-5 case is selected by the largest absolute held-out difference; \code{cx=-0.11}, \code{cy=-0.29}. Values are factored minus source-order fluxes. The x-flux panel is nearly zero at the common scale. This post-hoc mutation is not a generated trial or a new physical parameterization.}\label{fig:arithmetic}
-\end{figure*}
+
 
 The audit establishes sensitivity to these two arithmetic replacements in the qualified implementation and workload. It does not identify a new physical parameterization, prove long-horizon climate impact, or establish that either form is scientifically preferable outside the frozen reference policy. Its implication is nevertheless practical: a global budget can remain satisfied while the local transport operator changes. Conversely, a reference comparison can preserve a source defect. Scientific translation therefore needs both independent invariants and numerical reference evidence, followed by model-level validation for deployment.
 
-\subsection{Exploratory Follow-up: Executable Counterexamples}
+\subsection{A Recorded Multi-Agent Collaboration}
 The preceding comparison evaluates review under a fixed development suite. A separate, prospectively registered eight-trial pilot asks whether role-conditioned workers can produce executable counterexamples. Every workflow receives the same starting proposal, original Fortran, interface, checklist and bounded probe API. Two starting states are used: the accepted coupled-transport candidate and its previously authored arithmetic mutation. Four workflows each receive four inference calls: general repair, checklist-guided general repair, four independent proposals, and architecture--validation--adversarial--repository roles. Each role is an instruction to the same NOOA worker class and model. The pilot therefore tests a narrow intervention and retention mechanism, not fresh translation, independent model families or the complete seven-agent architecture.
 
 The trusted executor converts data-only requests into 6-by-8 periodic tests; agents cannot choose the oracle or tolerances. Four constant-field smoke cases pass for both starting states. Sequential workers receive prior reports and accumulated probes; independent proposals receive the initial context separately and select the first development-passing proposal. The independent 128-case final split remains withheld. All eight outcomes are retained: three accept the mutated case after repair, four terminate on a probe-contract error, and one terminates on a proposal-contract error. The pilot consumes 28 physical calls and 986,000 reported tokens. General repair, independent proposals and the team each correct the mutation; all four control-case workflows terminate at contracts. Those terminations do not establish that the already accepted control is numerically wrong.
@@ -663,43 +439,47 @@ so periodic flux perturbations can preserve the global budget while altering loc
 
 The final split is reused from the earlier study and remains unavailable to inference. The four mutations share a parent implementation, and defect count is a construction label rather than a validated difficulty scale. We therefore interpret paired outcomes descriptively, without pooling them with fresh translations or treating the 128 numerical cases as independent agent trials.
 
-Both workflows repair all four starting implementations, yielding \CompoundAccepted{} acceptances in eight trials and four paired ties (Fig.~\ref{fig:compound-outcomes}). They consume \CompoundCalls{} calls and \CompoundTokens{} reported tokens: 597,235 for general repair and 598,351 for the role team. Equal call ceilings therefore produce similar but nonidentical measured inference effort in this comparison.
+Both workflows repair all four starting implementations, yielding \CompoundAccepted{} acceptances in eight trials and four paired ties in the recorded paired comparison. They consume \CompoundCalls{} calls and \CompoundTokens{} reported tokens: 597,235 for general repair and 598,351 for the role team. Equal call ceilings therefore produce similar but nonidentical measured inference effort in this comparison.
 
-In every trial, the final accepted source hash is already present after the first action. Subsequent actions retain those exact bytes. Final acceptance evaluates that unchanged source against all 128 reference cases; it does not establish that the first action would suffice for unrelated tasks. Here, however, the extra review actions provide no observed source correction. Combining several seeded defects does not by itself produce a specialization advantage. Together with the main comparison, this finding argues for allocating additional agents according to an unresolved scientific or software obligation, rather than assuming that more roles or more apparent defects imply better translation.
+In every trial, the final accepted source hash is already present after the first action, and subsequent actions retain those exact bytes. Final acceptance evaluates that unchanged source against all 128 reference cases. The records therefore distinguish proposing a correction from reviewing and retaining it. These paired outcomes characterize the tested configurations; they do not establish an advantage for either workflow on other tasks.
+
+
+
 
 \begin{figure*}[t]
 \centering
-\begin{tikzpicture}
-\begin{axis}[name=compounderrors,width=7.7cm,height=6.0cm,ybar,bar width=9pt,ymin=0,ymax=88,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Failed reference cases / 128},title={A. Starting defects and final outcomes},nodes near coords,every node near coord/.append style={font=\scriptsize},legend style={at={(.5,-.22)},anchor=north,legend columns=3,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
-\addplot[fill=amber,draw=amber] coordinates {(0,64) (1,16) (2,72) (3,75)};
-\addlegendentry{Starting source}
-\addplot[fill=teal,draw=teal] coordinates {(0,0) (1,0) (2,0) (3,0)};
-\addlegendentry{General repair}
-\addplot[fill=purple,draw=purple] coordinates {(0,0) (1,0) (2,0) (3,0)};
-\addlegendentry{Role team}
-\end{axis}
-\begin{axis}[at={(compounderrors.east)},anchor=west,xshift=1.3cm,width=7.5cm,height=6.0cm,ybar,bar width=13pt,ymin=0,xmin=-.5,xmax=3.5,xtick={0,1,2,3},xticklabels={Mass,Order,Mass+order,Combined},ylabel={Reported tokens (thousands)},title={B. Effort under four-call ceilings},legend style={at={(.5,-.22)},anchor=north,legend columns=2,font=\scriptsize,draw=none},ymajorgrids=true,tick label style={font=\scriptsize}]
-\addplot[fill=teal,draw=teal] coordinates {(0,149.395) (1,149.296) (2,149.325) (3,149.219)};
-\addlegendentry{General repair}
-\addplot[fill=purple,draw=purple] coordinates {(0,149.621) (1,148.952) (2,149.661) (3,150.117)};
-\addlegendentry{Role team}
-\end{axis}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[note,font=\sffamily\small\bfseries] at (-5.3,0) {MODEL KNOWLEDGE};
+\node[note,font=\sffamily\small\bfseries,text width=4.3cm] at (0,0) {SHARED TRANSLATION\\CAPABILITY};
+\node[note,font=\sffamily\small\bfseries] at (5.3,0) {TARGET ENVIRONMENT};
+\node[box,fill=lightteal,text width=3.7cm,minimum height=1.2cm] (geos) at (-5.3,-1.4) {\textbf{GEOS / FV3}\\Source + test cases\\Evaluated in this paper};
+\node[box,text width=3.7cm,minimum height=1.2cm] (other) at (-5.3,-3.25) {\textbf{ECCO / ModelE / LIS}\\Synthetic interface examples\\Model validation remains};
+\node[box,dashed,text width=3.7cm,minimum height=1.2cm] (issm) at (-5.3,-5.1) {\textbf{ISSM and future models}\\Model-owner criteria\\Prospective adapters};
+\node[box,fill=ink,text=white,text width=4.0cm,minimum height=2.8cm] (core) at (0,-3.05) {\textbf{ATOM-Translate}\\[5pt]Common request and result\\Task-selected agent roles\\NOOA reasoning interface\\Evaluation and saved evidence};
+\node[box,fill=lightteal,text width=3.7cm,minimum height=1.2cm] (jax) at (5.3,-1.4) {\textbf{JAX}\\CPU execution\\Evaluated in this paper};
+\node[box,dashed,text width=3.7cm,minimum height=1.2cm] (future) at (5.3,-3.55) {\textbf{Julia / CUDA}\\Target-specific execution\\Future qualification};
+\draw[arr] (geos.east)--(core.north west);
+\draw[arr] (other.east)--(core.west);
+\draw[arr,dashed] (issm.east)--(core.south west);
+\draw[arr] (core.north east)--(jax.west);
+\draw[arr,dashed] (core.east)--(future.west);
+\node[box,fill=purple!10,text width=14.5cm,font=\sffamily\footnotesize] at (0,-6.65) {\textbf{Language-model choice is separate from the scientific model and target language}\\NOOA connects agent roles to interchangeable inference clients. One configured model is used in the reported experiments.};
+\node[note,font=\sffamily\scriptsize] at (0,-7.55) {Green: evaluated application \qquad Blue: interface demonstration \qquad Dashed: prospective extension};
 \end{tikzpicture}
-\caption{Prospectively registered repair challenges with controlled, interacting defects. Each pair starts from identical source and uses the same model, tools and four-call ceiling. ``Combined'' adds two arithmetic reassociations to the mass and order defects. The reference split is reused from earlier studies and withheld from inference. All starting mutations pass the existing physical-invariant checks. These are four correlated mutations of one transport implementation, not four new translations or independent GEOS algorithms; defect count is not a validated difficulty scale.}
-\label{fig:compound-outcomes}
+\caption{How the translation component can be reused. Model-specific knowledge and evaluation criteria enter through one side; target-language execution is supplied through the other. Agent coordination and evidence records remain shared. GEOS-to-JAX is the evaluated application. Synthetic adapters and prospective extensions are shown explicitly so that interface reuse is not confused with completed model translation. Emulator orchestration belongs to the broader ATOM project, outside this translation pathway.}
+\label{fig:reuse}
 \end{figure*}
 
-
 \section{Discussion}\label{sec:discussion}
-\subsection{Making Translation Results Scientifically Assessable}
-The results show why the outcome of a translation must include more than working code. A program may run, conserve total mass and receive a favorable review, yet still differ from the intended numerical calculation. The PPM rejection and transport experiments make these distinctions concrete. Conversely, the observed repair sequences show how a failed test can help an agent locate and correct an error. The scientific value comes from being able to examine that sequence and check the resulting calculation independently.
+\subsection{A Translation Component for Broader Orchestration}
+The principal outcome of this work is a translation component that can participate in an externally coordinated modeling workflow. The orchestrator delegates a task; agents examine and modify the selected code; independent tools evaluate the proposal; and the component returns a recorded result. Each activity has a defined responsibility. This organization allows translation to become one capability within ATOM, alongside other activities that require their own expertise and evaluation methods.
 
-Orchestration provides the organization needed to connect these steps. The coordinator requests a translation, follows its progress and receives a result linked to the code and tests that produced it. ATOM-Translate carries out the transformation and evaluates the proposed implementation. Our experiments exercise this connection through scripted coordinator decisions and live translation agents. They demonstrate a working integration, although they do not measure whether this orchestration framework performs better than an alternative. For Nexus, the contribution is a common process that can be adapted to different models while retaining their scientific requirements.
+The integration uses the actual state-machine runner with scripted coordinator decisions and live translation agents. It demonstrates task delegation and completion through the implemented interfaces, rather than a simulation of the external framework. The coordinator's planning ability is not evaluated here. Keeping that scope explicit allows the translation capability to be developed and tested independently while remaining available to broader orchestration workflows.
 
-The experiments also suggest caution in assuming that more agents produce better translations. A single agent responding to numerical feedback reached the same success rate as the review workflows with less inference effort. In six before-and-after comparisons, specialist review did not turn a failing translation into a passing one. A separate pilot did show agents sharing a failing test and repairing the associated error, but the follow-up studies still found no advantage over general repair. These results motivate a more focused role for specialists: answering unresolved questions about dependencies, scientific checks or difficult failure cases. Whether assigning specialists only when such questions arise improves results remains a question for future experiments.
+The multi-agent infrastructure is demonstrated through explicit exchanges of source context, proposed code and test results. In the recorded collaboration, an architecture role identifies a discrepancy and requests tests, a validation role extends those tests, an adversarial role revises the code and a repository role reviews the result. Independent evaluation then determines whether the selected translation meets the specified criteria. This trace illustrates how roles can contribute different operations within a common workflow. The comparative outcomes in the results characterize these configurations without assigning every successful translation to a particular review step.
 
-\subsection{Physical Budgets Beyond Reference Agreement}
-A translated routine can reproduce a defect in its reference implementation. Physical acceptance therefore requires checks derived independently of source agreement. For an extensive inventory $Q$ and signed, interval-integrated forcing or boundary terms $B_j$, a budget residual is
+\subsection{Model-Specific Evaluation as a Shared Service}
+The framework keeps model-specific evaluation separate from agent reasoning. This allows a model team to define checks appropriate to its application while using the same coordination and record-keeping infrastructure. Physical budgets are one example of such a reusable service. For an extensive inventory $Q$ and signed, interval-integrated forcing or boundary terms $B_j$, a budget residual is
 \begin{equation}
  R = Q_{\mathrm{final}}-Q_{\mathrm{initial}}-\sum_j B_j .
 \end{equation}
@@ -734,6 +514,10 @@ Extending the framework to another model and translating into another language r
 
 A transition toward GEOS scientific use should proceed from routine tests to coupled dynamical-core experiments and then to broader configurations. Held--Suarez experiments provide a prospective controlled dynamical-core benchmark~\cite{held}; ensemble reproducibility methods provide complementary tools at the climate-model level~\cite{climate}. These stages evaluate properties absent from finite kernel comparisons, including coupled conservation, integration stability, and distributional behavior. They remain future experimental work, not consequences of passing Eq.~\eqref{eq:tolerance}.
 
+Figure~\ref{fig:reuse} summarizes this separation of model expertise, agent infrastructure and target environment. It identifies which parts have been evaluated and which require further model-specific work.
+
+
+
 \subsection{Scope and Limitations}
 The sample covers five related tasks from one model family; PPM axes and reused limiter dependencies are not independent model replications. The principal comparison has two repetitions per arm and task, and the extension has one. The extension was designed after observing the principal comparison. These samples cannot establish GEOS-wide reliability, a complexity interaction, or equivalence among workflows. All roles share one mutable model alias. Prompt lengths, realized token costs and inspection deadlines differ; call ceilings do not constitute matched compute.
 
@@ -742,9 +526,9 @@ Input separation restricts experiment feedback but cannot exclude training expos
 Finally, matching a Fortran implementation can preserve defects in that implementation. Independent invariants reduce this risk for selected properties, but the present checks are not a complete specification of the underlying physics. Gradient correctness, accelerator performance, distributed execution, restart behavior, and long-horizon scientific equivalence require additional experiments. These limitations constrain the scope of the findings while leaving the integration and its recorded outcomes directly inspectable.
 
 \section{Conclusion}
-ATOM-Translate provides an initial foundation for bringing AI-assisted code translation into the scientific workflow of Earth system modeling. It connects task coordination, GEOS-specific agent roles and independent testing, so that a proposed translation can be examined together with the evidence for its use. The experiments show that numerical feedback can support successful repair. They also show that adding specialist review did not improve translation success over a single agent using numerical feedback in the cases studied.
+ATOM-Translate introduces a reusable code translation component for the ATOM project. It brings together an external stateful orchestrator, configurable AI-agent roles, numerical evaluation and persistent records of the work. The GEOS-to-JAX demonstrations exercise this integration and show that agents can exchange source context, propose changes, request tests and return evaluated translations through a common workflow.
 
-A central scientific lesson is that preserving a global budget does not guarantee preservation of the local calculation. Our controlled transport changes passed the tested conservation checks while altering numerical results. Assessing a translation therefore requires both comparisons with the original implementation and checks grounded in the science. By making these outcomes visible, ATOM-Translate contributes to ATOM's aim of reducing risk before larger refactoring efforts across the NASA Earth Modeling Nexus. Evaluating complete model behavior, explainability and the broader emulator workflows remains part of the next stage of that work.
+The contribution is a foundation for coordinating translation work across model-specific applications. GEOS supplies the first evaluated use case, while the architecture leaves model knowledge, target-language support and acceptance criteria open to extension. This creates a path for connecting translation to ATOM's broader goals, including orchestration with GEOS CF and Noah-MP emulators and future work across the NASA Earth Modeling Nexus. Each extension will require its own evaluation. By preserving both the generated code and the record of how it was produced and checked, ATOM-Translate supports informed decisions before investment in larger model-refactoring efforts.
 
 \section*{Artifact Availability and AI Assistance}
 Implementation, registration, exact candidate responses, numerical reports, and reproduction instructions are retained in \url{https://github.com/NexusATOM/nexus-atom-translate} and \url{https://github.com/NexusATOM/nexus-atom-geos}. The main study identifiers are \code{fv3-role-comparison-v2} and \code{fv3-complexity-v1}. Exact candidates, all 28 outcomes, delayed-inspection records, six paired review replays, and the controlled arithmetic audit are indexed in \path{research_artifacts/TRANSLATION_EXPERIMENTS.md} in the GEOS repository. The separate \code{fv3-mechanism-v1} pilot retains all eight intervention/retention outcomes, including five contract failures; it is not pooled with the 28 translations. The corrected-interface replication, \code{fv3-mechanism-v2}, and compound-defect comparison, \code{fv3-compound-v2}, preserve separate registrations, outcomes, exact responses and numerical reports. The superseded compound-v1 registration records no inference and is excluded from outcome rates. Earlier exploratory and NOOA pilot records remain separately available. The state-machine implementation used by the study is pinned to revision \code{69623c4e7aca}; collaborators require access to that separately maintained repository for orchestration replay. Fixed-candidate numerical replay does not require the orchestrator or model credentials. Repository access arrangements must be confirmed before submission.
