@@ -1,15 +1,15 @@
 {
   "source": "docs/research/paper.tex",
-  "source_sha256": "e98a760f2945f3ff517df765e28ab5bbea205f7bade4ef2caa60ddcfa7821a0d",
+  "source_sha256": "b0cd97c8a4cbd1d8fa87a66ce083b4996ba93c4bc3969fd76d9a756f4fa8f40a",
   "pdf": "output/pdf/atom-translate-paper.pdf",
-  "pdf_sha256": "cdec58d6bfe30e00ca9d62973a051a755b3157392e3e94fafcba600f12f6f3d8",
-  "pages": 13,
-  "figures": 8,
+  "pdf_sha256": "595d968cea9f5720b84dab97f44afa041d924edbd1951073e4adbcf44bf64257",
+  "pages": 12,
+  "figures": 5,
   "compiler": "Existing Tectonic 0.17.0 with supplied IEEEtran.cls and cached resources; native editor compilation also successful",
-  "visual_check": "All 13 pages rendered and inspected after the integration-focused rewrite; both new vector diagrams inspected at readable resolution. Reuse diagram heading spacing and placement corrected and the final page re-inspected.",
-  "evidence": "28 registered translation trials, three supplemental audits, original eight-trial shared-proposal pilot, eight-trial corrected-interface replication and eight-trial compound-defect comparison; studies reported separately.",
+  "visual_check": "All 12 pages rendered and inspected in contact sheets after systems-preprint restructuring. Main handoff, role trace, reuse diagram, appendix results and references inspected; no clipping or overlap observed.",
+  "evidence": "28 fresh GEOS-to-JAX translation trials, three separate eight-trial studies, supplemental audits and a no-inference offline orchestration replay; complete protocols and comparisons retained in appendices and evidence archive.",
   "authorship": "Unassigned at user request",
-  "code_checks": "Manuscript evidence checks pass for all registered outcomes, source/artifact hashes, costs and source identity. Assertions for retired charts removed; their archived numerical evidence remains checked. Ruff and native compilation pass.",
+  "code_checks": "Native editor compilation succeeded; local Tectonic export succeeded with no overfull or undefined-reference diagnostics. Manuscript data verification checks study outcomes, source/artifact hashes, measured usage, paired results and offline integration receipt. Ruff checks passed.",
   "authorization": "User requested current review PDF and ongoing manuscript updates.",
   "sent_to_collaborator": false
 }

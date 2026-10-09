@@ -172,6 +172,22 @@ def verify(geos, base):
 
     followups, followup_inputs = verify_followups(geos, base, tex)
     inputs.update(followup_inputs)
+    offline = read(base / "offline-integration-reproduction.json")
+    assert offline["schema"] == "atom-translate-preprint-offline-replay-v1"
+    assert offline["model_calls"] == 0
+    assert offline["counts_as_geos_translation_trial"] is False
+    assert (
+        offline["orchestration_revision"] == "69623c4e7acaddea2e0f2db56873bf3bd81d621a"
+    )
+    assert offline["rejected_unexecuted_success_claims"] == 1
+    assert offline["completed_resume_unchanged"] is True
+    assert offline["execution_status"] == "completed"
+    assert offline["candidate_status"] == "validated"
+    assert offline["numerical_passed"] is True
+    assert offline["maximum_absolute_error"] == 0.0
+    inputs["offline-integration-reproduction.json"] = sha(
+        base / "offline-integration-reproduction.json"
+    )
     record = {
         "manuscript_sha256": sha(base / "paper.tex"),
         "input_sha256": inputs,
@@ -184,7 +200,9 @@ def verify(geos, base):
             "controlled arithmetic rejection and archived flux-difference values",
             "eight separate pilot outcomes and exact counterexample-to-repair trace",
             "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
+            "offline state-machine integration replay with zero model calls",
         ],
+        "offline_integration": offline,
         "followups": followups,
         "pilot": pilot,
         "totals": totals,

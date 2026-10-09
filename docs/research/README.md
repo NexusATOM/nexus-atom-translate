@@ -1,7 +1,9 @@
 # ATOM-Translate research artifacts
 
 The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
-with embedded references and eight editable vector figures. Authorship is
+with embedded references and five editable vector figures. The main text follows
+one recorded integration example; detailed protocols and comparisons are in
+appendices. Authorship is
 unassigned at the user's request; no venue or page limit is imposed. The existing
 LaTeX editor compiles this file directly. The exported
 [review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
@@ -62,6 +64,9 @@ correlated authored mutations do not establish multi-agent superiority or
 complexity-dependent benefit. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.md).
 
 
+The main text now follows one complete orchestration-to-result example. Detailed
+protocols and workflow comparisons appear in appendices.
+
 ## Verify the manuscript data
 
 With the workspace Python packages installed:
@@ -82,6 +87,10 @@ The raw private orchestration output and oracle arrays are not publication asset
 
 - [Summary for Jenniffer](JENNIFFER_SUMMARY.md): integration, ownership and findings;
   prepared for discussion but not sent.
+- [Preprint readiness](PREPRINT_READINESS.md): completed checks and publication
+  decisions still needed.
+- [Preprint reproduction](PREPRINT_REPRODUCTION.md): exact access requirements,
+  evidence audit and offline integration example.
 - [Claim audit](CLAIM_AUDIT.md): claims supported by current evidence.
 - [Architecture](../ARCHITECTURE.md): two active Nexus repositories and external orchestration.
 - [Related work](RELATED_WORK.md): source-backed context; the paper contains current citations.

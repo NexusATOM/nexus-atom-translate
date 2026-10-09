@@ -1,0 +1,51 @@
+# ATOM-Translate preprint readiness
+
+This is an editorial and artifact check for the **systems preprint**, not a claim
+of independent scientific approval. The main text now introduces ATOM-Translate,
+its integration with State Machine Structured Agents for Physical Science
+Reasoning, the configurable GEOS roles, and one complete recorded repair example.
+The 28 fresh translation trials and three separate eight-trial studies are
+summarized without pooling them; full protocols, outcomes, failures and costs
+remain in the appendices and GEOS research archive.
+
+## Completed in this revision
+
+- An offline example was rerun through the actual pinned orchestration runner.
+  It rejected one unsupported success claim, returned a validated numerical
+  result, and retrieved the same terminal result without a model call. The
+  allowlisted observation is in
+  [offline-integration-reproduction.json](offline-integration-reproduction.json).
+- The [reproduction guide](PREPRINT_REPRODUCTION.md) names the required checkouts,
+  environment, audit command and example command, and distinguishes archived
+  evidence from new inference.
+- The manuscript data checker verifies source and artifact hashes, all 28 main
+  outcomes, three separately registered eight-trial studies, paired results,
+  first-action source identity and the offline integration receipt.
+- The standalone IEEE document compiles in the built-in editor. The exported PDF
+  and source hashes are recorded in the adjacent receipt; the pages and figures
+  have been visually inspected.
+- The state-machine methodology and its published paper are credited, and the
+  externally maintained implementation revision is pinned. Model-level and
+  provider-level claims are kept within the tested scope.
+
+## Required before posting the preprint
+
+1. **Authors and contributions:** replace the unassigned author block with the
+   agreed names, affiliations and order. Confirm the description of the external
+   orchestration work with its investigators and complete the AI-assistance
+   statement under the authors' publication policy.
+2. **Artifact access:** both NexusATOM repositories are currently private.
+   Decide whether to publish a reviewed code/evidence release, provide an access
+   procedure, or state a justified restriction in the submission. The external
+   orchestration repository requires its maintainers' separate access decision.
+   Do not redistribute it or private oracle arrays through this preprint.
+3. **Final scientific review:** obtain a GEOS domain review of the numerical
+   scope and of any language that implies scientific validity beyond the tested
+   routines. That review must consider the distinction between a fixed numerical
+   reference and independent physical checks.
+4. **Submission-specific checks:** apply the selected preprint server's metadata,
+   license and format requirements after the authorship and artifact decisions.
+   No manuscript has been submitted or sent to collaborators by this work.
+
+The current draft is ready for author and collaborator review. Compiler success,
+local reproduction and a polished PDF do not resolve the four decisions above.
