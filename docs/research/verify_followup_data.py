@@ -1,11 +1,8 @@
-"""Verify separately registered follow-ups and their embedded manuscript claims."""
+"""Verify separately registered follow-ups and their manuscript claims."""
 
 import hashlib
 import json
-import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
 
 def read(path):
@@ -103,18 +100,4 @@ def verify_followups(geos, base, tex):
         assert row["final"]["cases"] == 128
         assert not row["final"]["physics_failures"]
         assert len(row["final"]["failed_cases"]) == expected
-    with tempfile.TemporaryDirectory() as directory:
-        snippet = Path(directory) / "figure.tex"
-        subprocess.run(
-            [
-                sys.executable,
-                str(base / "followup_figure.py"),
-                "--geos",
-                str(geos),
-                "--output",
-                str(snippet),
-            ],
-            check=True,
-        )
-        assert snippet.read_text().strip() in tex
     return records, inputs

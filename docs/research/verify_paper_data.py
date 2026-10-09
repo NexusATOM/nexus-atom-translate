@@ -124,16 +124,6 @@ def verify(geos, base):
     flux = read(artifacts / "fv3-transport-arithmetic-audit/flux-difference.json")
     assert flux["maximum_absolute_flux_difference"] == 0.002237170934677124
     assert flux["difference_in_global_scalar_increment"] == 0
-    for k, key in enumerate(("initial_scalar", "delta_x_flux", "delta_y_flux")):
-        for i, row in enumerate(flux[key]):
-            for j, value in enumerate(row):
-                color = (
-                    f"teal!{max(0, min(100, round((value - 0.1) / 0.9 * 100)))}!white"
-                    if k == 0
-                    else ("red" if value > 0 else "blue")
-                    + f"!{min(100, round(abs(value) / flux['maximum_absolute_flux_difference'] * 100))}!white"
-                )
-                assert f"\\fill[{color}] ({i},{j}) rectangle ({i + 1},{j + 1});" in tex
     pilot_root = artifacts / "fv3-mechanism-v1"
     for relative, digest in read(pilot_root / "sha256.json").items():
         path = (pilot_root / relative).resolve()
@@ -182,6 +172,22 @@ def verify(geos, base):
 
     followups, followup_inputs = verify_followups(geos, base, tex)
     inputs.update(followup_inputs)
+    offline = read(base / "offline-integration-reproduction.json")
+    assert offline["schema"] == "atom-translate-preprint-offline-replay-v1"
+    assert offline["model_calls"] == 0
+    assert offline["counts_as_geos_translation_trial"] is False
+    assert (
+        offline["orchestration_revision"] == "69623c4e7acaddea2e0f2db56873bf3bd81d621a"
+    )
+    assert offline["rejected_unexecuted_success_claims"] == 1
+    assert offline["completed_resume_unchanged"] is True
+    assert offline["execution_status"] == "completed"
+    assert offline["candidate_status"] == "validated"
+    assert offline["numerical_passed"] is True
+    assert offline["maximum_absolute_error"] == 0.0
+    inputs["offline-integration-reproduction.json"] = sha(
+        base / "offline-integration-reproduction.json"
+    )
     record = {
         "manuscript_sha256": sha(base / "paper.tex"),
         "input_sha256": inputs,
@@ -191,10 +197,12 @@ def verify(geos, base):
             "28 outcome symbols and 28 effort-plot coordinates",
             "six paired review replays on both splits",
             "two unchanged delayed candidates; original timeouts retained",
-            "controlled arithmetic rejection and all flux figure cells",
+            "controlled arithmetic rejection and archived flux-difference values",
             "eight separate pilot outcomes and exact counterexample-to-repair trace",
-            "eight corrected-interface trials and eight compound-defect trials, paired outcomes and figure coordinates",
+            "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
+            "offline state-machine integration replay with zero model calls",
         ],
+        "offline_integration": offline,
         "followups": followups,
         "pilot": pilot,
         "totals": totals,

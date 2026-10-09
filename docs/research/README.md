@@ -1,17 +1,28 @@
 # ATOM-Translate research artifacts
 
 The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
-with embedded references and eight editable vector figures. Authorship is
+with embedded references and five editable vector figures. The main text follows
+one recorded integration example; detailed protocols and comparisons are in
+appendices. Authorship is
 unassigned at the user's request; no venue or page limit is imposed. The existing
 LaTeX editor compiles this file directly. The exported
 [review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
 binding its source and PDF hashes. Nothing has been submitted or sent.
 
-The current scientific argument is that translation must return executed
-acceptance evidence, not only generated code or favorable agent reviews. The
-paper describes ATOM-Translate within ATOM for the Nexus modeling office,
+The current preprint introduces a reusable translation component: external
+orchestration delegates tasks, configurable agents contribute code and review,
+and evaluation tools return recorded results. GEOS-to-JAX provides the first
+evaluated application. Detailed workflow comparisons remain supporting evidence. The
+paper describes ATOM-Translate within ATOM for the NASA Earth Modeling Nexus,
+an integrated modeling community including GEOS, ModelE, ECCO, LIS and ISSM,
 its integration with **State Machine Structured Agents for Physical Science
 Reasoning**, NOOA's interchangeable inference interface, and the seven GEOS roles.
+ATOM explores relevant technologies, implements agents for GEOS dynamical-core
+code translation, and aims to orchestrate those agents with GEOS CF and Noah-MP
+emulators. Its intended impact is assessment of science quality and explainability
+and reduced risk in larger refactoring investments for other Nexus models. The
+paper evaluates the translation component; emulator orchestration and the full
+project-level impact are not reported as completed results.
 The external framework is from the **Johns Hopkins University Applied Physics
 Laboratory**. Tested coordinator dispatch is scripted through its actual runner;
 the translation and review calls use live inference.
@@ -53,6 +64,9 @@ correlated authored mutations do not establish multi-agent superiority or
 complexity-dependent benefit. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.md).
 
 
+The main text now follows one complete orchestration-to-result example. Detailed
+protocols and workflow comparisons appear in appendices.
+
 ## Verify the manuscript data
 
 With the workspace Python packages installed:
@@ -63,8 +77,8 @@ python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
 
 This checks exact generated sources and artifact hashes for all 28 trials,
 measured calls/tokens, outcome and effort plot coordinates, the six review pairs,
-delayed audits, the arithmetic-audit figure cells, the separate pilot trace, both
-eight-trial follow-ups, paired outcomes and the compound-result figure. It writes
+delayed audits, the archived arithmetic-audit values, the separate pilot trace,
+both eight-trial follow-ups, paired outcomes and first-action source identity. It writes
 [paper-data-verification.json](paper-data-verification.json). These are explicit
 data checks, not automatic verification of every prose claim. No inference runs.
 The raw private orchestration output and oracle arrays are not publication assets.
@@ -73,6 +87,10 @@ The raw private orchestration output and oracle arrays are not publication asset
 
 - [Summary for Jenniffer](JENNIFFER_SUMMARY.md): integration, ownership and findings;
   prepared for discussion but not sent.
+- [Preprint readiness](PREPRINT_READINESS.md): completed checks and publication
+  decisions still needed.
+- [Preprint reproduction](PREPRINT_REPRODUCTION.md): exact access requirements,
+  evidence audit and offline integration example.
 - [Claim audit](CLAIM_AUDIT.md): claims supported by current evidence.
 - [Architecture](../ARCHITECTURE.md): two active Nexus repositories and external orchestration.
 - [Related work](RELATED_WORK.md): source-backed context; the paper contains current citations.
@@ -84,3 +102,7 @@ No full-model GEOS climate validation, CUDA/Discover result, kernel speedup,
 ECCO/ModelE/LIS scientific translation, Julia qualification or novel physics is
 claimed. The paper is a collaborator-review research draft; authorship, scientific
 review, artifact accessibility and venue requirements still precede submission.
+
+The current preprint foregrounds orchestration integration and configurable agent
+roles. Handoff and reuse diagrams replace the earlier flux-field and compound
+effort charts; their underlying results remain in the text and archived evidence.

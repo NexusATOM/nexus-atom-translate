@@ -1,0 +1,20 @@
+{
+  "schema": "atom-translate-preprint-offline-replay-v1",
+  "kind": "offline-integration-check",
+  "counts_as_geos_translation_trial": false,
+  "model_calls": 0,
+  "orchestration_revision": "69623c4e7acaddea2e0f2db56873bf3bd81d621a",
+  "coordinator_runtime": "scripted FunctionModel through pinned APL",
+  "candidate_runtime": "reviewed-offline-backend",
+  "request_sha256": "96d051ed990df4d143b59815b8bb54e039155c67332354556a7889fbe1f182d2",
+  "execution_status": "completed",
+  "candidate_status": "validated",
+  "target_met": true,
+  "rejected_unexecuted_success_claims": 1,
+  "completed_resume_unchanged": true,
+  "numerical_evaluator": "translation.numerical",
+  "numerical_passed": true,
+  "maximum_absolute_error": 0.0,
+  "source_report_sha256": "fe2a0baa281774aa4c2ce482a1ea3acdc10b45f168889ae47fd06f57a0bad183",
+  "record_scope": "Allowlisted summary only; raw private APL source, oracle arrays and absolute paths omitted."
+}

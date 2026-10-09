@@ -1,5 +1,5 @@
 {
-  "manuscript_sha256": "7851c19547246e63e8167c251e750ba7044e9b4e81a38da4867ea65cb4642b55",
+  "manuscript_sha256": "b0cd97c8a4cbd1d8fa87a66ce083b4996ba93c4bc3969fd76d9a756f4fa8f40a",
   "input_sha256": {
     "fv3-role-comparison-v2/analysis.json": "0b19699761845ac40bed36d73e7c47c7d710ca6b931dfe69ece41399d1902561",
     "docs/role-comparison-v2-registration.json": "37f90f5fd10eb224f0304e557fd4ef82280ac45dfd24a5bde44c6093bf48790d",
@@ -12,7 +12,8 @@
     "fv3-mechanism-v2/sha256.json": "a71c46e6681440d6d71565b186a2acd3eae90c21bb9f0213a876cda1b9187c7f",
     "docs/mechanism-v2-registration.json": "6ecdafdcc80fc92d68b29ca329048e91952a37d1f9cc073f450894c31506de32",
     "fv3-compound-v2/sha256.json": "3d09a0e76f28ac046ff6765729010356bae2fe3863dbb2490a3507cae67f9e9e",
-    "docs/compound-v2-registration.json": "397a0f671bbdc4ed1e832b83b258e4f163ec8c4fe12df3b05522d0704c297b48"
+    "docs/compound-v2-registration.json": "397a0f671bbdc4ed1e832b83b258e4f163ec8c4fe12df3b05522d0704c297b48",
+    "offline-integration-reproduction.json": "4975fc90dbbbcd40c5fe96da329f04df2d8eca86ba7407554d81bfb22a939a4c"
   },
   "checks": [
     "28 exact generated-source and hash-checked exports",
@@ -20,10 +21,31 @@
     "28 outcome symbols and 28 effort-plot coordinates",
     "six paired review replays on both splits",
     "two unchanged delayed candidates; original timeouts retained",
-    "controlled arithmetic rejection and all flux figure cells",
+    "controlled arithmetic rejection and archived flux-difference values",
     "eight separate pilot outcomes and exact counterexample-to-repair trace",
-    "eight corrected-interface trials and eight compound-defect trials, paired outcomes and figure coordinates"
+    "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
+    "offline state-machine integration replay with zero model calls"
   ],
+  "offline_integration": {
+    "schema": "atom-translate-preprint-offline-replay-v1",
+    "kind": "offline-integration-check",
+    "counts_as_geos_translation_trial": false,
+    "model_calls": 0,
+    "orchestration_revision": "69623c4e7acaddea2e0f2db56873bf3bd81d621a",
+    "coordinator_runtime": "scripted FunctionModel through pinned APL",
+    "candidate_runtime": "reviewed-offline-backend",
+    "request_sha256": "96d051ed990df4d143b59815b8bb54e039155c67332354556a7889fbe1f182d2",
+    "execution_status": "completed",
+    "candidate_status": "validated",
+    "target_met": true,
+    "rejected_unexecuted_success_claims": 1,
+    "completed_resume_unchanged": true,
+    "numerical_evaluator": "translation.numerical",
+    "numerical_passed": true,
+    "maximum_absolute_error": 0.0,
+    "source_report_sha256": "fe2a0baa281774aa4c2ce482a1ea3acdc10b45f168889ae47fd06f57a0bad183",
+    "record_scope": "Allowlisted summary only; raw private APL source, oracle arrays and absolute paths omitted."
+  },
   "followups": {
     "fv3-mechanism-v2": {
       "registration_sha256": "b135688984e40ae247ade11f6b9a0717f4d2004ea86a58a472dee7a26f4f47fd",

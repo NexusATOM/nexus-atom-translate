@@ -56,3 +56,14 @@ failing 64, 16, 72 and 75 of 128 numerical reference cases. This strengthens the
 case for complementary local-reference and physical checks. The mutations are
 correlated, the final split is reused, and each workflow has one observation per
 case; these are repair challenges, not eight new GEOS translations.
+
+## Project scope and intended impact
+
+NASA Earth Modeling Nexus is an integrated modeling community including GEOS,
+ModelE, ECCO, LIS and ISSM. ATOM explores relevant technologies, develops agents
+for GEOS dynamical-core code translation, and aims to orchestrate translation
+agents with GEOS CF and Noah-MP emulators. Science-quality and explainability
+assessment and risk reduction for larger model-refactoring investments are
+intended project impacts. This paper supplies bounded translation evidence; it
+does not demonstrate emulator integration, ISSM translation, or a systematic
+project-wide explainability assessment.
