@@ -234,6 +234,24 @@ Specialist team & 4/4 & 3/3 & 32 & 916,640 \\
 
 These observations show that the infrastructure can run different agent configurations through the same evaluation process and retain both successful and unsuccessful outcomes. They do not establish a causal benefit of the external orchestrator, which is common to the trials. The comparative results are descriptive: the tasks are related, repetitions are limited and inference effort differs. Appendix~\ref{app:results} retains the task-level results, costs and before/after review comparisons.
 
+An additional, separately registered PPM demonstration makes the full translation handoff concrete (Fig.~\ref{fig:fresh-ppm}). Starting from the pinned GEOS \code{tp\_core.F90} source, the APL state-machine runner delegates a new JAX translation through NOOA: the repository role generates a candidate, validation and adversarial roles identify indexing problems, and the repository role revises before execution. The first evaluated candidate passes all 1,368 development cases and all 1,368 held-out cases, with maximum held-out absolute error $1.19\times10^{-7}$ in single precision and zero in double precision. A separate, zero-model-call, post-hoc development audit finds that the unchanged candidate \emph{before} critique failed 24 of 1,368 cases, whereas the reviewed revision passed the same suite. This measures an improvement within one candidate lineage; the initial candidate was not tested during the registered run, and the audit cannot establish what a single agent would have done with feedback. The run records four physical inference calls, 151,854 reported input and output tokens, and 304.2 seconds of total workflow time including source inspection and evaluation. Its candidate, role responses, call receipts, frozen registration, numerical reports, post-hoc audit and a hash-checked handoff visualization are retained in the companion GEOS repository under \code{ppm-orchestration-demo-20261016}. The visualization follows logical handoff order; it does not infer missing per-message timestamps. Source inspection was performed by the supervising assistant, not an independent human reviewer. This successful run is outside the 28-trial comparison and supplies an inspectable end-to-end example, not an estimate of multi-agent superiority or full-model GEOS fidelity.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,fill=ink!5,text width=2.05cm,minimum height=1.15cm] (source) at (-6.0,0) {\textbf{GEOS source}\\Pinned \code{xppm/yppm}};
+\node[box,fill=lightteal,text width=2.05cm,minimum height=1.15cm] (initial) at (-3.25,0) {\textbf{Repository role}\\Initial JAX candidate};
+\node[box,fill=lightamber,text width=2.25cm,minimum height=1.15cm] (reviews) at (-0.28,0) {\textbf{Two critiques}\\Validation + adversarial\\Indexing defects};
+\node[box,fill=lightteal,text width=2.05cm,minimum height=1.15cm] (revision) at (2.75,0) {\textbf{Repository role}\\Revised candidate};
+\node[box,fill=ink,text=white,text width=2.5cm,minimum height=1.15cm] (accepted) at (5.85,0) {\textbf{Independent checks}\\Development 1,368/1,368\\Held-out 1,368/1,368};
+\draw[arr] (source.east)--(initial.west); \draw[arr] (initial.east)--(reviews.west); \draw[arr] (reviews.east)--(revision.west); \draw[arr] (revision.east)--(accepted.west);
+\node[box,dashed,fill=ink!3,text width=4.2cm,minimum height=.75cm] (audit) at (-3.25,-2.05) {\textbf{Post-hoc audit of unchanged initial bytes}\\Development: 24/1,368 cases fail};
+\draw[arr,dashed] (initial.south)--(audit.north);
+\end{tikzpicture}
+\caption{Observed source-to-JAX PPM translation through the stateful orchestration handoff. The dashed branch is a separate post-hoc evaluation, not feedback available during the registered run. The reviewed revision passed both frozen splits; one candidate lineage does not establish a population-level advantage of multi-agent work.}
+\label{fig:fresh-ppm}
+\end{figure*}
+
 \subsection{Repair Studies and Interface Qualification}
 Three separate eight-trial studies examine shared proposals and agent-requested tests. The initial pilot accepts three trials and exposes five interface failures; it supplies the worked example in Section~\ref{sec:example}. A replication after interface corrections accepts seven of eight trials, retaining one transport failure. A subsequent controlled-defect study accepts all eight trials, with four paired single-agent/team ties. These studies test communication, evidence propagation and repair under recorded conditions; they are not additional independent model translations. Their separate registrations, all failures and subsequent software corrections are preserved in Appendix~\ref{app:results}.
 
