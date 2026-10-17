@@ -364,8 +364,7 @@ class TranslationService:
                 proposed = bool(
                     experiment
                     and any(
-                        artifact.path.endswith("/candidate.py")
-                        or artifact.path == "candidate.py"
+                        artifact.path.endswith("/candidate.py") or artifact.path == "candidate.py"
                         for artifact in experiment.artifacts
                     )
                 )
