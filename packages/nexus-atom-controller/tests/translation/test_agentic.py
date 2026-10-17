@@ -55,7 +55,7 @@ class SplitEvaluator:
         return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
 
 
-def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None):
+def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None, role_guidance=None):
     provider = Scripted()
     ledger = CallLedger(
         tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}
@@ -66,6 +66,7 @@ def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None):
         interface="compute() -> scalar",
         reviewers=reviewers,
         optimization_objective=optimization_objective,
+        role_guidance=role_guidance,
     )
     source = tmp_path / "source"
     source.mkdir()
@@ -288,6 +289,26 @@ async def test_mismatched_timing_record_cannot_promote_candidate(tmp_path):
         assert (root / "candidate.py").read_text() == (
             root / "pre-optimization-candidate.py"
         ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_approved_future_role_guidance_is_visible_and_versioned(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, role_guidance={"generate": "Check the source boundary indices."}
+    )
+    original = AgenticTranslationBackend(
+        "control",
+        adapter.service.backends["agentic"].runtime,
+        interface="compute() -> scalar",
+    )
+    try:
+        assert original.version != adapter.service.backends["agentic"].version
+        await adapter.run("trial1")
+        assert provider.requests[0]["evidence"]["curated_role_guidance"] == (
+            "Check the source boundary indices."
+        )
     finally:
         service.close()
 
