@@ -55,7 +55,15 @@ class SplitEvaluator:
         return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
 
 
-def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None, role_guidance=None):
+def setup(
+    tmp_path,
+    reviewers=(),
+    calls=8,
+    optimization_objective=None,
+    role_guidance=None,
+    max_optimization_attempts=1,
+    minimum_speedup=1.05,
+):
     provider = Scripted()
     ledger = CallLedger(
         tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}
@@ -66,6 +74,8 @@ def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None, role_gui
         interface="compute() -> scalar",
         reviewers=reviewers,
         optimization_objective=optimization_objective,
+        max_optimization_attempts=max_optimization_attempts,
+        minimum_speedup=minimum_speedup,
         role_guidance=role_guidance,
     )
     source = tmp_path / "source"
@@ -289,6 +299,77 @@ async def test_mismatched_timing_record_cannot_promote_candidate(tmp_path):
         assert (root / "candidate.py").read_text() == (
             root / "pre-optimization-candidate.py"
         ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("second_speedup,goal_met", [(3.2, True), (1.1, False)])
+async def test_acceleration_retries_with_measured_feedback_and_truthful_goal(
+    tmp_path, second_speedup, goal_met
+):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path,
+        calls=4,
+        optimization_objective="Reach 3x resident-input speedup",
+        max_optimization_attempts=2,
+        minimum_speedup=3.0,
+    )
+    original_execute = provider.execute
+
+    async def propose(task, context, capabilities):
+        if task.capability == "translation.acceleration":
+            provider.requests.append(context.model_dump(mode="json"))
+            number = int(task.id.split(".")[-2].split("-")[-1])
+            return AgentResult(
+                proposal={"source": f"def compute(): return optimized_{number}\n"},
+                rationale="scripted optimization",
+                runtime="fake",
+            )
+        return await original_execute(task, context, capabilities)
+
+    provider.execute = propose
+
+    async def development(directory, seconds, candidate_backend):
+        return {"passed": True, "failed_cases": []}
+
+    async def heldout(directory, seconds, candidate_backend):
+        return {"passed": True, "max_absolute_error": 0.0}
+
+    async def profile(directory, baseline, seconds, candidate_backend):
+        return {"candidate_sha256": hashlib.sha256(baseline.encode()).hexdigest()}
+
+    async def benchmark(directory, baseline, optimized, seconds, candidate_backend):
+        return {
+            "speedup": 0.8 if "optimized_1" in optimized else second_speedup,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.validate_development = development
+    model.validate = heldout
+    model.profile_development = profile
+    model.benchmark_development = benchmark
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        root = Path(result.artifact_root)
+        record = json.loads((root / "optimization.json").read_text())
+        assert [item["status"] for item in record["attempts"]] == [
+            "performance_rejected",
+            "performance_accepted" if goal_met else "performance_rejected",
+        ]
+        assert provider.requests[-1]["evidence"]["previous_optimization_feedback"]["speedup"] == 0.8
+        assert result.candidate_status == "validated"
+        assert result.target_met is goal_met
+        assert (root / "candidate.py").read_text() == (
+            "def compute(): return optimized_2\n" if goal_met else "def compute(): return 1\n"
+        )
+        assert ledger.snapshot()["consumed_calls"] == 4
+        if not goal_met:
+            with pytest.raises(ValueError, match="not validated"):
+                adapter.require_completed(["trial1"], require_validated=True)
     finally:
         service.close()
 

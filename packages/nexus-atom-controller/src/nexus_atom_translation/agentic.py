@@ -27,6 +27,7 @@ class AgenticTranslationBackend:
         max_source_bytes: int = 262144,
         optimization_objective: str | None = None,
         minimum_speedup: float = 1.05,
+        max_optimization_attempts: int = 1,
         role_guidance: dict[str, str] | None = None,
     ):
         if not isinstance(runtime, BudgetedRuntime):
@@ -53,6 +54,8 @@ class AgenticTranslationBackend:
             raise ValueError("Optimization objective must be bounded and nonempty")
         if not math.isfinite(minimum_speedup) or minimum_speedup <= 1:
             raise ValueError("Minimum speedup must be finite and greater than one")
+        if type(max_optimization_attempts) is not int or not 1 <= max_optimization_attempts <= 5:
+            raise ValueError("Optimization attempt budget must be 1..5")
         role_guidance = dict(role_guidance or {})
         if any(
             not key or not value.strip() or len(value) > 4000
@@ -67,6 +70,7 @@ class AgenticTranslationBackend:
         )
         self.optimization_objective = optimization_objective
         self.minimum_speedup = minimum_speedup
+        self.max_optimization_attempts = max_optimization_attempts
         self.role_guidance = role_guidance
         config = dict(
             interface=interface,
@@ -76,6 +80,7 @@ class AgenticTranslationBackend:
             runtime=runtime.ledger.snapshot()["configuration"],
             optimization_objective=optimization_objective,
             minimum_speedup=minimum_speedup,
+            max_optimization_attempts=max_optimization_attempts,
             role_guidance=role_guidance,
         )
         self.version = (
@@ -210,6 +215,8 @@ class AgenticTranslationBackend:
                 "status": "attempted",
                 "objective": self.optimization_objective,
                 "minimum_speedup": self.minimum_speedup,
+                "max_optimization_attempts": self.max_optimization_attempts,
+                "attempts": [],
             }
             try:
                 profiler = getattr(model, "profile_development", None)
@@ -239,67 +246,114 @@ class AgenticTranslationBackend:
                     if not isinstance(review, str) or len(review.encode()) > 16384:
                         raise ValueError("Performance review must contain bounded review text")
                     optimization["performance_review"] = review
-                optimized = candidate_from(
-                    await call(
-                        "acceleration",
-                        "optimization",
-                        {
-                            "candidate": baseline,
-                            "baseline_sha256": baseline_sha,
-                            "development_feedback": feedback,
-                            "measured_development_profile": profile,
-                            "performance_review": optimization.get("performance_review"),
-                            "required_output": {"source": "complete optimized Python module"},
-                        },
+                previous_optimized = None
+                previous_feedback = None
+                seen = {baseline_sha}
+                for number in range(1, self.max_optimization_attempts + 1):
+                    label = (
+                        "optimization"
+                        if self.max_optimization_attempts == 1
+                        else f"optimization-{number}"
                     )
-                )
-                optimized_sha = hashlib.sha256(optimized.encode()).hexdigest()
-                optimization["candidate_sha256"] = optimized_sha
-                if optimized_sha == baseline_sha:
-                    optimization["status"] = "unchanged"
-                else:
-                    attempt_root = root / "optimization-development"
-                    attempt_root.mkdir(exist_ok=False)
-                    (attempt_root / self.output_name).write_text(optimized)
-                    (attempt_root / model.source_name).write_text(source)
-                    report = await model.validate_development(
-                        attempt_root, context.remaining.wall_seconds, self
+                    optimized = candidate_from(
+                        await call(
+                            "acceleration",
+                            label,
+                            {
+                                "candidate": baseline,
+                                "baseline_sha256": baseline_sha,
+                                "development_feedback": feedback,
+                                "measured_development_profile": profile,
+                                "performance_review": optimization.get("performance_review"),
+                                "previous_optimized_candidate": previous_optimized,
+                                "previous_optimization_feedback": previous_feedback,
+                                "remaining_optimization_attempts": self.max_optimization_attempts
+                                - number,
+                                "required_output": {"source": "complete optimized Python module"},
+                            },
+                        )
                     )
-                    (attempt_root / "validation.json").write_text(
-                        json.dumps(report, allow_nan=False)
-                    )
-                    optimization["development_passed"] = report.get("passed") is True
-                    optimization["status"] = "numerical_rejected"
-                    if report.get("passed") is True:
-                        if not callable(benchmark):
-                            optimization["status"] = "unmeasured_rejected"
-                        else:
-                            measurement = await benchmark(
-                                root / "performance-comparison",
-                                baseline,
-                                optimized,
-                                context.remaining.wall_seconds,
-                                self,
-                            )
-                            if (
-                                measurement.get("baseline_sha256") != baseline_sha
-                                or measurement.get("optimized_sha256") != optimized_sha
-                            ):
-                                raise ValueError("Performance measurement candidate hashes differ")
-                            (root / "performance-comparison.json").write_text(
-                                json.dumps(measurement, indent=2, allow_nan=False)
-                            )
-                            speedup = measurement.get("speedup")
-                            comparable = measurement.get("comparable") is True
-                            if type(speedup) not in (int, float) or not math.isfinite(speedup):
-                                raise ValueError("Performance evaluator must return finite speedup")
-                            optimization["speedup"] = speedup
-                            optimization["comparable"] = comparable
-                            if comparable and speedup >= self.minimum_speedup:
-                                optimization["status"] = "performance_accepted"
-                                prior = optimized
+                    optimized_sha = hashlib.sha256(optimized.encode()).hexdigest()
+                    record = {"attempt": number, "candidate_sha256": optimized_sha}
+                    if optimized_sha in seen:
+                        record["status"] = (
+                            "unchanged" if optimized_sha == baseline_sha else "duplicate_rejected"
+                        )
+                    else:
+                        seen.add(optimized_sha)
+                        attempt_root = root / (
+                            "optimization-development"
+                            if self.max_optimization_attempts == 1
+                            else f"optimization-development-{number}"
+                        )
+                        attempt_root.mkdir(exist_ok=False)
+                        (attempt_root / self.output_name).write_text(optimized)
+                        (attempt_root / model.source_name).write_text(source)
+                        report = await model.validate_development(
+                            attempt_root, context.remaining.wall_seconds, self
+                        )
+                        (attempt_root / "validation.json").write_text(
+                            json.dumps(report, allow_nan=False)
+                        )
+                        record["development_passed"] = report.get("passed") is True
+                        record["status"] = "numerical_rejected"
+                        record["development_feedback"] = {
+                            "passed": report.get("passed") is True,
+                            "failed_cases": report.get("failed_cases", [])[:20],
+                        }
+                        if report.get("passed") is True:
+                            if not callable(benchmark):
+                                record["status"] = "unmeasured_rejected"
                             else:
-                                optimization["status"] = "performance_rejected"
+                                comparison_root = root / (
+                                    "performance-comparison"
+                                    if self.max_optimization_attempts == 1
+                                    else f"performance-comparison-{number}"
+                                )
+                                measurement = await benchmark(
+                                    comparison_root,
+                                    baseline,
+                                    optimized,
+                                    context.remaining.wall_seconds,
+                                    self,
+                                )
+                                if (
+                                    measurement.get("baseline_sha256") != baseline_sha
+                                    or measurement.get("optimized_sha256") != optimized_sha
+                                ):
+                                    raise ValueError(
+                                        "Performance measurement candidate hashes differ"
+                                    )
+                                (root / f"{comparison_root.name}.json").write_text(
+                                    json.dumps(measurement, indent=2, allow_nan=False)
+                                )
+                                speedup = measurement.get("speedup")
+                                comparable = measurement.get("comparable") is True
+                                if type(speedup) not in (int, float) or not math.isfinite(speedup):
+                                    raise ValueError(
+                                        "Performance evaluator must return finite speedup"
+                                    )
+                                record["speedup"] = speedup
+                                record["comparable"] = comparable
+                                record["status"] = (
+                                    "performance_accepted"
+                                    if comparable and speedup >= self.minimum_speedup
+                                    else "performance_rejected"
+                                )
+                    optimization["attempts"].append(record)
+                    for field in ("speedup", "comparable", "development_passed"):
+                        optimization.pop(field, None)
+                    optimization.update({k: v for k, v in record.items() if k != "attempt"})
+                    (root / "optimization.json").write_text(
+                        json.dumps(optimization, indent=2, allow_nan=False)
+                    )
+                    if record["status"] == "performance_accepted":
+                        prior = optimized
+                        break
+                    if record["status"] == "unmeasured_rejected":
+                        break
+                    previous_optimized = optimized
+                    previous_feedback = record
             except Exception as exc:
                 optimization.update(
                     status="failed", error_type=type(exc).__name__, error=str(exc)[:1000]

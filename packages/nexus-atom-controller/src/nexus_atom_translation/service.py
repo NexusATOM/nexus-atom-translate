@@ -5,6 +5,7 @@ No remote worker or model service is started. Plugins are operator-trusted Pytho
 
 import hashlib
 import json
+import math
 import os
 import tempfile
 from contextlib import contextmanager
@@ -88,6 +89,42 @@ class _Numerical(Evaluator):
         )
 
 
+class _Performance(Evaluator):
+    name = "performance"
+
+    def __init__(self, minimum_speedup):
+        self.minimum_speedup = minimum_speedup
+
+    async def evaluate(self, goal, results, directory):
+        path = directory / "optimization.json"
+        if not path.is_file():
+            return Evaluation(
+                evaluator=self.name, passed=False, reasons=("No optimization evidence",)
+            )
+        record = json.loads(path.read_text())
+        speedup = record.get("speedup")
+        measured = type(speedup) in (int, float) and math.isfinite(speedup)
+        candidate = directory / "candidate.py"
+        same_candidate = candidate.is_file() and record.get("candidate_sha256") == digest(
+            candidate.read_bytes()
+        )
+        passed = (
+            record.get("status") == "performance_accepted"
+            and record.get("comparable") is True
+            and measured
+            and speedup >= self.minimum_speedup
+            and record.get("minimum_speedup") == self.minimum_speedup
+            and same_candidate
+        )
+        return Evaluation(
+            evaluator=self.name,
+            passed=passed,
+            metrics={"speedup": speedup} if measured else {},
+            evidence=("optimization.json",),
+            reasons=() if passed else ("Measured acceleration target was not met",),
+        )
+
+
 class _Plugin(Plugin):
     name = "translation"
 
@@ -98,7 +135,10 @@ class _Plugin(Plugin):
         return [_Translate(self.source, self.model, self.backend)]
 
     def evaluators(self):
-        return [_Numerical()]
+        evaluators = [_Numerical()]
+        if getattr(self.backend, "optimization_objective", None):
+            evaluators.append(_Performance(self.backend.minimum_speedup))
+        return evaluators
 
 
 class TranslationService:
@@ -269,7 +309,16 @@ class TranslationService:
             goal = Goal(
                 id=f"{job}-{attempt}",
                 objective=f"Bounded {request.model} to {request.backend}",
-                constraints=("translation.numerical",),
+                constraints=(
+                    ("translation.numerical", "translation.performance")
+                    if getattr(backend, "optimization_objective", None)
+                    else ("translation.numerical",)
+                ),
+                target=(
+                    {"speedup": backend.minimum_speedup}
+                    if getattr(backend, "optimization_objective", None)
+                    else {}
+                ),
             )
             registry = CapabilityRegistry()
             registry.register(_Plugin(source, model, backend))
@@ -305,13 +354,17 @@ class TranslationService:
                     and len(experiment.results) == 1
                 )
                 status = "completed" if executed else "failed"
-                valid = executed and state["status"] == "succeeded"
+                numeric_valid = executed and any(
+                    item.evaluator == "translation.numerical" and item.passed
+                    for item in (experiment.evaluations if experiment else ())
+                )
+                valid = executed and goal.satisfied(experiment.evaluations if experiment else ())
                 receipt = self.status(job).model_copy(update={"execution_status": status})
                 errors = [r.error for r in experiment.results if r.error] if experiment else []
                 result = TranslationResult(
                     receipt=receipt,
                     candidate_status="validated"
-                    if valid
+                    if numeric_valid
                     else "rejected"
                     if executed
                     else "not_proposed",

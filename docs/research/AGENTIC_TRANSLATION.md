@@ -37,6 +37,19 @@ Only development `passed` and at most 20 failed case IDs are forwarded to repair
 
 With no reviewers, each round uses one model call. A round with one reviewer uses three calls (generate, review, revise); both reviewers use four. All consume the same persistent ledger. These modes are implemented, but different raw call counts are not by themselves a matched-resource comparison. The study must allocate equivalent total budgets across conditions and record usage rather than granting reviewers free work.
 
+For a performance objective, configure `optimization_objective`, a measured
+`minimum_speedup`, and `max_optimization_attempts` (1–5). After a correct
+baseline, the performance reviewer sees its measured development profile.
+Each acceleration proposal is checked numerically and benchmarked against the
+same baseline. A failed proposal's measured ratio and development outcome are
+passed to the next proposal; no held-out evidence is fed back. Every attempt
+has a separate candidate, validation, and timing record. The loop stops on a
+verified target or when its attempt, model-call, or wall-time budget is spent.
+The performance evaluator is an explicit goal constraint: a numerically valid
+translation with a missed acceleration target remains available as the
+baseline, but `target_met` is false. APL retains ownership of the broader
+project goal; this loop is confined to the approved translation request.
+
 ## Evidence and recovery
 
 Role results are saved as `agent-<round>-<role>.json`. Development candidates and validation reports use separate directories, and `agentic-history.json` records hashes and outcomes. The service's existing artifact collection seals these files with the experiment. Native Codex receipts add detailed transport evidence; other runtimes retain their own declared provenance. The backend version includes interface, role choices, candidate limits and operator-declared runtime configuration.
