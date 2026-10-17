@@ -24,7 +24,13 @@ class Scripted:
         self.requests.append(context.model_dump(mode="json"))
         attempt, role = task.id.split(".")[-2:]
         proposal = {"source": f"def compute(): return {attempt}\n", "passed": True}
-        if role in {"specialist", "adversarial", "self_review", "self_review_second"}:
+        if role in {
+            "specialist",
+            "adversarial",
+            "self_review",
+            "self_review_second",
+            "performance",
+        }:
             proposal = {"review": "Scripted critique; no tests executed", "passed": True}
         return AgentResult(proposal=proposal, rationale="scripted offline fixture", runtime="fake")
 
@@ -49,7 +55,7 @@ class SplitEvaluator:
         return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
 
 
-def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None):
+def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None, role_guidance=None):
     provider = Scripted()
     ledger = CallLedger(
         tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}
@@ -60,6 +66,7 @@ def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None):
         interface="compute() -> scalar",
         reviewers=reviewers,
         optimization_objective=optimization_objective,
+        role_guidance=role_guidance,
     )
     source = tmp_path / "source"
     source.mkdir()
@@ -161,17 +168,147 @@ async def test_acceleration_proposal_is_separately_gated_and_retained(tmp_path):
         return {"passed": True, "failed_cases": []}
 
     model.validate_development = accept_baseline_and_optimized
+
+    async def profile(directory, baseline, seconds, backend):
+        return {
+            "baseline_seconds": 1.0,
+            "scope": "scripted development",
+            "candidate_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+        }
+
+    async def benchmark(directory, baseline, optimized, seconds, backend):
+        return {
+            "speedup": 1.2,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.profile_development = profile
+    model.benchmark_development = benchmark
     try:
         await adapter.run("trial1")
         result = adapter.require_completed(["trial1"])[0]
         root = Path(result.artifact_root)
         record = json.loads((root / "optimization.json").read_text())
-        assert record["status"] == "development_accepted"
+        assert record["status"] == "performance_accepted"
         assert (root / "pre-optimization-candidate.py").read_text() == "def compute(): return 1\n"
         assert (root / "candidate.py").read_text() == "def compute(): return optimization\n"
         assert model.development_calls == 2 and model.heldout_calls == 1
-        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 2
+        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 3
         assert "performance objective" in provider.requests[0]["objective"]
+        assert (
+            provider.requests[1]["evidence"]["measured_development_profile"]["baseline_seconds"]
+            == 1.0
+        )
+        assert provider.requests[2]["evidence"]["performance_review"]
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_numerically_valid_but_unmeasured_optimization_keeps_baseline(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, calls=3, optimization_objective="Improve measured CPU execution"
+    )
+
+    async def accept(directory, seconds, backend):
+        return {"passed": True, "failed_cases": []}
+
+    model.validate_development = accept
+    try:
+        await adapter.run("trial1")
+        root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
+        assert (
+            json.loads((root / "optimization.json").read_text())["status"] == "unmeasured_rejected"
+        )
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_measured_regression_keeps_baseline(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, calls=3, optimization_objective="Improve measured CPU execution"
+    )
+
+    async def accept(directory, seconds, backend):
+        return {"passed": True, "failed_cases": []}
+
+    async def benchmark(directory, baseline, optimized, seconds, backend):
+        return {
+            "speedup": 0.95,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.validate_development = accept
+    model.benchmark_development = benchmark
+    try:
+        await adapter.run("trial1")
+        root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
+        assert (
+            json.loads((root / "optimization.json").read_text())["status"] == "performance_rejected"
+        )
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_mismatched_timing_record_cannot_promote_candidate(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, calls=3, optimization_objective="Improve measured CPU execution"
+    )
+
+    async def accept(directory, seconds, backend):
+        return {"passed": True, "failed_cases": []}
+
+    async def benchmark(directory, baseline, optimized, seconds, backend):
+        return {
+            "speedup": 10.0,
+            "comparable": True,
+            "baseline_sha256": "0" * 64,
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.validate_development = accept
+    model.benchmark_development = benchmark
+    try:
+        await adapter.run("trial1")
+        root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
+        record = json.loads((root / "optimization.json").read_text())
+        assert record["status"] == "failed"
+        assert record["error_type"] == "ValueError"
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_approved_future_role_guidance_is_visible_and_versioned(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, role_guidance={"generate": "Check the source boundary indices."}
+    )
+    original = AgenticTranslationBackend(
+        "control",
+        adapter.service.backends["agentic"].runtime,
+        interface="compute() -> scalar",
+    )
+    try:
+        assert original.version != adapter.service.backends["agentic"].version
+        await adapter.run("trial1")
+        assert provider.requests[0]["evidence"]["curated_role_guidance"] == (
+            "Check the source boundary indices."
+        )
     finally:
         service.close()
 

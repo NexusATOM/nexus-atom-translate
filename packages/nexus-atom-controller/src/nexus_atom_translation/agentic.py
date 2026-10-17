@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from nexus_atom_agents import AgentContext, BudgetedRuntime
@@ -25,6 +26,8 @@ class AgenticTranslationBackend:
         max_candidates: int = 2,
         max_source_bytes: int = 262144,
         optimization_objective: str | None = None,
+        minimum_speedup: float = 1.05,
+        role_guidance: dict[str, str] | None = None,
     ):
         if not isinstance(runtime, BudgetedRuntime):
             raise ValueError("A durable BudgetedRuntime is required")
@@ -48,6 +51,14 @@ class AgenticTranslationBackend:
             not optimization_objective.strip() or len(optimization_objective) > 4000
         ):
             raise ValueError("Optimization objective must be bounded and nonempty")
+        if not math.isfinite(minimum_speedup) or minimum_speedup <= 1:
+            raise ValueError("Minimum speedup must be finite and greater than one")
+        role_guidance = dict(role_guidance or {})
+        if any(
+            not key or not value.strip() or len(value) > 4000
+            for key, value in role_guidance.items()
+        ):
+            raise ValueError("Role guidance must contain bounded, nonempty text")
         self.name, self.runtime, self.interface = name, runtime, interface
         self.reviewers, self.max_candidates, self.max_source_bytes = (
             reviewers,
@@ -55,6 +66,8 @@ class AgenticTranslationBackend:
             max_source_bytes,
         )
         self.optimization_objective = optimization_objective
+        self.minimum_speedup = minimum_speedup
+        self.role_guidance = role_guidance
         config = dict(
             interface=interface,
             reviewers=reviewers,
@@ -62,6 +75,8 @@ class AgenticTranslationBackend:
             max_source_bytes=max_source_bytes,
             runtime=runtime.ledger.snapshot()["configuration"],
             optimization_objective=optimization_objective,
+            minimum_speedup=minimum_speedup,
+            role_guidance=role_guidance,
         )
         self.version = (
             "agentic-v1-" + hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
@@ -89,7 +104,12 @@ class AgenticTranslationBackend:
                 task,
                 AgentContext(
                     objective=objective,
-                    evidence={"source": source, "interface": self.interface, **evidence},
+                    evidence={
+                        "source": source,
+                        "interface": self.interface,
+                        "curated_role_guidance": self.role_guidance.get(role),
+                        **evidence,
+                    },
                     directory=root / "agent-records",
                     max_output_tokens=8192,
                 ),
@@ -189,8 +209,36 @@ class AgenticTranslationBackend:
                 "baseline_sha256": baseline_sha,
                 "status": "attempted",
                 "objective": self.optimization_objective,
+                "minimum_speedup": self.minimum_speedup,
             }
             try:
+                profiler = getattr(model, "profile_development", None)
+                benchmark = getattr(model, "benchmark_development", None)
+                profile = None
+                if callable(profiler):
+                    profile = await profiler(
+                        root / "development-profile", baseline, context.remaining.wall_seconds, self
+                    )
+                    if profile.get("candidate_sha256") != baseline_sha:
+                        raise ValueError("Development profile does not match baseline candidate")
+                    (root / "development-profile.json").write_text(
+                        json.dumps(profile, indent=2, allow_nan=False)
+                    )
+                if profile is not None:
+                    performance_review = await call(
+                        "performance",
+                        "optimization",
+                        {
+                            "candidate": baseline,
+                            "baseline_sha256": baseline_sha,
+                            "measured_development_profile": profile,
+                            "required_output": {"review": "measured bottlenecks and uncertainties"},
+                        },
+                    )
+                    review = performance_review.get("review")
+                    if not isinstance(review, str) or len(review.encode()) > 16384:
+                        raise ValueError("Performance review must contain bounded review text")
+                    optimization["performance_review"] = review
                 optimized = candidate_from(
                     await call(
                         "acceleration",
@@ -199,6 +247,8 @@ class AgenticTranslationBackend:
                             "candidate": baseline,
                             "baseline_sha256": baseline_sha,
                             "development_feedback": feedback,
+                            "measured_development_profile": profile,
+                            "performance_review": optimization.get("performance_review"),
                             "required_output": {"source": "complete optimized Python module"},
                         },
                     )
@@ -219,11 +269,37 @@ class AgenticTranslationBackend:
                         json.dumps(report, allow_nan=False)
                     )
                     optimization["development_passed"] = report.get("passed") is True
-                    optimization["status"] = (
-                        "development_accepted" if report.get("passed") is True else "rejected"
-                    )
+                    optimization["status"] = "numerical_rejected"
                     if report.get("passed") is True:
-                        prior = optimized
+                        if not callable(benchmark):
+                            optimization["status"] = "unmeasured_rejected"
+                        else:
+                            measurement = await benchmark(
+                                root / "performance-comparison",
+                                baseline,
+                                optimized,
+                                context.remaining.wall_seconds,
+                                self,
+                            )
+                            if (
+                                measurement.get("baseline_sha256") != baseline_sha
+                                or measurement.get("optimized_sha256") != optimized_sha
+                            ):
+                                raise ValueError("Performance measurement candidate hashes differ")
+                            (root / "performance-comparison.json").write_text(
+                                json.dumps(measurement, indent=2, allow_nan=False)
+                            )
+                            speedup = measurement.get("speedup")
+                            comparable = measurement.get("comparable") is True
+                            if type(speedup) not in (int, float) or not math.isfinite(speedup):
+                                raise ValueError("Performance evaluator must return finite speedup")
+                            optimization["speedup"] = speedup
+                            optimization["comparable"] = comparable
+                            if comparable and speedup >= self.minimum_speedup:
+                                optimization["status"] = "performance_accepted"
+                                prior = optimized
+                            else:
+                                optimization["status"] = "performance_rejected"
             except Exception as exc:
                 optimization.update(
                     status="failed", error_type=type(exc).__name__, error=str(exc)[:1000]
