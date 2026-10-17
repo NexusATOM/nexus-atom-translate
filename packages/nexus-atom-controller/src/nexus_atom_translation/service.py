@@ -361,12 +361,19 @@ class TranslationService:
                 valid = executed and goal.satisfied(experiment.evaluations if experiment else ())
                 receipt = self.status(job).model_copy(update={"execution_status": status})
                 errors = [r.error for r in experiment.results if r.error] if experiment else []
+                proposed = bool(
+                    experiment
+                    and any(
+                        artifact.path.endswith("/candidate.py") or artifact.path == "candidate.py"
+                        for artifact in experiment.artifacts
+                    )
+                )
                 result = TranslationResult(
                     receipt=receipt,
                     candidate_status="validated"
                     if numeric_valid
                     else "rejected"
-                    if executed
+                    if executed or proposed
                     else "not_proposed",
                     target_met=valid,
                     experiment_id=experiment.id if experiment else None,

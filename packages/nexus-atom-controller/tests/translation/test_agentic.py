@@ -165,6 +165,7 @@ async def test_development_failure_cannot_be_overridden_by_heldout(tmp_path):
         await adapter.run("trial1")
         result = adapter.require_completed(["trial1"])[0]
         assert result.receipt.execution_status == "failed" and not result.target_met
+        assert result.candidate_status == "rejected"
         assert model.development_calls == 2 and model.heldout_calls == 0
         assert len(provider.requests) == 2
     finally:
@@ -521,6 +522,6 @@ def test_longer_translation_deadline_is_explicit_and_bounded():
         validation_policy="p",
         source=Source(path="x", revision="r", sha256="0" * 64),
     )
-    assert TranslationRequest(**request, wall_seconds=1800).wall_seconds == 1800
+    assert TranslationRequest(**request, wall_seconds=3600).wall_seconds == 3600
     with pytest.raises(ValidationError):
-        TranslationRequest(**request, wall_seconds=1801)
+        TranslationRequest(**request, wall_seconds=3601)

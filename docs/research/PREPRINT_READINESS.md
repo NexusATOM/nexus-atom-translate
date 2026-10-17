@@ -20,13 +20,21 @@ remain in the appendices and GEOS research archive.
   evidence from new inference.
 - The manuscript data checker verifies source and artifact hashes, all 28 main
   outcomes, three separately registered eight-trial studies, paired results,
-  first-action source identity and the offline integration receipt.
+  first-action source identity, the offline integration receipt and the new
+  outcome-informed PPM Fortran-parity sequence. That sequence retains the
+  failed first run, the interrupted profiler dispatch and the successful
+  corrected follow-up as distinct outcomes.
 - The standalone IEEE document compiles in the built-in editor. The exported PDF
   and source hashes are recorded in the adjacent receipt; the pages and figures
   have been visually inspected.
 - The state-machine methodology and its published paper are credited, and the
   externally maintained implementation revision is pinned. Model-level and
   provider-level claims are kept within the tested scope.
+- The corrected no-seed GEOS PPM follow-up passed 1,368 held-out comparisons
+  and met a registered 512×128 CPU component gate at a conservative 1.526×
+  Fortran/JAX ratio. Smaller 256×64 cases remained slower than Fortran.
+  Seven physical inference calls, four paired timing blocks, an unapproved
+  curator lesson and all generated candidate hashes are in the GEOS archive.
 
 ## Required before posting the preprint
 

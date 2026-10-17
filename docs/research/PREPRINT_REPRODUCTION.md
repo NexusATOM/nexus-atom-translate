@@ -36,6 +36,24 @@ not a rerun of inference, independent science approval, or a proof that every
 statement in the paper is correct. Do not pool the related studies as independent
 model translations.
 
+The new Fortran-parity analysis is also reproducible without inference. From
+the GEOS checkout, the following command verifies the saved artifact hashes
+and derives the eight case-by-case, four-block ratios used in the new figure:
+
+```sh
+../nexus-atom/.venv/bin/python examples/research/summarize_fortran_goal.py \
+  --export research_artifacts/ppm-fresh-fortran-precision-20261017c \
+  --output /tmp/ppm-fortran-parity-metrics.json
+```
+
+Compare this output with
+[`ppm-fresh-fortran-precision-20261017c-metrics.json`](../../../nexus-atom-geos/docs/ppm-fresh-fortran-precision-20261017c-metrics.json).
+The [interactive handoff view](../../../nexus-atom-geos/docs/ppm-fresh-fortran-precision-20261017c-handoffs.html)
+names each agent actually invoked. The initial failed trial and interrupted
+profiler dispatch have separate exports and are not folded into the accepted
+result. The 1.526× result is limited to the registered 512×128 resident-input
+CPU component cases; the smaller cases did not exceed Fortran.
+
 ## 2. Run the offline orchestration example
 
 With access to a sibling checkout of `Stateful-Orchestration` that contains the

@@ -26,7 +26,7 @@ class TranslationRequest(Contract):
     wall_seconds: float = Field(
         default=120,
         gt=0,
-        le=1800,
+        le=3600,
         allow_inf_nan=False,
         description="Per-attempt wall deadline; no automatic retries",
     )
