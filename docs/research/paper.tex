@@ -28,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-Modernizing Earth system model software requires coordination among code translation, domain knowledge and testing. We introduce ATOM-Translate, the code translation component of ATOM, a technology investment for the NASA Earth Modeling Nexus. ATOM-Translate connects an existing stateful orchestration framework with a configurable set of AI agents that examine model code, propose translations, review changes and respond to test results. A shared record links these activities to the source code and the implementation being evaluated, allowing the broader workflow to retrieve a checked result. The architecture separates project-level coordination, model-specific expertise and numerical evaluation, providing a basis for adapting the translation process to other models and computing environments. We demonstrate the integration using selected GEOS dynamical-core routines translated from Fortran to JAX. Twenty-eight translation trials and separate repair studies exercise single-agent and multi-agent workflows, including a recorded collaboration in which agents identify a failing test, revise the translation and obtain a passing result. These demonstrations establish the operation of the integrated infrastructure within the tested scope. The contribution is a reusable approach to organizing and documenting AI-assisted translation, with GEOS serving as its first application. ATOM-Translate provides a foundation for extending ATOM's orchestration capabilities and reducing uncertainty before larger refactoring efforts across the Nexus community.
+Modernizing Earth system model software requires coordination among code translation, domain knowledge and testing. We introduce ATOM-Translate, the code translation component of ATOM, a technology investment for the NASA Earth Modeling Nexus. ATOM-Translate connects an existing stateful orchestration framework with a configurable set of AI agents that examine model code, propose translations, review changes and respond to test results. A shared record links these activities to the source code and the implementation being evaluated, allowing the broader workflow to retrieve a checked result. The architecture separates project-level coordination, model-specific expertise and numerical evaluation, providing a basis for adapting the translation process to other models and computing environments. We demonstrate the integration using selected GEOS dynamical-core routines translated from Fortran to JAX. Twenty-eight translation trials and separate repair studies exercise single-agent and multi-agent workflows, including a recorded collaboration in which agents identify a failing test, revise the translation and obtain a passing result. A fresh acceleration trial shows why measured evidence matters: a proposed optimization passed numerical checks but did not yield a dependable CPU speedup. These demonstrations establish the operation of the integrated infrastructure within the tested scope. The contribution is a reusable approach to organizing and documenting AI-assisted translation, with GEOS serving as its first application. ATOM-Translate provides a foundation for extending ATOM's orchestration capabilities and reducing uncertainty before larger refactoring efforts across the Nexus community.
 \end{abstract}
 \begin{IEEEkeywords}
 Earth system models, scientific software, agentic code translation, stateful orchestration, numerical verification, JAX
@@ -250,6 +250,42 @@ An additional, separately registered PPM demonstration makes the full translatio
 \end{tikzpicture}
 \caption{Observed source-to-JAX PPM translation through the stateful orchestration handoff. The dashed branch is a separate post-hoc evaluation, not feedback available during the registered run. The reviewed revision passed both frozen splits; one candidate lineage does not establish a population-level advantage of multi-agent work.}
 \label{fig:fresh-ppm}
+\end{figure*}
+
+\subsection{Acceleration as a Measured Hypothesis}
+A separately registered follow-up placed CPU acceleration in the initial APL orchestration objective and repeated the GEOS \code{xppm/yppm} translation from the pinned Fortran source. RepositoryAgent generated and revised one JAX module after ValidationAgent and AdversarialAgent critiques. The first evaluated module passed all 1,368 development comparisons. AccelerationAgent then proposed a distinct source revision, which passed the same development split and all 1,368 held-out comparisons (maximum absolute error $2.38\times10^{-7}$ for float32 and $4.44\times10^{-16}$ for float64). The five role calls consumed 195,196 reported input and output tokens; the complete workflow took 324.4~s, including source inspection and numerical evaluation. This single additional run is outside the 28-trial comparison.
+
+Numerical acceptance alone does not establish acceleration. We compared the two JAX versions with the original compiled Fortran routines on the same resident inputs. The benchmark excludes process launch and compilation from steady timings, warms and synchronizes JAX calls, and records first-call time separately. It covers two small CPU tile sizes, both directions and both precisions. Because the first two measurements disagreed on whether the proposed optimization helped, we registered a zero-model-call sensitivity check that alternated candidate order across six independent runs. The median run-level geometric-mean baseline/optimized ratio is 1.03, but individual run ratios span 0.95--1.12 (Fig.~\ref{fig:acceleration}). The proposed change therefore has no dependable measured gain in this setting. On these cases, optimized JAX is approximately 5--11 times slower than in-process Fortran. Neither outcome predicts larger GEOS grids, GPU behavior or integrated model performance. The result demonstrates that ATOM-Translate can carry an acceleration proposal through orchestration, preserve both code versions and reject an unsupported performance claim. PerformanceAgent did not participate in this trial; a later version can use measured profiles before proposing another revision.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.47\textwidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,fill=lightblue,text width=1.55cm,minimum height=1.05cm] (src) at (0,0) {\textbf{Fortran}\\Pinned source};
+\node[box,fill=lightteal,text width=1.55cm,minimum height=1.05cm] (base) at (2.15,0) {\textbf{JAX baseline}\\Development pass};
+\node[box,fill=lightamber,text width=1.55cm,minimum height=1.05cm] (agent) at (4.3,0) {\textbf{Acceleration}\\Agent proposal};
+\node[box,fill=lightteal,text width=1.55cm,minimum height=1.05cm] (valid) at (6.45,0) {\textbf{New JAX}\\Held-out pass};
+\draw[arr] (src.east)--(base.west);
+\draw[arr] (base.east)--(agent.west);
+\draw[arr] (agent.east)--(valid.west);
+\node[note,text width=7.6cm] at (3.2,-1.3) {Five recorded model calls; both candidate hashes and independent numerical outcomes retained};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.50\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.2cm,xmin=.5,xmax=6.5,ymin=.90,ymax=1.15,
+ xlabel={Balanced timing run},ylabel={Baseline / optimized time},
+ xtick={1,2,3,4,5,6},ytick={.95,1,1.05,1.10,1.15},grid=major]
+\addplot[draw=ink!55,dashed,thick] coordinates {(0.5,1) (6.5,1)};
+\addplot[only marks,mark=*,mark size=2.2pt,color=teal] coordinates
+ {(1,1.119) (2,1.106) (3,.958) (4,1.071) (5,.952) (6,.987)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{A complete translation-to-acceleration handoff (left) and its measured CPU result (right). Values above one favor the optimized candidate; values below one favor the baseline. The six points are independent, order-balanced benchmark runs summarized across eight small PPM configurations, not six translation trials. Their spread crosses parity; numerical acceptance must not be presented as a speedup.}
+\label{fig:acceleration}
 \end{figure*}
 
 \subsection{Repair Studies and Interface Qualification}

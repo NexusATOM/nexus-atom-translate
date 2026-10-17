@@ -24,6 +24,7 @@ class AgenticTranslationBackend:
         reviewers: tuple[str, ...] = (),
         max_candidates: int = 2,
         max_source_bytes: int = 262144,
+        optimization_objective: str | None = None,
     ):
         if not isinstance(runtime, BudgetedRuntime):
             raise ValueError("A durable BudgetedRuntime is required")
@@ -43,18 +44,24 @@ class AgenticTranslationBackend:
             raise ValueError("Select each supported review role at most once")
         if max_source_bytes <= 0:
             raise ValueError("Positive source byte bound required")
+        if optimization_objective is not None and (
+            not optimization_objective.strip() or len(optimization_objective) > 4000
+        ):
+            raise ValueError("Optimization objective must be bounded and nonempty")
         self.name, self.runtime, self.interface = name, runtime, interface
         self.reviewers, self.max_candidates, self.max_source_bytes = (
             reviewers,
             max_candidates,
             max_source_bytes,
         )
+        self.optimization_objective = optimization_objective
         config = dict(
             interface=interface,
             reviewers=reviewers,
             max_candidates=max_candidates,
             max_source_bytes=max_source_bytes,
             runtime=runtime.ledger.snapshot()["configuration"],
+            optimization_objective=optimization_objective,
         )
         self.version = (
             "agentic-v1-" + hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
@@ -72,10 +79,16 @@ class AgenticTranslationBackend:
             task = Task(
                 id=f"{context.experiment_id}.{attempt}.{role}", capability=f"translation.{role}"
             )
+            objective = (
+                f"{role}: translate supplied scientific source to the specified JAX interface; "
+                "do not claim validation"
+            )
+            if self.optimization_objective:
+                objective += f"; performance objective: {self.optimization_objective}"
             result = await self.runtime.execute(
                 task,
                 AgentContext(
-                    objective=f"{role}: translate supplied scientific source to the specified JAX interface; do not claim validation",
+                    objective=objective,
                     evidence={"source": source, "interface": self.interface, **evidence},
                     directory=root / "agent-records",
                     max_output_tokens=8192,
@@ -167,5 +180,55 @@ class AgenticTranslationBackend:
         if not feedback["passed"]:
             raise ValueError(
                 "Development validation failed after the candidate budget was exhausted"
+            )
+        if self.optimization_objective:
+            baseline = prior
+            baseline_sha = hashlib.sha256(baseline.encode()).hexdigest()
+            (root / "pre-optimization-candidate.py").write_text(baseline)
+            optimization = {
+                "baseline_sha256": baseline_sha,
+                "status": "attempted",
+                "objective": self.optimization_objective,
+            }
+            try:
+                optimized = candidate_from(
+                    await call(
+                        "acceleration",
+                        "optimization",
+                        {
+                            "candidate": baseline,
+                            "baseline_sha256": baseline_sha,
+                            "development_feedback": feedback,
+                            "required_output": {"source": "complete optimized Python module"},
+                        },
+                    )
+                )
+                optimized_sha = hashlib.sha256(optimized.encode()).hexdigest()
+                optimization["candidate_sha256"] = optimized_sha
+                if optimized_sha == baseline_sha:
+                    optimization["status"] = "unchanged"
+                else:
+                    attempt_root = root / "optimization-development"
+                    attempt_root.mkdir(exist_ok=False)
+                    (attempt_root / self.output_name).write_text(optimized)
+                    (attempt_root / model.source_name).write_text(source)
+                    report = await model.validate_development(
+                        attempt_root, context.remaining.wall_seconds, self
+                    )
+                    (attempt_root / "validation.json").write_text(
+                        json.dumps(report, allow_nan=False)
+                    )
+                    optimization["development_passed"] = report.get("passed") is True
+                    optimization["status"] = (
+                        "development_accepted" if report.get("passed") is True else "rejected"
+                    )
+                    if report.get("passed") is True:
+                        prior = optimized
+            except Exception as exc:
+                optimization.update(
+                    status="failed", error_type=type(exc).__name__, error=str(exc)[:1000]
+                )
+            (root / "optimization.json").write_text(
+                json.dumps(optimization, indent=2, allow_nan=False)
             )
         return prior

@@ -1,4 +1,6 @@
 import hashlib
+import json
+from pathlib import Path
 
 import pytest
 from nexus_atom_agents import AgentResult, BudgetedRuntime, CallLedger
@@ -47,7 +49,7 @@ class SplitEvaluator:
         return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
 
 
-def setup(tmp_path, reviewers=(), calls=8):
+def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None):
     provider = Scripted()
     ledger = CallLedger(
         tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}
@@ -57,6 +59,7 @@ def setup(tmp_path, reviewers=(), calls=8):
         BudgetedRuntime(provider, ledger),
         interface="compute() -> scalar",
         reviewers=reviewers,
+        optimization_objective=optimization_objective,
     )
     source = tmp_path / "source"
     source.mkdir()
@@ -143,6 +146,32 @@ async def test_development_failure_cannot_be_overridden_by_heldout(tmp_path):
         assert result.receipt.execution_status == "failed" and not result.target_met
         assert model.development_calls == 2 and model.heldout_calls == 0
         assert len(provider.requests) == 2
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_acceleration_proposal_is_separately_gated_and_retained(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, calls=4, optimization_objective="Improve CPU execution after correctness"
+    )
+
+    async def accept_baseline_and_optimized(directory, seconds, backend):
+        model.development_calls += 1
+        return {"passed": True, "failed_cases": []}
+
+    model.validate_development = accept_baseline_and_optimized
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        root = Path(result.artifact_root)
+        record = json.loads((root / "optimization.json").read_text())
+        assert record["status"] == "development_accepted"
+        assert (root / "pre-optimization-candidate.py").read_text() == "def compute(): return 1\n"
+        assert (root / "candidate.py").read_text() == "def compute(): return optimization\n"
+        assert model.development_calls == 2 and model.heldout_calls == 1
+        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 2
+        assert "performance objective" in provider.requests[0]["objective"]
     finally:
         service.close()
 
