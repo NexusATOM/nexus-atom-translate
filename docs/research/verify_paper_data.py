@@ -188,6 +188,42 @@ def verify(geos, base):
     inputs["offline-integration-reproduction.json"] = sha(
         base / "offline-integration-reproduction.json"
     )
+    summary_spec = importlib.util.spec_from_file_location(
+        "summarize_fortran_goal", geos / "examples/research/summarize_fortran_goal.py"
+    )
+    summary_module = importlib.util.module_from_spec(summary_spec)
+    summary_spec.loader.exec_module(summary_module)
+    parity_root = artifacts / "ppm-fresh-fortran-precision-20261017c"
+    parity = summary_module.summarize(parity_root)
+    assert parity == read(geos / "docs/ppm-fresh-fortran-precision-20261017c-metrics.json")
+    assert parity["accepted"] and parity["heldout"]["passed"]
+    assert parity["heldout"]["cases"] == 1368
+    assert parity["physical_inference_calls"] == 7
+    assert parity["reported_tokens"] == 254748
+    assert parity["minimum_primary_speedup"] >= 1.526
+    assert parity["minimum_required_speedup"] == 1.01
+    assert all(row["optimized"]["maximum"] < 1 for row in parity["case_rows"] if not row["primary"])
+    for fragment in ("1.526", "254,748", "449.6", "1,368 held-out", "256$\\times$64"):
+        assert fragment in tex
+    first_root = artifacts / "ppm-fresh-fortran-20261017a"
+    first_summary = read(first_root / "summary.json")
+    first_failures = []
+    for number in (1, 2):
+        report = summary_module.verified(
+            first_root, first_summary, f"development-{number}/validation.json"
+        )
+        first_failures.append(len(report["failed_cases"]))
+    assert first_failures == [416, 402] and not first_summary["accepted"]
+    interrupted = read(artifacts / "ppm-fresh-fortran-precision-20261017b/summary.json")
+    assert interrupted["status"] == "driver_failed" and interrupted["consumed_calls"] == 5
+    inputs["ppm-fresh-fortran-precision-20261017c/summary.json"] = sha(parity_root / "summary.json")
+    inputs["docs/ppm-fresh-fortran-precision-20261017c-metrics.json"] = sha(
+        geos / "docs/ppm-fresh-fortran-precision-20261017c-metrics.json"
+    )
+    inputs["ppm-fresh-fortran-20261017a/summary.json"] = sha(first_root / "summary.json")
+    inputs["ppm-fresh-fortran-precision-20261017b/summary.json"] = sha(
+        artifacts / "ppm-fresh-fortran-precision-20261017b/summary.json"
+    )
     record = {
         "manuscript_sha256": sha(base / "paper.tex"),
         "input_sha256": inputs,
@@ -201,8 +237,14 @@ def verify(geos, base):
             "eight separate pilot outcomes and exact counterexample-to-repair trace",
             "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
             "offline state-machine integration replay with zero model calls",
+            "failed no-seed PPM trial, interrupted profiler dispatch and outcome-informed Fortran-parity follow-up",
         ],
         "offline_integration": offline,
+        "fortran_parity_followup": parity,
+        "fortran_parity_predecessors": {
+            "failed_development_cases": first_failures,
+            "interrupted_calls": interrupted["consumed_calls"],
+        },
         "followups": followups,
         "pilot": pilot,
         "totals": totals,
@@ -213,7 +255,7 @@ def verify(geos, base):
         json.dumps(record, indent=2) + "\n"
     )
     print(
-        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays, three audit sets, the original eight-trial pilot, and both eight-trial follow-ups."
+        "Verified 28 trials, 76 calls, 2,128,983 tokens, six paired replays, three audit sets, the original eight-trial pilot, both eight-trial follow-ups, and the separate Fortran-parity PPM sequence."
     )
 
 
