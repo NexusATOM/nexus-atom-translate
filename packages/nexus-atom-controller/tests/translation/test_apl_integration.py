@@ -54,14 +54,14 @@ def test_apl_delegates_optional_curator_after_translation(tmp_path):
             self.state = state
 
         async def run(self, task):
-            assert self.state.translation_results[task]["receipt"]["execution_status"] == "completed"
+            assert (
+                self.state.translation_results[task]["receipt"]["execution_status"] == "completed"
+            )
             self.state.curation_results[task] = {"status": "staged_unapproved"}
             return "Lesson staged; current acceptance unchanged"
 
     report = asyncio.run(
-        demo.main(
-            Path(checkout), tmp_path / "with-curator", curation_factory=Curator
-        )
+        demo.main(Path(checkout), tmp_path / "with-curator", curation_factory=Curator)
     )
     assert report["curation"] == {"status": "staged_unapproved"}
     assert report["result"]["candidate_status"] == "validated"

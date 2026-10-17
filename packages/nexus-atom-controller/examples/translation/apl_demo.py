@@ -130,7 +130,10 @@ async def main(
     runner = create_stateful_runner(
         model=FunctionModel(scripted, stream_function=stream),
         state=state,
-        agents={"translation": adapter, **({"evidence_curator": curator} if curator is not None else {})},
+        agents={
+            "translation": adapter,
+            **({"evidence_curator": curator} if curator is not None else {}),
+        },
         events_dir=output / "events",
     )
     rejected_claims = 0
