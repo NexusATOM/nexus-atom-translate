@@ -169,10 +169,19 @@ async def test_acceleration_proposal_is_separately_gated_and_retained(tmp_path):
     model.validate_development = accept_baseline_and_optimized
 
     async def profile(directory, baseline, seconds, backend):
-        return {"baseline_seconds": 1.0, "scope": "scripted development"}
+        return {
+            "baseline_seconds": 1.0,
+            "scope": "scripted development",
+            "candidate_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+        }
 
     async def benchmark(directory, baseline, optimized, seconds, backend):
-        return {"speedup": 1.2, "comparable": True}
+        return {
+            "speedup": 1.2,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
 
     model.profile_development = profile
     model.benchmark_development = benchmark
@@ -229,7 +238,12 @@ async def test_measured_regression_keeps_baseline(tmp_path):
         return {"passed": True, "failed_cases": []}
 
     async def benchmark(directory, baseline, optimized, seconds, backend):
-        return {"speedup": 0.95, "comparable": True}
+        return {
+            "speedup": 0.95,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
 
     model.validate_development = accept
     model.benchmark_development = benchmark
@@ -239,6 +253,38 @@ async def test_measured_regression_keeps_baseline(tmp_path):
         assert (
             json.loads((root / "optimization.json").read_text())["status"] == "performance_rejected"
         )
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
+async def test_mismatched_timing_record_cannot_promote_candidate(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path, calls=3, optimization_objective="Improve measured CPU execution"
+    )
+
+    async def accept(directory, seconds, backend):
+        return {"passed": True, "failed_cases": []}
+
+    async def benchmark(directory, baseline, optimized, seconds, backend):
+        return {
+            "speedup": 10.0,
+            "comparable": True,
+            "baseline_sha256": "0" * 64,
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.validate_development = accept
+    model.benchmark_development = benchmark
+    try:
+        await adapter.run("trial1")
+        root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
+        record = json.loads((root / "optimization.json").read_text())
+        assert record["status"] == "failed"
+        assert record["error_type"] == "ValueError"
         assert (root / "candidate.py").read_text() == (
             root / "pre-optimization-candidate.py"
         ).read_text()

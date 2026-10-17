@@ -219,6 +219,8 @@ class AgenticTranslationBackend:
                     profile = await profiler(
                         root / "development-profile", baseline, context.remaining.wall_seconds, self
                     )
+                    if profile.get("candidate_sha256") != baseline_sha:
+                        raise ValueError("Development profile does not match baseline candidate")
                     (root / "development-profile.json").write_text(
                         json.dumps(profile, indent=2, allow_nan=False)
                     )
@@ -279,6 +281,11 @@ class AgenticTranslationBackend:
                                 context.remaining.wall_seconds,
                                 self,
                             )
+                            if (
+                                measurement.get("baseline_sha256") != baseline_sha
+                                or measurement.get("optimized_sha256") != optimized_sha
+                            ):
+                                raise ValueError("Performance measurement candidate hashes differ")
                             (root / "performance-comparison.json").write_text(
                                 json.dumps(measurement, indent=2, allow_nan=False)
                             )
