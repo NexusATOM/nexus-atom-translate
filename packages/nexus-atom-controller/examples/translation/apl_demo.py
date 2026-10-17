@@ -14,6 +14,8 @@ import sys
 import tarfile
 from pathlib import Path
 
+from pydantic import Field
+
 from nexus_atom_translation import (
     APLTranslationAgent,
     FortranAxpyFixture,
@@ -51,6 +53,7 @@ async def main(
     require_validated=True,
     candidate_runtime="reviewed-offline-backend",
     orchestration_objective=None,
+    curation_factory=None,
 ):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -62,7 +65,7 @@ async def main(
     from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
     class State(TranslationState, OrchestrationState):
-        pass
+        curation_results: dict[str, dict] = Field(default_factory=dict)
 
     source = source or Path(__file__).with_name("axpy.f90")
     request = request or TranslationRequest(
@@ -86,6 +89,7 @@ async def main(
         backends=backends or {"jax-axpy-v1": JaxAxpyBackend()},
     )
     adapter = APLTranslationAgent(state, service)
+    curator = curation_factory(state) if curation_factory is not None else None
     turn = 0
 
     def scripted(messages, info):
@@ -99,6 +103,12 @@ async def main(
                 parts=[ToolCallPart("delegate_translation", {"task": request.request_id})]
             )
         if turn == 3:
+            return ModelResponse(parts=[ToolCallPart("read_shared_state", {})])
+        if curator is not None and turn == 4:
+            return ModelResponse(
+                parts=[ToolCallPart("delegate_evidence_curator", {"task": request.request_id})]
+            )
+        if curator is not None and turn == 5:
             return ModelResponse(parts=[ToolCallPart("read_shared_state", {})])
         return ModelResponse(
             parts=[TextPart("See the recorded component outcome and validation evidence.")]
@@ -120,7 +130,10 @@ async def main(
     runner = create_stateful_runner(
         model=FunctionModel(scripted, stream_function=stream),
         state=state,
-        agents={"translation": adapter},
+        agents={
+            "translation": adapter,
+            **({"evidence_curator": curator} if curator is not None else {}),
+        },
         events_dir=output / "events",
     )
     rejected_claims = 0
@@ -158,6 +171,7 @@ async def main(
             "coordinator_runtime": "scripted FunctionModel through pinned APL",
             "candidate_runtime": candidate_runtime,
             "orchestration_objective": orchestration_objective,
+            "curation": state.curation_results.get(request.request_id),
             "limitations": "Scripted coordinator; CPU only; no gradient, GPU or full-model science qualification. Candidate runtime is recorded separately; terminal completion does not imply numerical acceptance.",
         }
         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
