@@ -98,14 +98,15 @@ class _Performance(Evaluator):
     async def evaluate(self, goal, results, directory):
         path = directory / "optimization.json"
         if not path.is_file():
-            return Evaluation(evaluator=self.name, passed=False, reasons=("No optimization evidence",))
+            return Evaluation(
+                evaluator=self.name, passed=False, reasons=("No optimization evidence",)
+            )
         record = json.loads(path.read_text())
         speedup = record.get("speedup")
         measured = type(speedup) in (int, float) and math.isfinite(speedup)
         candidate = directory / "candidate.py"
-        same_candidate = (
-            candidate.is_file()
-            and record.get("candidate_sha256") == digest(candidate.read_bytes())
+        same_candidate = candidate.is_file() and record.get("candidate_sha256") == digest(
+            candidate.read_bytes()
         )
         passed = (
             record.get("status") == "performance_accepted"

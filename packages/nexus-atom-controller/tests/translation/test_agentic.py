@@ -55,8 +55,15 @@ class SplitEvaluator:
         return {"passed": False, "max_absolute_error": 1.0, "oracle": "heldout-never-forwarded"}
 
 
-def setup(tmp_path, reviewers=(), calls=8, optimization_objective=None, role_guidance=None,
-          max_optimization_attempts=1, minimum_speedup=1.05):
+def setup(
+    tmp_path,
+    reviewers=(),
+    calls=8,
+    optimization_objective=None,
+    role_guidance=None,
+    max_optimization_attempts=1,
+    minimum_speedup=1.05,
+):
     provider = Scripted()
     ledger = CallLedger(
         tmp_path / "calls.sqlite", max_calls=calls, configuration={"runtime": "scripted"}

@@ -267,7 +267,8 @@ class AgenticTranslationBackend:
                                 "performance_review": optimization.get("performance_review"),
                                 "previous_optimized_candidate": previous_optimized,
                                 "previous_optimization_feedback": previous_feedback,
-                                "remaining_optimization_attempts": self.max_optimization_attempts - number,
+                                "remaining_optimization_attempts": self.max_optimization_attempts
+                                - number,
                                 "required_output": {"source": "complete optimized Python module"},
                             },
                         )
@@ -275,7 +276,9 @@ class AgenticTranslationBackend:
                     optimized_sha = hashlib.sha256(optimized.encode()).hexdigest()
                     record = {"attempt": number, "candidate_sha256": optimized_sha}
                     if optimized_sha in seen:
-                        record["status"] = "unchanged" if optimized_sha == baseline_sha else "duplicate_rejected"
+                        record["status"] = (
+                            "unchanged" if optimized_sha == baseline_sha else "duplicate_rejected"
+                        )
                     else:
                         seen.add(optimized_sha)
                         attempt_root = root / (
@@ -318,14 +321,18 @@ class AgenticTranslationBackend:
                                     measurement.get("baseline_sha256") != baseline_sha
                                     or measurement.get("optimized_sha256") != optimized_sha
                                 ):
-                                    raise ValueError("Performance measurement candidate hashes differ")
+                                    raise ValueError(
+                                        "Performance measurement candidate hashes differ"
+                                    )
                                 (root / f"{comparison_root.name}.json").write_text(
                                     json.dumps(measurement, indent=2, allow_nan=False)
                                 )
                                 speedup = measurement.get("speedup")
                                 comparable = measurement.get("comparable") is True
                                 if type(speedup) not in (int, float) or not math.isfinite(speedup):
-                                    raise ValueError("Performance evaluator must return finite speedup")
+                                    raise ValueError(
+                                        "Performance evaluator must return finite speedup"
+                                    )
                                 record["speedup"] = speedup
                                 record["comparable"] = comparable
                                 record["status"] = (
