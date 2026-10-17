@@ -269,6 +269,29 @@ class AgenticTranslationBackend:
                     (root / "development-profile.json").write_text(
                         json.dumps(profile, indent=2, allow_nan=False)
                     )
+                    baseline_target = profile.get("baseline_target")
+                    if baseline_target is not None:
+                        if (
+                            not isinstance(baseline_target, dict)
+                            or baseline_target.get("candidate_sha256") != baseline_sha
+                            or baseline_target.get("comparable") is not True
+                            or type(baseline_target.get("speedup")) not in (int, float)
+                            or not math.isfinite(baseline_target["speedup"])
+                        ):
+                            raise ValueError("Baseline performance evidence is invalid")
+                        optimization["baseline_target"] = baseline_target
+                        if baseline_target["speedup"] >= self.minimum_speedup:
+                            optimization.update(
+                                status="performance_accepted",
+                                candidate_sha256=baseline_sha,
+                                comparable=True,
+                                speedup=baseline_target["speedup"],
+                                accepted_origin="generated_baseline",
+                            )
+                            (root / "optimization.json").write_text(
+                                json.dumps(optimization, indent=2, allow_nan=False)
+                            )
+                            return prior
                 if profile is not None:
                     performance_review = await call(
                         "performance",

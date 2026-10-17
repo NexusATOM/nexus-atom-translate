@@ -263,6 +263,51 @@ async def test_hash_pinned_seed_continues_at_acceleration_without_retranslation(
         service.close()
 
 
+@pytest.mark.asyncio
+async def test_fresh_translation_can_meet_measured_fortran_goal_before_optimization(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path,
+        calls=1,
+        optimization_objective="Beat compiled Fortran after translating from source",
+        minimum_speedup=1.01,
+    )
+
+    async def accept(directory, seconds, backend):
+        model.development_calls += 1
+        return {"passed": True, "failed_cases": []}
+
+    async def accept_heldout(directory, seconds, backend):
+        model.heldout_calls += 1
+        return {"passed": True, "max_absolute_error": 0.0}
+
+    async def profile(directory, baseline, seconds, backend):
+        digest = hashlib.sha256(baseline.encode()).hexdigest()
+        return {
+            "candidate_sha256": digest,
+            "baseline_target": {
+                "candidate_sha256": digest,
+                "comparable": True,
+                "speedup": 1.2,
+            },
+        }
+
+    model.validate_development = accept
+    model.validate = accept_heldout
+    model.profile_development = profile
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        root = Path(result.artifact_root)
+        record = json.loads((root / "optimization.json").read_text())
+        assert result.candidate_status == "validated" and result.target_met
+        assert record["accepted_origin"] == "generated_baseline"
+        assert record["status"] == "performance_accepted"
+        assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 1
+        assert json.loads((root / "agentic-history.json").read_text())[0]["attempt"] == 1
+    finally:
+        service.close()
+
+
 def test_seed_requires_matching_digest_and_optimization(tmp_path):
     ledger = CallLedger(tmp_path / "calls.sqlite", max_calls=1, configuration={"test": True})
     runtime = BudgetedRuntime(Scripted(), ledger)
