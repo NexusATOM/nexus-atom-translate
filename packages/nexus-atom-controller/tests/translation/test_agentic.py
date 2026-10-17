@@ -24,7 +24,13 @@ class Scripted:
         self.requests.append(context.model_dump(mode="json"))
         attempt, role = task.id.split(".")[-2:]
         proposal = {"source": f"def compute(): return {attempt}\n", "passed": True}
-        if role in {"specialist", "adversarial", "self_review", "self_review_second", "performance"}:
+        if role in {
+            "specialist",
+            "adversarial",
+            "self_review",
+            "self_review_second",
+            "performance",
+        }:
             proposal = {"review": "Scripted critique; no tests executed", "passed": True}
         return AgentResult(proposal=proposal, rationale="scripted offline fixture", runtime="fake")
 
@@ -181,7 +187,10 @@ async def test_acceleration_proposal_is_separately_gated_and_retained(tmp_path):
         assert model.development_calls == 2 and model.heldout_calls == 1
         assert len(provider.requests) == ledger.snapshot()["consumed_calls"] == 3
         assert "performance objective" in provider.requests[0]["objective"]
-        assert provider.requests[1]["evidence"]["measured_development_profile"]["baseline_seconds"] == 1.0
+        assert (
+            provider.requests[1]["evidence"]["measured_development_profile"]["baseline_seconds"]
+            == 1.0
+        )
         assert provider.requests[2]["evidence"]["performance_review"]
     finally:
         service.close()
@@ -200,8 +209,12 @@ async def test_numerically_valid_but_unmeasured_optimization_keeps_baseline(tmp_
     try:
         await adapter.run("trial1")
         root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
-        assert json.loads((root / "optimization.json").read_text())["status"] == "unmeasured_rejected"
-        assert (root / "candidate.py").read_text() == (root / "pre-optimization-candidate.py").read_text()
+        assert (
+            json.loads((root / "optimization.json").read_text())["status"] == "unmeasured_rejected"
+        )
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
     finally:
         service.close()
 
@@ -223,8 +236,12 @@ async def test_measured_regression_keeps_baseline(tmp_path):
     try:
         await adapter.run("trial1")
         root = Path(adapter.require_completed(["trial1"])[0].artifact_root)
-        assert json.loads((root / "optimization.json").read_text())["status"] == "performance_rejected"
-        assert (root / "candidate.py").read_text() == (root / "pre-optimization-candidate.py").read_text()
+        assert (
+            json.loads((root / "optimization.json").read_text())["status"] == "performance_rejected"
+        )
+        assert (root / "candidate.py").read_text() == (
+            root / "pre-optimization-candidate.py"
+        ).read_text()
     finally:
         service.close()
 

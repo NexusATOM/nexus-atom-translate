@@ -54,7 +54,10 @@ class AgenticTranslationBackend:
         if not math.isfinite(minimum_speedup) or minimum_speedup <= 1:
             raise ValueError("Minimum speedup must be finite and greater than one")
         role_guidance = dict(role_guidance or {})
-        if any(not key or not value.strip() or len(value) > 4000 for key, value in role_guidance.items()):
+        if any(
+            not key or not value.strip() or len(value) > 4000
+            for key, value in role_guidance.items()
+        ):
             raise ValueError("Role guidance must contain bounded, nonempty text")
         self.name, self.runtime, self.interface = name, runtime, interface
         self.reviewers, self.max_candidates, self.max_source_bytes = (
@@ -221,7 +224,8 @@ class AgenticTranslationBackend:
                     )
                 if profile is not None:
                     performance_review = await call(
-                        "performance", "optimization",
+                        "performance",
+                        "optimization",
                         {
                             "candidate": baseline,
                             "baseline_sha256": baseline_sha,
@@ -269,8 +273,11 @@ class AgenticTranslationBackend:
                             optimization["status"] = "unmeasured_rejected"
                         else:
                             measurement = await benchmark(
-                                root / "performance-comparison", baseline, optimized,
-                                context.remaining.wall_seconds, self,
+                                root / "performance-comparison",
+                                baseline,
+                                optimized,
+                                context.remaining.wall_seconds,
+                                self,
                             )
                             (root / "performance-comparison.json").write_text(
                                 json.dumps(measurement, indent=2, allow_nan=False)
