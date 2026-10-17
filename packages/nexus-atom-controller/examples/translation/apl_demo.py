@@ -50,6 +50,7 @@ async def main(
     backends=None,
     require_validated=True,
     candidate_runtime="reviewed-offline-backend",
+    orchestration_objective=None,
 ):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -135,9 +136,12 @@ async def main(
         return text
 
     try:
-        await runner.run(
+        prompt = (
             f"Execute the approved {request.request_id} request and return its recorded outcome."
         )
+        if orchestration_objective:
+            prompt += f" Objective: {orchestration_objective}"
+        await runner.run(prompt)
         # Research trials must preserve terminal rejected/failed outcomes as data.
         # The original positive demonstration keeps its stricter default.
         result = adapter.require_completed(
@@ -153,6 +157,7 @@ async def main(
             "result": result.model_dump(mode="json"),
             "coordinator_runtime": "scripted FunctionModel through pinned APL",
             "candidate_runtime": candidate_runtime,
+            "orchestration_objective": orchestration_objective,
             "limitations": "Scripted coordinator; CPU only; no gradient, GPU or full-model science qualification. Candidate runtime is recorded separately; terminal completion does not imply numerical acceptance.",
         }
         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
