@@ -29,6 +29,8 @@ class AgenticTranslationBackend:
         minimum_speedup: float = 1.05,
         max_optimization_attempts: int = 1,
         role_guidance: dict[str, str] | None = None,
+        seed_candidate: str | None = None,
+        seed_sha256: str | None = None,
     ):
         if not isinstance(runtime, BudgetedRuntime):
             raise ValueError("A durable BudgetedRuntime is required")
@@ -62,6 +64,16 @@ class AgenticTranslationBackend:
             for key, value in role_guidance.items()
         ):
             raise ValueError("Role guidance must contain bounded, nonempty text")
+        if (seed_candidate is None) != (seed_sha256 is None):
+            raise ValueError("A seed candidate requires its registered SHA-256 digest")
+        if seed_candidate is not None:
+            if optimization_objective is None:
+                raise ValueError("A seed candidate is only supported for optimization")
+            if not seed_candidate or len(seed_candidate.encode()) > max_source_bytes:
+                raise ValueError("Seed candidate must contain bounded nonempty source")
+            ast.parse(seed_candidate)
+            if hashlib.sha256(seed_candidate.encode()).hexdigest() != seed_sha256:
+                raise ValueError("Seed candidate digest differs from the registered digest")
         self.name, self.runtime, self.interface = name, runtime, interface
         self.reviewers, self.max_candidates, self.max_source_bytes = (
             reviewers,
@@ -72,6 +84,7 @@ class AgenticTranslationBackend:
         self.minimum_speedup = minimum_speedup
         self.max_optimization_attempts = max_optimization_attempts
         self.role_guidance = role_guidance
+        self.seed_candidate, self.seed_sha256 = seed_candidate, seed_sha256
         config = dict(
             interface=interface,
             reviewers=reviewers,
@@ -82,6 +95,7 @@ class AgenticTranslationBackend:
             minimum_speedup=minimum_speedup,
             max_optimization_attempts=max_optimization_attempts,
             role_guidance=role_guidance,
+            seed_sha256=seed_sha256,
         )
         self.version = (
             "agentic-v1-" + hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
@@ -135,7 +149,31 @@ class AgenticTranslationBackend:
             ast.parse(value)  # Syntax only, never executed in this process.
             return value
 
-        for attempt in range(1, self.max_candidates + 1):
+        if self.seed_candidate is not None:
+            prior = candidate_from({"source": self.seed_candidate})
+            seed_root = root / "development-seed"
+            seed_root.mkdir(exist_ok=False)
+            (seed_root / self.output_name).write_text(prior)
+            (seed_root / model.source_name).write_text(source)
+            report = await model.validate_development(
+                seed_root, context.remaining.wall_seconds, self
+            )
+            (seed_root / "validation.json").write_text(json.dumps(report, allow_nan=False))
+            if report.get("passed") is not True:
+                raise ValueError("Registered seed failed development validation")
+            feedback = {"passed": True, "failed_cases": []}
+            history.append(
+                {
+                    "origin": "registered-seed",
+                    "candidate_sha256": self.seed_sha256,
+                    "development": feedback,
+                    "review_roles": [],
+                }
+            )
+            (root / "agentic-history.json").write_text(
+                json.dumps(history, indent=2, allow_nan=False)
+            )
+        for attempt in range(1, self.max_candidates + 1) if prior is None else ():
             evidence = {
                 "previous_candidate": prior,
                 "development_feedback": feedback,

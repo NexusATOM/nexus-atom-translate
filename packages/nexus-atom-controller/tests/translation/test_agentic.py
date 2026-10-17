@@ -63,6 +63,8 @@ def setup(
     role_guidance=None,
     max_optimization_attempts=1,
     minimum_speedup=1.05,
+    seed_candidate=None,
+    seed_sha256=None,
 ):
     provider = Scripted()
     ledger = CallLedger(
@@ -77,6 +79,8 @@ def setup(
         max_optimization_attempts=max_optimization_attempts,
         minimum_speedup=minimum_speedup,
         role_guidance=role_guidance,
+        seed_candidate=seed_candidate,
+        seed_sha256=seed_sha256,
     )
     source = tmp_path / "source"
     source.mkdir()
@@ -214,6 +218,72 @@ async def test_acceleration_proposal_is_separately_gated_and_retained(tmp_path):
         assert provider.requests[2]["evidence"]["performance_review"]
     finally:
         service.close()
+
+
+@pytest.mark.asyncio
+async def test_hash_pinned_seed_continues_at_acceleration_without_retranslation(tmp_path):
+    seed = "def compute(): return 2\n"
+    service, adapter, provider, ledger, model = setup(
+        tmp_path,
+        calls=2,
+        optimization_objective="Reach measured speedup from a verified baseline",
+        seed_candidate=seed,
+        seed_sha256=hashlib.sha256(seed.encode()).hexdigest(),
+    )
+
+    async def profile(directory, baseline, seconds, candidate_backend):
+        return {"candidate_sha256": hashlib.sha256(baseline.encode()).hexdigest()}
+
+    async def benchmark(directory, baseline, optimized, seconds, candidate_backend):
+        return {
+            "speedup": 1.1,
+            "comparable": True,
+            "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+            "optimized_sha256": hashlib.sha256(optimized.encode()).hexdigest(),
+        }
+
+    model.profile_development = profile
+    model.benchmark_development = benchmark
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        root = Path(result.artifact_root)
+        assert (root / "pre-optimization-candidate.py").read_text() == seed
+        assert (
+            json.loads((root / "agentic-history.json").read_text())[0]["origin"]
+            == "registered-seed"
+        )
+        assert [request["objective"].split(":")[0] for request in provider.requests] == [
+            "performance",
+            "acceleration",
+        ]
+        assert model.development_calls == 2
+        assert ledger.snapshot()["consumed_calls"] == 2
+    finally:
+        service.close()
+
+
+def test_seed_requires_matching_digest_and_optimization(tmp_path):
+    ledger = CallLedger(tmp_path / "calls.sqlite", max_calls=1, configuration={"test": True})
+    runtime = BudgetedRuntime(Scripted(), ledger)
+    seed = "def compute(): return 2\n"
+    with pytest.raises(ValueError, match="digest"):
+        AgenticTranslationBackend(
+            "agentic",
+            runtime,
+            interface="compute()",
+            optimization_objective="accelerate",
+            seed_candidate=seed,
+            seed_sha256="0" * 64,
+        )
+    with pytest.raises(ValueError, match="only supported for optimization"):
+        AgenticTranslationBackend(
+            "agentic",
+            runtime,
+            interface="compute()",
+            seed_candidate=seed,
+            seed_sha256=hashlib.sha256(seed.encode()).hexdigest(),
+        )
 
 
 @pytest.mark.asyncio
