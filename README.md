@@ -12,6 +12,12 @@ ATOM-Translate provides scientific code translation, local/HPC execution, determ
 
 The five former shared repositories are archived by owner decision; their code, history, discussions and transferred issue map are preserved here.
 
+For collaborators at Johns Hopkins University Applied Physics Laboratory, the
+[GEOS/APL handoff](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/APL_HANDOFF.md)
+provides a short recorded-demo walkthrough, the exact offline integration
+command, ownership boundaries, and the prerequisites for a new model-backed
+translation.
+
 Five shared distributions retain their package names and import APIs under `packages/`: `nexus-atom-core`, `nexus-atom-agents`, `nexus-atom-hpc`, `nexus-atom-science`, and `nexus-atom-controller`. Repository consolidation does not remove functionality or combine state databases. See [architecture](docs/ARCHITECTURE.md), [migration](docs/MIGRATION.md), and [production readiness](docs/PRODUCTION_READINESS.md).
 
 ## Start locally
