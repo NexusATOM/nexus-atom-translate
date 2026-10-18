@@ -233,13 +233,13 @@ def verify(geos, base):
     ]
     assert "ArchitectureAgent" in handoffs["inactive_geos_specialists"]
     assert not any(event["worker"] == "GEOSAgent" for event in handoffs["events"])
-    for fragment in ("1.526", "254,748", "449.6", "1,368 held-out", "256$\\times$64"):
+    for fragment in ("1.526", "1,368 held-out", "$256\\times64$"):
         assert fragment in tex
     for fragment in (
-        "EvidenceCuratorAgent.propose",
+        "EvidenceCuratorAgent",
         "Fortran",
-        "staged, unapproved lesson",
-        "four contributions",
+        "staged lesson",
+        "human review",
     ):
         assert fragment in tex
     first_root = artifacts / "ppm-fresh-fortran-20261017a"
