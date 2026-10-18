@@ -1,5 +1,5 @@
 {
-  "manuscript_sha256": "0d2c6e34c69a11d2ceb57b747f133cac38ef6356f54eccc739377d699cc83156",
+  "manuscript_sha256": "aeb729995ffdeda4572bffeda6dc59a0dac8912fe209fb1fba9b7917dc29ed7e",
   "input_sha256": {
     "fv3-role-comparison-v2/analysis.json": "0b19699761845ac40bed36d73e7c47c7d710ca6b931dfe69ece41399d1902561",
     "docs/role-comparison-v2-registration.json": "37f90f5fd10eb224f0304e557fd4ef82280ac45dfd24a5bde44c6093bf48790d",
@@ -16,6 +16,8 @@
     "offline-integration-reproduction.json": "4975fc90dbbbcd40c5fe96da329f04df2d8eca86ba7407554d81bfb22a939a4c",
     "ppm-fresh-fortran-precision-20261017c/summary.json": "9c392241a39fc9aeb2b3ab869946aa504ad42c8f1f92dcebeae8fb171060e0fb",
     "docs/ppm-fresh-fortran-precision-20261017c-metrics.json": "afc63d75a088ed7382de446bd9ed2bbbf46f4decfbf7dc034bee6b4b893c2395",
+    "docs/ppm-fresh-fortran-precision-20261017c-handoffs.json": "92cf4a481f3f36e92e7d76dbc186d1671c41c086d688de33baf722cddc040c56",
+    "ppm-fresh-fortran-precision-20261017c/curation/staged-lesson.json": "7c53908b6e42e8a7de82a94028467886d4707425e3b529144ef8307dc9d284fb",
     "ppm-fresh-fortran-20261017a/summary.json": "d7979abd337fbc09156624b1b6cb3a68621b26f7dfdab51569c439debedcd459",
     "ppm-fresh-fortran-precision-20261017b/summary.json": "facde652a8f7456c2b7afe3dff41e6a19fa3c3c11e2ce0ecb1dc0c62006edd59"
   },
@@ -29,7 +31,8 @@
     "eight separate pilot outcomes and exact counterexample-to-repair trace",
     "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
     "offline state-machine integration replay with zero model calls",
-    "failed no-seed PPM trial, interrupted profiler dispatch and outcome-informed Fortran-parity follow-up"
+    "failed no-seed PPM trial, interrupted profiler dispatch and outcome-informed Fortran-parity follow-up",
+    "hash-bound GEOS role attribution and staged, unapproved curator lesson"
   ],
   "offline_integration": {
     "schema": "atom-translate-preprint-offline-replay-v1",

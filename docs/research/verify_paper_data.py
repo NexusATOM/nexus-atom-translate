@@ -203,7 +203,44 @@ def verify(geos, base):
     assert parity["minimum_primary_speedup"] >= 1.526
     assert parity["minimum_required_speedup"] == 1.01
     assert all(row["optimized"]["maximum"] < 1 for row in parity["case_rows"] if not row["primary"])
+    parity_export = read(parity_root / "summary.json")
+    curator = summary_module.verified(
+        parity_root, parity_export, "curation/staged-lesson.json"
+    )
+    assert parity_export["curation"]["status"] == "staged_unapproved"
+    assert curator["proposal"]["target_role"] == "generate"
+    assert set(curator["proposal"]["evidence_ids"]) == {
+        "optimization",
+        "numerical_validation",
+    }
+    for item in curator["evidence"].values():
+        assert item["sha256"] == parity_export["artifact_sha256"][item["path"]]
+    handoffs = read(geos / "docs/ppm-fresh-fortran-precision-20261017c-handoffs.json")
+    assert len(handoffs["events"]) == 14 and handoffs["apl_orchestration"]
+    methods = [
+        event["executor"]["method"]
+        for event in handoffs["events"]
+        if event["executor"]["kind"] == "agent"
+    ]
+    assert methods == [
+        "RepositoryAgent.translate",
+        "ValidationAgent.review_translation",
+        "AdversarialAgent.review_translation",
+        "RepositoryAgent.translate",
+        "PerformanceAgent.review_translation_performance",
+        "AccelerationAgent.optimize_translation",
+        "EvidenceCuratorAgent.propose_lesson",
+    ]
+    assert "ArchitectureAgent" in handoffs["inactive_geos_specialists"]
+    assert not any(event["worker"] == "GEOSAgent" for event in handoffs["events"])
     for fragment in ("1.526", "254,748", "449.6", "1,368 held-out", "256$\\times$64"):
+        assert fragment in tex
+    for fragment in (
+        "EvidenceCuratorAgent.propose",
+        "Fortran",
+        "staged, unapproved lesson",
+        "four contributions",
+    ):
         assert fragment in tex
     first_root = artifacts / "ppm-fresh-fortran-20261017a"
     first_summary = read(first_root / "summary.json")
@@ -219,6 +256,12 @@ def verify(geos, base):
     inputs["ppm-fresh-fortran-precision-20261017c/summary.json"] = sha(parity_root / "summary.json")
     inputs["docs/ppm-fresh-fortran-precision-20261017c-metrics.json"] = sha(
         geos / "docs/ppm-fresh-fortran-precision-20261017c-metrics.json"
+    )
+    inputs["docs/ppm-fresh-fortran-precision-20261017c-handoffs.json"] = sha(
+        geos / "docs/ppm-fresh-fortran-precision-20261017c-handoffs.json"
+    )
+    inputs["ppm-fresh-fortran-precision-20261017c/curation/staged-lesson.json"] = sha(
+        parity_root / "curation/staged-lesson.json"
     )
     inputs["ppm-fresh-fortran-20261017a/summary.json"] = sha(first_root / "summary.json")
     inputs["ppm-fresh-fortran-precision-20261017b/summary.json"] = sha(
@@ -238,6 +281,7 @@ def verify(geos, base):
             "eight corrected-interface trials and eight compound-defect trials, paired outcomes and source identity",
             "offline state-machine integration replay with zero model calls",
             "failed no-seed PPM trial, interrupted profiler dispatch and outcome-informed Fortran-parity follow-up",
+            "hash-bound GEOS role attribution and staged, unapproved curator lesson",
         ],
         "offline_integration": offline,
         "fortran_parity_followup": parity,

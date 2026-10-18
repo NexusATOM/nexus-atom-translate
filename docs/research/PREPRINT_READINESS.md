@@ -35,6 +35,12 @@ remain in the appendices and GEOS research archive.
   Fortran/JAX ratio. Smaller 256×64 cases remained slower than Fortran.
   Seven physical inference calls, four paired timing blocks, an unapproved
   curator lesson and all generated candidate hashes are in the GEOS archive.
+- The paper now identifies the exact GEOS methods invoked in that run and
+  describes the EvidenceCuratorAgent as a separate post-run delegate. Its
+  observed precision lesson cites verified evidence and remains staged, with
+  no downstream benefit claimed. The implemented human-approval and versioned
+  guidance path is shown separately from the observed run. A GEOS operator
+  tutorial documents both zero-inference inspection and a new manual run.
 
 ## Required before posting the preprint
 
@@ -55,5 +61,7 @@ remain in the appendices and GEOS research archive.
    license and format requirements after the authorship and artifact decisions.
    No manuscript has been submitted or sent to collaborators by this work.
 
-The current draft is ready for author and collaborator review. Compiler success,
-local reproduction and a polished PDF do not resolve the four decisions above.
+The current draft is ready for author and collaborator review. Its curator
+result establishes an evidence-capture mechanism; publication language must
+not imply that future-agent accuracy or performance has improved. Compiler
+success and local reproduction do not resolve the four decisions above.
