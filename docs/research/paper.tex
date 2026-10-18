@@ -22,13 +22,13 @@
 \newcommand{\CompoundCalls}{32}
 \newcommand{\CompoundTokens}{1,195,586}
 \begin{document}
-\title{ATOM-Translate: Evidence-Guided Orchestration for Scientific Code Translation}
+\title{ATOM-Translate: A Stateful, Evidence-Guided Framework for Earth System Model Code Translation}
 \author{\IEEEauthorblockN{Author information to be supplied}
 \IEEEauthorblockA{Preprint draft}}
 \maketitle
 
 \begin{abstract}
-Modernizing Earth system model software requires coordination among code translation, domain knowledge and testing. We introduce ATOM-Translate, the code translation component of ATOM, a technology investment for the NASA Earth Modeling Nexus. It connects an existing stateful orchestration framework with GEOS agents that translate model code, critique proposed changes and act on measured results. The record identifies which agent acted, what code it produced and which independent checks determined acceptance. We demonstrate the integration on GEOS dynamical-core routines translated from Fortran to JAX. Twenty-eight translation trials and separate repair studies retain both successes and failures. In an outcome-informed PPM follow-up that began without a JAX seed, a translated candidate passed 1,368 held-out comparisons; an acceleration revision ran at least 1.5 times as fast as compiled Fortran on the registered 512-by-128 CPU cases, although smaller tiles remained slower. A post-run EvidenceCuratorAgent then turned the completed evidence into a cited precision-handling lesson, staged for human review and possible use in a later translation. The lesson has not yet been activated or shown to improve another run. These component-level results establish an inspectable translation-and-learning workflow, not GEOS-wide acceleration or multi-agent superiority.
+Earth system models must evolve with computing platforms without losing the numerical behavior on which their science depends. We present ATOM-Translate, a translation capability for ATOM within the NASA Earth Modeling Nexus. It joins stateful scientific orchestration to model-aware agents, independent numerical tests, performance measurements and a persistent record of how candidate code was produced. GEOS transport routines provide a Fortran-to-JAX case study. Across 28 translation trials, feedback-based workflows accepted every evaluated task, whereas one-shot translation accepted three of seven; specialist review did not outperform single-agent repair in this sample. A separate translation begun from Fortran source produced a JAX implementation that passed 1,368 held-out comparisons. Profile-guided revision then exceeded compiled Fortran speed by at least 1.5 times on the selected larger CPU tiles, while remaining slower on smaller tiles. An optional EvidenceCuratorAgent extracted a cited lesson on numerical precision from the completed run and staged it for human review. The lesson was not activated in a subsequent experiment. Together, these results show how orchestration can turn code translation into an auditable cycle of proposal, testing, revision and prospective knowledge reuse. They support a path toward broader model modernization while leaving full-model scientific equivalence and the benefit of continual agent improvement to future studies.
 \end{abstract}
 \begin{IEEEkeywords}
 Earth system models, scientific software, agentic code translation, stateful orchestration, evidence curation, numerical verification, JAX
@@ -48,12 +48,10 @@ ATOM is a technology investment in risk reduction. Its intended impact is to ass
 
 ATOM-Translate builds on \emph{State Machine Structured Agents for Physical Science Reasoning}~\cite{state}, developed by researchers at the Johns Hopkins University Applied Physics Laboratory and implemented in \code{Stateful-Orchestration}. This framework coordinates tasks and retains the information needed to follow their progress. NVIDIA NOOA provides a common way for the translation agents to request and exchange structured responses from language models. The design allows different language models to be used while retaining the same workflow and model-specific scientific checks.
 
-\subsection{Scientific Argument and Contributions}
-ATOM-Translate addresses an organizational challenge in AI-assisted model modernization: how to connect the work of translation agents to a broader modeling workflow. A useful component must receive a clearly defined task, coordinate the relevant expertise, evaluate the resulting code and return a result that other parts of the workflow can use. It must also retain enough information for researchers to inspect what happened. Our contribution is an implemented approach to these connections, with GEOS providing the first model-specific application.
+\subsection{Research Questions and Contributions}
+Our central claim is that translation becomes more scientifically useful when the generated program is only one part of the result: the source interpretation, critiques, tests, performance observations and retained evidence must travel with it. We investigate three questions. Can stateful orchestration delegate a translation and return a verifiable result? Do role-conditioned agents and executable feedback produce acceptable implementations under a shared evaluation policy? Can the evidence from one completed translation be converted into reviewed guidance for future work without altering the original outcome?
 
-This paper makes four contributions. First, it integrates code translation with \emph{State Machine Structured Agents for Physical Science Reasoning}, preserving the distinction between project-level coordination and the translation task. Second, it provides a configurable GEOS architecture in which named agents exchange source context, proposed changes and test evidence through common interfaces. Third, it demonstrates the infrastructure through 28 Fortran-to-JAX translation trials, separate repair studies and a measured source-to-JAX acceleration follow-up, retaining the exact code, role responses and evaluations. Fourth, it implements a bounded path from completed experiment evidence to a cited, reviewable lesson for a future agent, without allowing that lesson to rewrite the result that produced it. These experiments establish the component's operation and its capacity to retain reusable knowledge; they do not measure the effect of that knowledge on a later run.
-
-We organize the presentation around four questions. How can an external orchestrator delegate a translation and retrieve its result? How can selected GEOS agents contribute through consistent communication? How can independent checks determine whether the generated code is acceptable? How can completed evidence inform a later task without silently changing the present one? Section~\ref{sec:example} follows one recorded collaboration. Section~\ref{sec:evidence} summarizes the demonstrations; the appendices preserve the detailed protocols and comparative results.
+The paper contributes (i) an implemented boundary between the published state-machine orchestration framework and model-specific translation; (ii) a configurable GEOS agent architecture in which proposals are judged by independent numerical and performance checks; (iii) a comparative translation study and an end-to-end, profile-guided Fortran-to-JAX case; and (iv) an optional evidence-curation mechanism that stages cited lessons for controlled reuse. The first three are exercised in the reported experiments. The fourth is exercised through lesson generation and staging; its effect on a later translation has yet to be measured. This distinction is essential to the scientific interpretation of the results.
 
 \section{Background and Related Work}
 \subsection{Scientific Translation and Performance Portability}
@@ -72,26 +70,27 @@ Multi-agent systems offer a way to assign different responsibilities within a la
 \subsection{Levels of Verification}
 KernelBench emphasizes functional correctness and performance evaluation for generated GPU kernels~\cite{kernelbench}. A successful kernel comparison, however, is only one level of evidence for an ESM. Climate reproducibility testing may require ensembles and statistical criteria when bitwise identity is neither expected nor sufficient~\cite{climate}. We distinguish three levels: software execution, finite-domain numerical behavior, and model-level scientific behavior. This paper evaluates the first two for selected routines. The distinction prevents a unit-test pass from being interpreted as climate equivalence and motivates the staged transition discussed in Section~\ref{sec:discussion}.
 
-\section{ATOM-Translate Architecture}
+\section{Methods: Stateful Translation and Evaluation}
 \subsection{State-Machine Orchestration and Component Boundaries}
-Figure~\ref{fig:architecture} shows how translation fits within ATOM. The orchestration framework records the shared task state, agent conversations and progress of the work. ATOM-Translate receives a request identifying the original code, the desired target language, the scientific checks and the available resources. Each request has a unique identity, allowing the coordinator to check its progress and retrieve the recorded result without repeating completed work. In the implementation, these details are carried in structured data records, including source hashes and an idempotency key for recognizing repeated requests.
+Figure~\ref{fig:architecture} shows how translation fits within ATOM. The orchestration framework records the shared task state, agent conversations and progress of the work. ATOM-Translate receives a request identifying the original code, target language, scientific checks and available resources. The coordinator can retrieve a completed result without repeating the translation, while the recorded source and candidate versions make that result inspectable.
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,fill=ink,text=white,text width=15.0cm,minimum height=1.05cm] (apl) at (0,0) {\textbf{State Machine Structured Agents: orchestration foundation}\\Scientific objective $\cdot$ capability delegation $\cdot$ shared typed state $\cdot$ agent history and events};
-\node[note] at (0,-1.02) {Approved translation request $\downarrow$ \hspace{12mm} $\uparrow$ authoritative result and evidence receipt};
-\node[box,text width=4.05cm,minimum height=1.8cm] (knowledge) at (-5.2,-2.9) {\textbf{Scientific context}\\Pinned Fortran and dependencies\\Interfaces, precision, boundaries\\Model-specific acceptance policy};
-\node[box,fill=lightteal,text width=4.05cm,minimum height=1.8cm] (reason) at (0,-2.9) {\textbf{Translation and critique}\\Generate target implementation\\Optional specialist / adversary\\Bounded development repair};
-\node[box,fill=lightamber,text width=4.05cm,minimum height=1.8cm] (evaluate) at (5.2,-2.9) {\textbf{Deterministic evaluation}\\Inspect and isolate candidate\\Execute original Fortran reference\\Development then held-out checks};
-\draw[arr] (knowledge)--(reason); \draw[arr] (reason)--(evaluate);
-\node[box,fill=purple!10,draw=purple!60,text width=15.0cm,minimum height=.85cm] (evidence) at (0,-5.35) {\textbf{Persistent translation state and provenance}\\Request ID $\cdot$ reserved calls $\cdot$ exact responses and source $\cdot$ numerical reports $\cdot$ terminal receipts};
-\draw[arr] (knowledge.south)--(knowledge.south |- evidence.north);
-\draw[arr] (reason.south)--(evidence.north);
-\draw[arr] (evaluate.south)--(evaluate.south |- evidence.north);
-\node[note] at (0,-6.15) {ATOM-Translate: \texttt{nexus-atom-translate} \qquad GEOS knowledge and reference adapters: \texttt{nexus-atom-geos}};
+\node[box,fill=ink,text=white,text width=14.7cm,minimum height=.95cm] (orchestrator) at (0,0) {\textbf{State Machine Structured Agents}\\Scientific objective, task state and capability delegation};
+\node[box,text width=3.95cm,minimum height=1.55cm] (context) at (-5.1,-2.55) {\textbf{Model knowledge}\\Source, interfaces, precision and boundaries};
+\node[box,fill=lightteal,text width=3.95cm,minimum height=1.55cm] (agents) at (0,-2.55) {\textbf{ATOM-Translate agents}\\Generation, critique and bounded revision};
+\node[box,fill=lightamber,text width=3.95cm,minimum height=1.55cm] (checks) at (5.1,-2.55) {\textbf{Independent checks}\\Reference comparison, invariants and timing};
+\draw[arr] (orchestrator.south)--node[right,note,font=\sffamily\scriptsize]{translation task}(agents.north);
+\draw[arr] (context.east)--(agents.west);
+\draw[arr] (agents.east)--(checks.west);
+\node[box,fill=purple!10,draw=purple!60,text width=14.7cm,minimum height=.8cm] (record) at (0,-5.1) {\textbf{Persistent evidence and result}\\Candidate versions, agent actions, test reports and accepted or rejected outcome};
+\draw[arr] (context.south)--(record.north -| context.south);
+\draw[arr] (agents.south)--(record.north -| agents.south);
+\draw[arr] (checks.south)--(record.north -| checks.south);
+\node[note] at (0,-5.95) {The orchestrator retrieves the recorded result; independent checks determine acceptance.};
 \end{tikzpicture}
-\caption{ATOM-Translate within ATOM, a technology-exploration and risk-reduction project for the NASA Earth Modeling Nexus. The state-machine framework supplies orchestration; ATOM-Translate supplies the bounded scientific translation and acceptance operation. The measured experiments use scripted dispatch through the real state-machine runner and live inference within the translation/critique block. Domain knowledge guides generation; executed evidence determines acceptance. The broader ATOM goal also includes orchestration of GEOS CF and Noah-MP emulators, outside this figure's evaluated translation pathway.}
+\caption{Separation of scientific coordination, model knowledge, agent proposals and independent acceptance in ATOM-Translate. The evaluated pathway uses scripted delegation through the state-machine runner and live inference for translation and critique. All three lower components contribute to the persistent evidence record.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -100,7 +99,7 @@ The adapter validates completion against the component's persistent result rathe
 The software is maintained in two active repositories. The shared platform provides common services for agent communication, task execution, scientific checks and record keeping. The GEOS repository supplies knowledge of the model, source-code references and numerical test cases. This division allows future model teams to supply their own scientific knowledge and tests while reusing the workflow infrastructure.
 
 \subsection{The GEOS Agent Architecture and Post-Run Curator}
-The base GEOS architecture divides work among one coordinator and six specialists (Table~\ref{tab:agents}). A task selects the roles it needs; it does not invoke the complete catalog by default. An optional eighth role, \code{EvidenceCuratorAgent}, acts only after a translation reaches a recorded terminal state. The standalone \code{GEOSAgent} can coordinate GEOS engineering work, while the project-level orchestration framework coordinates the broader ATOM workflow. In the measured PPM run, APL's state machine supplied scripted coordination and did not invoke the standalone \code{GEOSAgent} or \code{ArchitectureAgent}.
+The base GEOS architecture divides work among one coordinator and six specialists (Table~\ref{tab:agents}). A task selects the roles it needs; it does not invoke the complete catalog by default. An optional eighth role, \code{EvidenceCuratorAgent}, acts only after a translation reaches a recorded terminal state. The standalone \code{GEOSAgent} can coordinate GEOS engineering work, while the project-level state-machine framework coordinates the broader ATOM workflow. In the measured PPM case, the state machine supplied scripted coordination and did not invoke the standalone \code{GEOSAgent} or \code{ArchitectureAgent}.
 
 \begin{table*}[t]
 \centering
@@ -128,7 +127,7 @@ EvidenceCuratorAgent (optional) & Proposes a narrow lesson after a terminal tran
 
 Repository and architecture assessments ground a proposed transformation in source and coupling context. Validation and adversarial assessments contribute complementary perspectives: the former asks whether criteria cover the scientific objective; the latter asks whether an incorrect implementation could nevertheless pass them. Performance and acceleration assessments address optimization only when the task and evidence warrant it. After the result, the curator can propose guidance for a later run; it neither joins the numerical decision nor edits role code. Optional repository or science-objective profiles provide additional scoped reviewers without changing the base roles.
 
-Domain knowledge enters as source excerpts, provenance, role instructions, repository/objective profiles, and operator-defined acceptance policies. Pydantic validates record structure. Deterministic checks enforce allowed evidence identifiers, target files, and hashes. A prose request to preserve mass communicates intent; a weighted mass comparison supplies evidence for the tested property. Typed parsing and source citations alone cannot establish semantic correctness.
+Domain knowledge enters as source excerpts, role instructions and model-specific acceptance policies. Structured records keep agent exchanges consistent, while independent checks enforce the allowed source, tests and evidence. A request to preserve mass communicates scientific intent; an executed mass comparison supplies evidence for the tested property. Well-formed responses and source citations alone cannot establish semantic correctness.
 
 \subsection{Model-Independent Reasoning and Inference}
 NVIDIA NOOA remains the agent reasoning layer. Its typed prediction methods construct role-specific requests and validate returned structures; the model client is injected through NOOA's \code{UnifiedLLM} interface. Changing a model or provider does not require redefining the seven roles, the orchestration contract, or the numerical evaluator. Provider-specific authentication, request formatting and response handling belong to adapters below this interface. The native coding-model adapter added in this revision implements the same boundary; it does not replace NOOA or become a required part of ATOM-Translate.
@@ -151,61 +150,63 @@ Let $c_k$ denote the candidate at attempt $k$ and $D$ the development set. After
 where the implementation forwards at most 20 failed identifiers. A new generation may use the previous candidate and $b_k$, but not oracle arrays or held-out outcomes. In the fresh-translation comparison, $k\leq 2$. A development pass permits one held-out evaluation; a held-out failure is terminal. Contract and execution failures are retained rather than silently rewritten into successful responses.
 
 \subsection{Persistent State and Evidence}
-The orchestration state, translation state, and call ledger serve different purposes . The orchestrator retains the workflow context. Translation state records request identity, source snapshot, execution status, and validated artifacts. The ledger reserves a call before inference, so an error or unknown interrupted outcome cannot silently restore its allowance. Completed requests return their existing result under the same identity; a changed request cannot reuse that identity as if it were the original operation.
+The orchestrator retains the broader workflow context, while ATOM-Translate retains source versions, candidate code, evaluations and terminal outcomes. This separation lets the orchestrator resume a task or retrieve a completed result without treating an agent's statement of success as a scientific decision. Interrupted or failed calls remain visible in the record rather than disappearing into an automatic retry.
 
 
 
-Records include exact requests and responses, candidate versions, model usage when available, inspection decisions, numerical observations, and terminal receipts. Artifact hashes connect the accepted source to the evaluated bytes. Recovery tests cover cancellation, duplicate-worker exclusion, and a failure between artifact publication and receipt completion. The study launcher deliberately refuses automatic resumption of interrupted generation: an uncertain provider outcome remains visible rather than becoming an unrecorded retry.
+The retained evidence includes agent requests and responses, candidate versions, inspection decisions, numerical observations and the result returned to the orchestrator. Source integrity checks connect the accepted implementation to the code that was evaluated. Recovery tests cover interruptions and duplicate work; uncertain outcomes remain visible for review.
 
 The handoff in Fig.~\ref{fig:handoff} shows how these responsibilities connect during execution. Agents contribute proposals and test requests; the component records their work and returns the independently evaluated outcome to the orchestrator.
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,fill=ink,text=white,text width=3.05cm] (o) at (0,0) {\textbf{Orchestrator}\\Delegate and track};
-\node[box,fill=lightteal,text width=3.05cm] (t) at (4.15,0) {\textbf{ATOM-Translate}\\Manage the request};
-\node[box,fill=purple!12,text width=3.05cm] (a) at (8.3,0) {\textbf{Selected agents}\\Propose and review};
-\node[box,fill=lightamber,text width=3.05cm] (e) at (12.45,0) {\textbf{Evaluation tools}\\Execute and compare};
-\foreach \x in {0,4.15,8.3,12.45} {\draw[densely dashed,ink!35] (\x,-.55)--(\x,-7.45);}
-\draw[arr] (0,-1.15)--node[above,note,font=\sffamily\scriptsize]{1. Source, target, checks, limits}(4.15,-1.15);
-\draw[arr] (4.15,-2.1)--node[above,note,font=\sffamily\scriptsize]{2. Source context + prior evidence}(8.3,-2.1);
-\draw[arr] (8.3,-3.05)--node[above,note,font=\sffamily\scriptsize]{3. Proposed code + test requests}(4.15,-3.05);
-\draw[arr] (4.15,-4.0)--node[above,note,font=\sffamily\scriptsize]{4. Inspect source; execute approved checks}(12.45,-4.0);
-\draw[arr] (12.45,-4.95)--node[above,note,font=\sffamily\scriptsize]{5. Numerical results + execution record}(4.15,-4.95);
-\draw[arr] (4.15,-5.9)--node[above,note,font=\sffamily\scriptsize]{6. Feedback for the next action}(8.3,-5.9);
-\draw[arr] (4.15,-7.0)--node[above,note,font=\sffamily\scriptsize]{7. Recorded result + evidence link}(0,-7.0);
-\node[box,fill=ink!5,text width=15.0cm,font=\sffamily\footnotesize] at (6.225,-8.1) {\textbf{Shared record throughout the task}\\Request identity $\cdot$ candidate versions $\cdot$ agent responses $\cdot$ test reports $\cdot$ final decision};
+\node[box,fill=ink,text=white,text width=2.9cm] at (0,0) {\textbf{Orchestrator}\\Delegate and track};
+\node[box,fill=lightteal,text width=2.9cm] at (4.2,0) {\textbf{ATOM-Translate}\\Manage the request};
+\node[box,fill=purple!12,text width=2.9cm] at (8.4,0) {\textbf{Selected agents}\\Propose and review};
+\node[box,fill=lightamber,text width=2.9cm] at (12.6,0) {\textbf{Evaluation tools}\\Execute and compare};
+\foreach \x in {0,4.2,8.4,12.6} {\draw[densely dashed,ink!35] (\x,-.55)--(\x,-6.85);}
+\draw[arr] (0,-1.2)--node[above,note,font=\sffamily\scriptsize]{1. Translation request}(4.2,-1.2);
+\draw[arr] (4.2,-2.1)--node[above,note,font=\sffamily\scriptsize]{2. Source and context}(8.4,-2.1);
+\draw[arr] (8.4,-3.0)--node[above,note,font=\sffamily\scriptsize]{3. Code and critiques}(4.2,-3.0);
+\draw[arr] (4.2,-3.9)--node[above,note,font=\sffamily\scriptsize]{4. Candidate and test policy}(12.6,-3.9);
+\draw[arr] (12.6,-4.8)--node[above,note,font=\sffamily\scriptsize]{5. Measured results}(4.2,-4.8);
+\draw[arr] (4.2,-5.7)--node[above,note,font=\sffamily\scriptsize]{6. Development feedback}(8.4,-5.7);
+\draw[arr] (4.2,-6.6)--node[above,note,font=\sffamily\scriptsize]{7. Recorded outcome}(0,-6.6);
+\node[box,fill=ink!5,text width=14.9cm,font=\sffamily\footnotesize] at (6.3,-7.8) {\textbf{Shared record:} request, candidate versions, agent responses, test reports and terminal decision};
 \end{tikzpicture}
 \caption{The orchestration handoff in ATOM-Translate. The external framework delegates a translation; the component manages agent actions and independent evaluation, then returns a recorded result. Steps 2--6 repeat only as allowed by the configured workflow and limits. Final acceptance uses separate checks whose results are not fed back into candidate generation. The demonstrated coordinator uses scripted decisions through the actual state-machine runner; translation and review use live inference.}
 \label{fig:handoff}
 \end{figure*}
 
 \subsection{Evidence Curation and Versioned Agent Guidance}\label{sec:curation}
-A completed translation can expose a useful, narrow lesson even when the candidate fails. The optional \code{EvidenceCuratorAgent} is a post-run delegate of the state machine, not another vote on acceptance. It receives only an operator-selected allowlist of completed JSON evidence. Each evidence identifier is bound to the bytes and SHA-256 hash of its file before the request is sent through NOOA. The returned typed proposal names a target role, guidance, cited evidence identifiers, rationale and limitations. The system rejects citations outside the verified packet and saves the proposal under a content-derived identity. Translation status and the evaluated candidate remain unchanged.
+A translation can reveal a generalizable difficulty even when its immediate result is correct. This motivates an optional \code{EvidenceCuratorAgent} that operates \emph{after} the translation decision. Rather than proposing another candidate, it reads selected completed evidence and formulates a narrowly scoped lesson for a named future role. The proposal must cite evidence already in the immutable run record, describe where its recommendation applies and state what the evidence does not establish. Separating this step from acceptance prevents a persuasive narrative from replacing a numerical result.
 
-The resulting feedback path has a deliberate gate (Fig.~\ref{fig:learning-loop}). A named reviewer must examine the lesson and record a reason before approval. Only an approved, hash-checked record can be loaded as advisory \code{role\_guidance} for a \emph{new} translation backend. The backend includes that guidance in its version hash and passes it only to the selected role; numerical and performance criteria are not changed. Thus the software supports a prospective form of learning through instructions and evidence, not automatic model-weight updates or silent rewriting of agent code. Unit and integration tests exercise staging, tamper rejection, explicit approval and guidance injection. Whether approved guidance improves future translations remains an experimental question.
+Evidence curation is important because model modernization is a sequence of related tasks, not a collection of isolated prompts. A precision rule discovered during one Fortran-to-JAX translation may help a later generator avoid the same error; a boundary-condition counterexample may improve a later validator; a failed performance hypothesis may refine an acceleration agent's strategy. The proposed lesson becomes useful only if a reviewer approves its scope and a later run deliberately loads that version of guidance. The system records the approved guidance with the receiving agent and keeps the scientific acceptance criteria unchanged. This is continual improvement of agent \emph{instructions and evidence use}, rather than automatic changes to model weights or source code.
+
+Figure~\ref{fig:learning-loop} distinguishes the observed evidence-to-lesson step from the prospective review-and-reuse step. The software implements the full route, including citation checks, approval and versioned guidance injection. The present experiments stop at a staged lesson. A controlled comparison of future translations with and without that lesson is needed to determine whether the loop improves correctness, effort or performance.
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,fill=ink,text=white,text width=3.5cm,minimum height=1.35cm] (terminal) at (-5.8,0) {\textbf{Terminal translation result}\\Candidate hash + test decision};
-\node[box,fill=lightteal,text width=3.5cm,minimum height=1.35cm] (evidence) at (-1.9,0) {\textbf{Verified evidence packet}\\Allowlisted records + file hashes};
-\node[box,fill=lightteal,text width=3.5cm,minimum height=1.35cm] (curator) at (2.0,0) {\textbf{EvidenceCuratorAgent}\\Cited lesson for one role};
-\node[box,fill=lightamber,text width=3.5cm,minimum height=1.35cm] (staged) at (5.9,0) {\textbf{Staged, unapproved}\\Observed precision lesson};
+\node[box,inner sep=5pt,fill=ink,text=white,text width=3.0cm,minimum height=1.2cm] (terminal) at (-6,0) {\textbf{Completed translation}\\Independent test decision};
+\node[box,inner sep=5pt,fill=lightteal,text width=3.0cm,minimum height=1.2cm] (evidence) at (-2,0) {\textbf{Verified evidence}\\Source, critiques and results};
+\node[box,inner sep=5pt,fill=lightteal,text width=3.0cm,minimum height=1.2cm] (curator) at (2,0) {\textbf{EvidenceCuratorAgent}\\Cited, scoped lesson};
+\node[box,inner sep=5pt,fill=lightamber,text width=3.0cm,minimum height=1.2cm] (staged) at (6,0) {\textbf{Staged lesson}\\Observed in this study};
 \draw[arr] (terminal)--(evidence); \draw[arr] (evidence)--(curator); \draw[arr] (curator)--(staged);
-\node[box,dashed,text width=3.5cm,minimum height=1.35cm] (review) at (5.9,-2.35) {\textbf{Named human review}\\Approve or reject with reason};
-\node[box,dashed,text width=3.5cm,minimum height=1.35cm] (guidance) at (2.0,-2.35) {\textbf{Versioned role guidance}\\Load approved hash only};
-\node[box,dashed,text width=3.5cm,minimum height=1.35cm] (newrun) at (-1.9,-2.35) {\textbf{New translation run}\\Selected role receives guidance};
-\node[box,dashed,text width=3.5cm,minimum height=1.35cm] (compare) at (-5.8,-2.35) {\textbf{Prospective evaluation}\\Same independent acceptance gates};
+\node[box,inner sep=5pt,dashed,text width=3.0cm,minimum height=1.2cm] (review) at (6,-2.4) {\textbf{Human review}\\Approve scope or reject};
+\node[box,inner sep=5pt,dashed,text width=3.0cm,minimum height=1.2cm] (guidance) at (2,-2.4) {\textbf{Versioned guidance}\\Target a selected role};
+\node[box,inner sep=5pt,dashed,text width=3.0cm,minimum height=1.2cm] (newrun) at (-2,-2.4) {\textbf{Later translation}\\Use approved lesson};
+\node[box,inner sep=5pt,dashed,text width=3.0cm,minimum height=1.2cm] (compare) at (-6,-2.4) {\textbf{Controlled comparison}\\Same independent tests};
 \draw[arr,dashed] (staged)--(review); \draw[arr,dashed] (review)--(guidance); \draw[arr,dashed] (guidance)--(newrun); \draw[arr,dashed] (newrun)--(compare);
-\node[note,font=\sffamily\scriptsize,text width=15.2cm] at (0,-3.55) {Solid: completed in the recorded GEOS PPM trial. Dashed: implemented approval and guidance path, not exercised by that trial. No arrow modifies the original result.};
+\node[note,font=\sffamily\scriptsize,text width=14.8cm] at (0,-3.55) {Solid arrows: observed. Dashed arrows: implemented but not tested for a downstream benefit.};
 \end{tikzpicture}
-\caption{Evidence-to-guidance cycle in ATOM-Translate. The recorded PPM run reached the staged lesson at upper right. Software supports the lower approval and reuse path, but no approved lesson was activated or tested for downstream benefit in the reported experiments. This separation makes a future learning claim testable without rewriting the evidence that generated it.}
+\caption{The optional EvidenceCuratorAgent makes a completed translation a possible source of reusable knowledge. This study observed the upper sequence, ending in a staged precision lesson. Human approval and a later controlled evaluation remain necessary before claiming that curation improves future agents.}
 \label{fig:learning-loop}
 \end{figure*}
 
-\section{A Worked Example: From Delegation to Recorded Result}\label{sec:example}
-The example follows the retained \code{mechanism-v1-B-team} record through the integrated workflow. It starts from a previously translated GEOS transport routine with an explicitly introduced arithmetic change. This controlled starting point makes the exchange of evidence between agents visible; it is a repair demonstration, not a new translation from scratch. The broader fresh-translation trials are summarized in Section~\ref{sec:evidence}, with their complete protocol in Appendix~\ref{app:protocol}.
+\section{A Counterexample-Driven Repair}\label{sec:example}
+To examine how agents use shared evidence, we introduced an arithmetic-order change into a previously translated GEOS transport routine. The changed program passed simple smoke tests but differed from the Fortran reference on more discriminating cases. This controlled defect lets us follow the transition from critique to an executable counterexample and then to a repaired candidate. It is a mechanism study rather than a fresh translation; the latter is evaluated in Section~\ref{sec:evidence}.
 
 \subsection{The Request and the Orchestration Handoff}
 The request identifies the source routine, the candidate to inspect, the JAX target, the numerical policy and the allowed work. The actual state-machine runner delegates it to the translation component. Coordinator decisions are scripted in this experiment, while the translation workers make live NOOA inference calls. This distinction isolates the component integration from the separate problem of autonomous project planning.
@@ -221,11 +222,11 @@ The adversarial role then revises the arithmetic ordering. All nine accumulated 
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
 \node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightteal,text width=6.6cm,minimum height=.68cm] (smoke) at (0,0) {\textbf{Starting mutation: 4/4 smoke tests pass}\\No discrepancy in constant-field checks};
-\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightamber,text width=6.6cm,minimum height=.86cm,below=3mm of smoke] (architecture) {\textbf{Architecture: propose executable probes}\\1/4 fails numerically; physical checks pass\\Maximum flux error: $7.97\times10^{-3}$};
-\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightamber,text width=6.6cm,minimum height=.68cm,below=3mm of architecture] (validation) {\textbf{Validation: expand the test suite}\\Same counterexample persists: 1/8 fails};
-\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightteal,text width=6.6cm,minimum height=.68cm,below=3mm of validation] (repair) {\textbf{Adversarial: revise arithmetic order}\\0/9 fails; recorded maximum error is zero};
-\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightteal,text width=6.6cm,minimum height=.68cm,below=3mm of repair] (repository) {\textbf{Repository: retain and probe the repair}\\0/13 fails; candidate bytes unchanged};
-\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=ink,text=white,text width=6.6cm,minimum height=.68cm,below=3mm of repository] (final) {\textbf{Independent final evaluation: 128/128 pass}\\Acceptance returned to the stateful orchestrator};
+\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightamber,text width=6.6cm,minimum height=.86cm,below=5mm of smoke] (architecture) {\textbf{Architecture: propose executable probes}\\1/4 fails numerically; physical checks pass\\Maximum flux error: $7.97\times10^{-3}$};
+\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightamber,text width=6.6cm,minimum height=.68cm,below=5mm of architecture] (validation) {\textbf{Validation: expand the test suite}\\Same counterexample persists: 1/8 fails};
+\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightteal,text width=6.6cm,minimum height=.68cm,below=5mm of validation] (repair) {\textbf{Adversarial: revise arithmetic order}\\0/9 fails; recorded maximum error is zero};
+\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=lightteal,text width=6.6cm,minimum height=.68cm,below=5mm of repair] (repository) {\textbf{Repository: retain and probe the repair}\\0/13 fails; candidate bytes unchanged};
+\node[box,font=\sffamily\footnotesize,inner sep=5pt,fill=ink,text=white,text width=6.6cm,minimum height=.68cm,below=5mm of repository] (final) {\textbf{Independent final evaluation: 128/128 pass}\\Acceptance returned to the stateful orchestrator};
 \draw[arr] (smoke.south)--(architecture.north); \draw[arr] (architecture.south)--(validation.north);
 \draw[arr] (validation.south)--(repair.north); \draw[arr] (repair.south)--(repository.north);
 \draw[arr] (repository.south)--(final.north);
@@ -239,63 +240,61 @@ The component returns a result identifying the request, execution status, candid
 
 This example exercises four sequential role-conditioned workers using the same language model. It does not exercise all seven GEOS roles, concurrent agent execution or autonomous planning. The implemented contribution is the connection among delegation, structured inter-agent communication, executed feedback and a recorded outcome. Full trial outcomes and interface failures remain in Appendix~\ref{app:results}.
 
-\section{Demonstration Evidence}\label{sec:evidence}
-\subsection{Translation Workflows on GEOS Routines}
+\section{Experimental Results}\label{sec:evidence}
+\subsection{Translation Acceptance Across Workflows}
 The main evaluation comprises 28 trials across five related FV3 tasks, translating Fortran to JAX under predefined numerical checks. Each workflow uses the same source and scientific criteria for a given task. Table~\ref{tab:results} reports all outcomes and measured inference effort. Numerical repair, self-review and specialist review each accept seven of seven translations; one-shot generation accepts three of seven. The latter includes a numerical rejection, a runtime error and two supervision timeouts. Both timed-out candidates pass unchanged in separate audits, without replacing their original outcomes.
 
 \begin{table}[t]
 \centering\small
-\caption{Workflow acceptance and measured inference effort. C1: 16-trial comparison; C2: 12-trial extension. Aggregate counts are descriptive; the inspection deadlines differ.}
+\caption{Translation acceptance across seven task and repetition blocks. The groups were conducted in two phases with different inspection deadlines; totals are descriptive rather than a pooled success-rate estimate.}
 \label{tab:results}
-\begin{tabular}{lrrrr}
-\toprule Workflow & C1 & C2 & Calls & Tokens \\
+\begin{tabular}{lrr}
+\toprule Workflow & Accepted & Agent calls \\
 \midrule
-One shot & 1/4 & 2/3 & 7 & 190,555 \\
-Numerical repair & 4/4 & 3/3 & 9 & 265,961 \\
-Self-review & 4/4 & 3/3 & 28 & 755,827 \\
-Specialist team & 4/4 & 3/3 & 32 & 916,640 \\
+One shot & 3/7 & 7 \\
+Numerical repair & 7/7 & 9 \\
+Self-review & 7/7 & 28 \\
+Specialist team & 7/7 & 32 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-These observations show that the infrastructure can run different agent configurations through the same evaluation process and retain both successful and unsuccessful outcomes. They do not establish a causal benefit of the external orchestrator, which is common to the trials. The comparative results are descriptive: the tasks are related, repetitions are limited and inference effort differs. Appendix~\ref{app:results} retains the task-level results, costs and before/after review comparisons.
+Feedback-based workflows produced acceptable code for all seven evaluated blocks, while one-shot generation did so for three. Specialist review matched the simpler numerical-repair workflow on acceptance while using substantially more calls. Thus the study supports the value of executable feedback in these tasks; it does not show that multiple specialist roles are superior to a strong single-agent repair baseline. The orchestrator was common to all workflows, so these data do not isolate its causal contribution. Task-level outcomes, token use and timing are retained in Appendix~\ref{app:results}.
 
-An additional, separately registered PPM demonstration makes the full translation handoff concrete (Fig.~\ref{fig:fresh-ppm}). Starting from the pinned GEOS \code{tp\_core.F90} source, the APL state-machine runner delegates a new JAX translation through NOOA: the repository role generates a candidate, validation and adversarial roles identify indexing problems, and the repository role revises before execution. The first evaluated candidate passes all 1,368 development cases and all 1,368 held-out cases, with maximum held-out absolute error $1.19\times10^{-7}$ in single precision and zero in double precision. A separate, zero-model-call, post-hoc development audit finds that the unchanged candidate \emph{before} critique failed 24 of 1,368 cases, whereas the reviewed revision passed the same suite. This measures an improvement within one candidate lineage; the initial candidate was not tested during the registered run, and the audit cannot establish what a single agent would have done with feedback. The run records four physical inference calls, 151,854 reported input and output tokens, and 304.2 seconds of total workflow time including source inspection and evaluation. Its candidate, role responses, call receipts, frozen registration, numerical reports, post-hoc audit and a hash-checked handoff visualization are retained in the companion GEOS repository under \code{ppm-orchestration-demo-20261016}. The visualization follows logical handoff order; it does not infer missing per-message timestamps. Source inspection was performed by the supervising assistant, not an independent human reviewer. This successful run is outside the 28-trial comparison and supplies an inspectable end-to-end example, not an estimate of multi-agent superiority or full-model GEOS fidelity.
+A separate GEOS PPM case demonstrates the complete source-to-JAX handoff (Fig.~\ref{fig:fresh-ppm}). The state-machine runner delegated the pinned Fortran routines to ATOM-Translate. A repository agent generated JAX code; validation and adversarial agents identified indexing risks; and the repository agent revised the candidate. The revised code passed all 1,368 development and 1,368 held-out comparisons, with maximum held-out error $1.19\times10^{-7}$ in single precision and zero in double precision. A retrospective evaluation of the unchanged initial code found 24 development failures. This within-lineage comparison suggests the critiques were useful, but it cannot establish what a single agent would have done with the same feedback. This case is separate from the 28-trial comparison and does not establish full-model fidelity.
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,fill=ink!5,text width=2.05cm,minimum height=1.15cm] (source) at (-6.0,0) {\textbf{GEOS source}\\Pinned \code{xppm/yppm}};
-\node[box,fill=lightteal,text width=2.05cm,minimum height=1.15cm] (initial) at (-3.25,0) {\textbf{Repository role}\\Initial JAX candidate};
-\node[box,fill=lightamber,text width=2.25cm,minimum height=1.15cm] (reviews) at (-0.28,0) {\textbf{Two critiques}\\Validation + adversarial\\Indexing defects};
-\node[box,fill=lightteal,text width=2.05cm,minimum height=1.15cm] (revision) at (2.75,0) {\textbf{Repository role}\\Revised candidate};
-\node[box,fill=ink,text=white,text width=2.5cm,minimum height=1.15cm] (accepted) at (5.85,0) {\textbf{Independent checks}\\Development 1,368/1,368\\Held-out 1,368/1,368};
+\node[box,inner sep=4pt,fill=ink!5,text width=2.0cm,minimum height=1.15cm] (source) at (-6,0) {\textbf{GEOS source}\\Pinned \code{xppm/yppm}};
+\node[box,inner sep=4pt,fill=lightteal,text width=2.0cm,minimum height=1.15cm] (initial) at (-3,0) {\textbf{Repository role}\\Initial JAX candidate};
+\node[box,inner sep=4pt,fill=lightamber,text width=2.0cm,minimum height=1.15cm] (reviews) at (0,0) {\textbf{Two critiques}\\Validation + adversarial\\Indexing defects};
+\node[box,inner sep=4pt,fill=lightteal,text width=2.0cm,minimum height=1.15cm] (revision) at (3,0) {\textbf{Repository role}\\Revised candidate};
+\node[box,inner sep=4pt,fill=ink,text=white,text width=2.35cm,minimum height=1.15cm] (accepted) at (6,0) {\textbf{Independent checks}\\Development 1,368/1,368\\Held-out 1,368/1,368};
 \draw[arr] (source.east)--(initial.west); \draw[arr] (initial.east)--(reviews.west); \draw[arr] (reviews.east)--(revision.west); \draw[arr] (revision.east)--(accepted.west);
-\node[box,dashed,fill=ink!3,text width=4.2cm,minimum height=.75cm] (audit) at (-3.25,-2.05) {\textbf{Post-hoc audit of unchanged initial bytes}\\Development: 24/1,368 cases fail};
+\node[box,dashed,fill=ink!3,text width=4.2cm,minimum height=.75cm] (audit) at (-3,-2.05) {\textbf{Retrospective check of initial candidate}\\Development: 24/1,368 cases fail};
 \draw[arr,dashed] (initial.south)--(audit.north);
 \end{tikzpicture}
 \caption{Observed source-to-JAX PPM translation through the stateful orchestration handoff. The dashed branch is a separate post-hoc evaluation, not feedback available during the registered run. The reviewed revision passed both frozen splits; one candidate lineage does not establish a population-level advantage of multi-agent work.}
 \label{fig:fresh-ppm}
 \end{figure*}
 
-\subsection{Acceleration as a Measured Hypothesis}
-A separately registered follow-up placed CPU acceleration in the initial APL orchestration objective and repeated the GEOS \code{xppm/yppm} translation from the pinned Fortran source. RepositoryAgent generated and revised one JAX module after ValidationAgent and AdversarialAgent critiques. The first evaluated module passed all 1,368 development comparisons. AccelerationAgent then proposed a distinct source revision, which passed the same development split and all 1,368 held-out comparisons (maximum absolute error $2.38\times10^{-7}$ for float32 and $4.44\times10^{-16}$ for float64). The five role calls consumed 195,196 reported input and output tokens; the complete workflow took 324.4~s, including source inspection and numerical evaluation. This single additional run is outside the 28-trial comparison.
-
-Numerical acceptance alone does not establish acceleration. We compared the two JAX versions with the original compiled Fortran routines on the same resident inputs. The benchmark excludes process launch and compilation from steady timings, warms and synchronizes JAX calls, and records first-call time separately. It covers two small CPU tile sizes, both directions and both precisions. Because the first two measurements disagreed on whether the proposed optimization helped, we registered a zero-model-call sensitivity check that alternated candidate order across six independent runs. The median run-level geometric-mean baseline/optimized ratio is 1.03, but individual run ratios span 0.95--1.12 (Fig.~\ref{fig:acceleration}). The proposed change therefore has no dependable measured gain in this setting. On these cases, optimized JAX is approximately 5--11 times slower than in-process Fortran. Neither outcome predicts larger GEOS grids, GPU behavior or integrated model performance. The result demonstrates that ATOM-Translate can carry an acceleration proposal through orchestration, preserve both code versions and reject an unsupported performance claim. PerformanceAgent did not participate in this trial; the subsequent, separately registered study below uses a measured profile before proposing a revision.
+\subsection{Why Validation Must Include Performance}
+In an initial acceleration case, the optimization role revised a numerically accepted JAX translation. Both versions passed the held-out numerical checks. Yet six order-balanced CPU timing runs yielded baseline-to-revision ratios from 0.95 to 1.12, crossing parity (Fig.~\ref{fig:acceleration}). The median ratio was 1.03, too small and unstable to support a reliable speedup claim; both JAX versions were slower than compiled Fortran on these small tiles. This negative result changed the next experiment: performance measurements, rather than a generic request to optimize, became the input to a profile-guided revision. The case shows why a translation pipeline must distinguish numerical acceptance from acceleration.
 
 \begin{figure*}[t]
 \centering
 \begin{minipage}{0.47\textwidth}
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,fill=lightblue,text width=1.55cm,minimum height=1.05cm] (src) at (0,0) {\textbf{Fortran}\\Pinned source};
-\node[box,fill=lightteal,text width=1.55cm,minimum height=1.05cm] (base) at (2.15,0) {\textbf{JAX baseline}\\Development pass};
-\node[box,fill=lightamber,text width=1.55cm,minimum height=1.05cm] (agent) at (4.3,0) {\textbf{Acceleration}\\Agent proposal};
-\node[box,fill=lightteal,text width=1.55cm,minimum height=1.05cm] (valid) at (6.45,0) {\textbf{New JAX}\\Held-out pass};
+\node[box,inner sep=3pt,fill=lightblue,text width=1.45cm,minimum height=1.05cm] (src) at (0,0) {\textbf{Fortran}\\Pinned source};
+\node[box,inner sep=3pt,fill=lightteal,text width=1.45cm,minimum height=1.05cm] (base) at (2.2,0) {\textbf{JAX baseline}\\Development pass};
+\node[box,inner sep=3pt,fill=lightamber,text width=1.45cm,minimum height=1.05cm] (agent) at (4.4,0) {\textbf{Acceleration}\\Agent proposal};
+\node[box,inner sep=3pt,fill=lightteal,text width=1.45cm,minimum height=1.05cm] (valid) at (6.6,0) {\textbf{New JAX}\\Held-out pass};
 \draw[arr] (src.east)--(base.west);
 \draw[arr] (base.east)--(agent.west);
 \draw[arr] (agent.east)--(valid.west);
-\node[note,text width=7.6cm] at (3.2,-1.3) {Five recorded model calls; both candidate hashes and independent numerical outcomes retained};
+\node[note,text width=7.6cm] at (3.3,-1.3) {Both versions pass numerical checks; timing decides whether the revision accelerates};
 \end{tikzpicture}
 \end{minipage}\hfill
 \begin{minipage}{0.50\textwidth}
@@ -314,28 +313,28 @@ Numerical acceptance alone does not establish acceleration. We compared the two 
 \label{fig:acceleration}
 \end{figure*}
 
-\subsection{An Outcome-Informed Fortran-Parity Demonstration}
-A later, separately registered sequence tested whether the integrated workflow could translate the pinned \code{xppm/yppm} source anew and reach a measured Fortran performance target. The first no-seed run produced two JAX candidates, but 416 and 402 of 1,368 development cases failed, respectively; it never entered the timing stage. A post-hoc diagnostic isolated one precision error: both candidates rounded literal coefficients through float32 even when the independent float64 oracle was compiled with \code{-fdefault-real-8} and \code{-fdefault-double-8}. Altering that conversion in a diagnostic copy passed the development suite, but that manually changed copy is not counted as an agent result. An intermediate follow-up was stopped when its registration was found to omit the Fortran profiler at dispatch. Its numerically passing draft is retained as an interrupted implementation check, not a performance trial.
+\subsection{Profile-Guided Translation from Fortran to JAX}
+A subsequent experiment asked whether a fresh JAX translation of the GEOS \code{xppm/yppm} routines could both preserve tested numerical behavior and outperform compiled Fortran on a specified CPU workload. The first attempt failed hundreds of double-precision development comparisons. Diagnosis showed that literal coefficients had been rounded through single precision before use in double precision. This failure informed a new request that stated the Fortran compiler-precision rule but provided no previous JAX candidate. The resulting translation passed the development suite after repository generation and validation and adversarial critiques.
 
-The corrected follow-up, \code{ppm-fresh-fortran-precision-20261017c}, again supplied no JAX seed. Its request stated the observed compiler-precision rule without supplying earlier candidate code. RepositoryAgent generated and revised a fresh module after ValidationAgent and AdversarialAgent reviews; the first executed draft passed all 1,368 development cases. A four-block, order-balanced comparison then measured its worst registered 512$\times$128 Fortran/JAX ratio at 0.334. PerformanceAgent received that profile and identified a bounded simplification of the order-9 array path. AccelerationAgent proposed one distinct revision. It passed all 1,368 development cases and the eight independent profiling-case checks. The conservative ratio for the four primary 512$\times$128 conditions across all four paired blocks rose to 1.526, exceeding the preregistered 1.01 target (Fig.~\ref{fig:fortran-parity}). All 1,368 held-out cases then passed, with maximum absolute error $2.38\times10^{-7}$. The run recorded seven physical inference calls, 254,748 reported tokens and 449.6~s including source inspection and evaluation. Table~\ref{tab:ppm-roles} identifies the GEOS methods that produced those responses; neither the APL coordinator nor the independent evaluators are counted as GEOS model agents.
+Passing tests did not make the new code fast. For the larger $512\times128$ tiles, its worst registered Fortran-to-JAX timing ratio was 0.334. PerformanceAgent interpreted the measured profile and suggested a bounded simplification; AccelerationAgent proposed a distinct implementation. The revision passed all 1,368 development and 1,368 held-out comparisons. Across four order-balanced timing blocks, the least favorable of the four primary large-tile conditions achieved a ratio of 1.526, exceeding the registered 1.01 target (Fig.~\ref{fig:fortran-parity}). Smaller $256\times64$ tiles remained slower than Fortran. These are steady component timings with resident inputs, not whole-model or GPU measurements. Table~\ref{tab:ppm-roles} shows the roles that contributed to this sequence.
 
-After APL recorded the terminal result, it delegated a seventh inference call to \code{EvidenceCuratorAgent.propose\_lesson}. The curator's \emph{observed} proposal targets the future generation role: interpret unkinded Fortran \code{REAL} constants at the active compiler precision, construct float64 JAX constants without a float32 intermediate, and check both precisions against separately compiled Fortran oracles before timing. It cites the completed optimization and numerical-validation JSON files by verified identifiers and hashes. The proposal explicitly warns that passing 1,368 held-out cases does not prove the precision rule caused acceptance, nor does the measured speedup follow from that rule. It was stored as a staged, unapproved lesson; neither current agent code nor a subsequent translation was changed by this run.
+After the terminal evaluation, the optional EvidenceCuratorAgent analyzed the completed numerical and performance records. Its proposal distilled the precision lesson: Fortran \code{REAL} constants must be interpreted at the active compiler precision, so double-precision JAX constants should not pass through a single-precision intermediate. The curator also recommended comparison against independently compiled references in both precisions. It explicitly did \emph{not} attribute the observed speedup to this precision rule or claim that the rule alone caused numerical acceptance. The cited lesson remains staged for human review; it has not yet been used to change a later agent run. This example demonstrates the capture stage of continual improvement, while a subsequent controlled study is needed to demonstrate its benefit.
 
 \begin{table*}[t]
 \centering
-\caption{Recorded GEOS methods in the fresh no-seed PPM run. The methods are identified from saved, hash-checked NOOA role responses; the post-run curator is a registered GEOS delegate. APL coordination, candidate inspection and deterministic checks are separate actions.}
+\caption{Agent contributions in the profile-guided GEOS case. The curator acts only after independent evaluation; orchestration and numerical testing are separate from these model-agent roles.}
 \label{tab:ppm-roles}
 \footnotesize
-\begin{tabular}{p{5.25cm}p{4.5cm}p{6.3cm}}
+\begin{tabular}{p{3.4cm}p{5.8cm}p{6.8cm}}
 \toprule
-GEOS class and method & Observed action & Saved evidence \\
+Agent role & Contribution & Evaluation or retained evidence \\
 \midrule
-\code{RepositoryAgent}\newline\code{.translate} (two calls) & Generate, then revise JAX source & Generated and revised candidate hashes; reviewer feedback \\
-\code{ValidationAgent}\newline\code{.review\_translation} & Critique boundary and numerical risks & Typed review linked to initial candidate \\
-\code{AdversarialAgent}\newline\code{.review\_translation} & Challenge indexing assumptions & Counterexamples proposed; no numerical execution by agent \\
-\code{PerformanceAgent}\newline\code{.review\_translation\_performance} & Interpret measured baseline & Four paired timing blocks; bounded optimization suggestion \\
-\code{AccelerationAgent}\newline\code{.optimize\_translation} & Propose one optimized revision & Distinct source hash; later independent numerical and timing results \\
-\code{EvidenceCuratorAgent}\newline\code{.propose\_lesson} & Stage future precision guidance & Cited optimization and validation records; unapproved lesson \\
+RepositoryAgent & Generated and revised the source-to-JAX translation. & Candidate versions and numerical comparisons. \\
+ValidationAgent & Examined boundary and numerical risks. & Critique preserved with the generated code. \\
+AdversarialAgent & Challenged indexing assumptions and proposed counterexamples. & Critique preserved; tests executed separately. \\
+PerformanceAgent & Interpreted measured baseline timings. & Profile and bounded optimization hypothesis. \\
+AccelerationAgent & Proposed a distinct performance revision. & Independent numerical and paired timing results. \\
+EvidenceCuratorAgent & Proposed a precision lesson after completion. & Cited, staged guidance awaiting human approval. \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -373,65 +372,57 @@ The smaller 256$\times$64 tiles remained slower than Fortran in every measured c
 \end{figure*}
 
 \subsection{Repair Studies and Interface Qualification}
-Three separate eight-trial studies examine shared proposals and agent-requested tests. The initial pilot accepts three trials and exposes five interface failures; it supplies the worked example in Section~\ref{sec:example}. A replication after interface corrections accepts seven of eight trials, retaining one transport failure. A subsequent controlled-defect study accepts all eight trials, with four paired single-agent/team ties. These studies test communication, evidence propagation and repair under recorded conditions; they are not additional independent model translations. Their separate registrations, all failures and subsequent software corrections are preserved in Appendix~\ref{app:results}.
+Three small repair studies examined whether agents could share proposed tests and their results. The initial study exposed interface failures: some constraints were enforced by the tool but absent from the agent-visible description, and some failed tests could not be mapped back to their input parameters. After interface corrections, seven of eight cases completed successfully. A further study of interacting, deliberately introduced defects accepted all eight cases, with matched single-agent and specialist-team outcomes. These studies show why agent communication must carry executable, interpretable evidence. They do not add independent translations or establish a team advantage. The designs and complete outcomes appear in Appendix~\ref{app:results}.
 
-\subsection{Reproducing the Orchestration Connection Without Inference}
-An offline example provides a smaller way to inspect the integration. It uses the pinned state-machine runner, a scripted coordinator and a fixed JAX implementation of a Fortran vector operation. A deliberately unsupported success claim is rejected before delegation; the evaluated implementation is accepted; retrieving the completed request returns the unchanged result. Reproduction for this manuscript recorded one rejected unsupported claim, zero maximum numerical error and unchanged completed-result retrieval. This is an integration check with no language-model calls, not another GEOS translation trial. The reproduction record and commands accompany the manuscript.
+\subsection{Orchestration as an Experimental Boundary}
+An offline control exercised the same state-machine handoff without model inference. It rejected an unsupported success claim, accepted a numerically checked implementation and retrieved the unchanged terminal result on repetition. This control does not add a translation success; it tests whether the orchestrator can distinguish a completed action from an accepted scientific result. The accompanying tutorial lets readers inspect the complete GEOS handoff and reproduce the recorded numerical and timing analyses before starting a new translation.
 
-The GEOS repository also supplies an operator tutorial for the full PPM example. Without inference, a reader can verify the published artifact hashes, regenerate the eight-case timing summary and play a 14-step handoff timeline. Each model action identifies the \code{geos\_agents.agents} class and method saved in its response; APL and deterministic-tool actions occupy separate lanes. To conduct a new translation, the tutorial freezes a new registration, launches the actual APL handoff, requires a hash-bound source inspection before executing each candidate, and exports a new result without copying private orchestration code or oracle arrays. This is a procedure for a new experiment, not a replay of the reported model responses or a guarantee of the same performance outcome.
-
-\section{Reuse, Scope and Implications}\label{sec:discussion}
-\subsection{Extending the Translation Component}
+\section{Discussion}\label{sec:discussion}
+\subsection{From a GEOS Demonstration to a Nexus Capability}
 ATOM-Translate separates three choices: the scientific model being translated, the target programming environment, and the language model used by the agents. A new scientific-model adapter must identify the source, its dependencies, the input/output interface and the criteria used to evaluate changes. A target-language adapter must supply the build or execution procedure and account for array layout and numerical precision. NOOA connects the chosen agent roles to the configured inference client. These responsibilities can evolve separately while sharing request handling and evidence records.
 
 Figure~\ref{fig:reuse} distinguishes evaluated functionality from extension points. GEOS-to-JAX is the tested application. Existing ECCO, ModelE and LIS adapters are synthetic interface demonstrations, and ISSM remains prospective. Julia and CUDA require their own execution and numerical qualification. This separation offers a practical way for model teams to reuse the surrounding infrastructure without treating another model's acceptance criteria as their own.
 
 The broader ATOM project also aims to orchestrate code translation agents, a GEOS CF emulator and a Noah-MP emulator. Those emulator workflows are outside this paper's evaluation. The contribution here is a translation capability that can participate in such coordination and return an inspectable result. Determining whether reuse reduces development effort or increases scientific confidence will require experience with additional model teams and tasks. Integrated dynamical-core benchmarks, such as Held--Suarez experiments~\cite{held}, offer a later level of GEOS assessment beyond the routine tests reported here.
 
-The post-run curator adds a second kind of reuse: lessons about \emph{how} an agent should approach a later translation, derived from recorded successes or failures. In this study, the precision lesson is specific to the GEOS Fortran build and JAX target. A later ECCO, ModelE, LIS, ISSM, Julia or CUDA task would need its own evidence and review before inheriting it. The implemented approval and versioning boundary provides a way to compare a future role with and without guidance under the same held-out policy; the present study does not report that comparison. Knowledge transfer is a research opportunity made explicit by the architecture, not an observed cross-model effect.
+The optional curator adds a second kind of reuse: improvement of the agents themselves. A completed translation can yield a documented rule for generation, validation or acceleration. Such guidance should be scoped to the conditions that produced it, reviewed by scientists and evaluated in a later task against unchanged acceptance criteria. The precision lesson here is specific to the GEOS Fortran build and JAX target; applying it to ECCO, ModelE, LIS, ISSM, Julia or CUDA would require new evidence. A future with-versus-without-guidance study can test whether curation reduces errors or effort. This prospective comparison is the bridge between an evidence archive and a scientifically defensible claim of continual improvement.
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[note,font=\sffamily\small\bfseries] at (-5.3,0) {MODEL KNOWLEDGE};
-\node[note,font=\sffamily\small\bfseries,text width=4.3cm] at (0,0) {SHARED TRANSLATION\\CAPABILITY};
-\node[note,font=\sffamily\small\bfseries] at (5.3,0) {TARGET ENVIRONMENT};
-\node[box,fill=lightteal,text width=3.7cm,minimum height=1.2cm] (geos) at (-5.3,-1.4) {\textbf{GEOS / FV3}\\Source + test cases\\Evaluated in this paper};
-\node[box,text width=3.7cm,minimum height=1.2cm] (other) at (-5.3,-3.25) {\textbf{ECCO / ModelE / LIS}\\Synthetic interface examples\\Model validation remains};
-\node[box,dashed,text width=3.7cm,minimum height=1.2cm] (issm) at (-5.3,-5.1) {\textbf{ISSM and future models}\\Model-owner criteria\\Prospective adapters};
-\node[box,fill=ink,text=white,text width=4.0cm,minimum height=2.8cm] (core) at (0,-3.05) {\textbf{ATOM-Translate}\\[5pt]Common request and result\\Task-selected agent roles\\NOOA reasoning interface\\Evaluation and saved evidence};
-\node[box,fill=lightteal,text width=3.7cm,minimum height=1.2cm] (jax) at (5.3,-1.4) {\textbf{JAX}\\CPU execution\\Evaluated in this paper};
-\node[box,dashed,text width=3.7cm,minimum height=1.2cm] (future) at (5.3,-3.55) {\textbf{Julia / CUDA}\\Target-specific execution\\Future qualification};
-\draw[arr] (geos.east)--(core.north west);
-\draw[arr] (other.east)--(core.west);
-\draw[arr,dashed] (issm.east)--(core.south west);
-\draw[arr] (core.north east)--(jax.west);
-\draw[arr,dashed] (core.east)--(future.west);
-\node[box,fill=purple!10,text width=14.5cm,font=\sffamily\footnotesize] at (0,-6.65) {\textbf{Language-model choice is separate from the scientific model and target language}\\NOOA connects agent roles to interchangeable inference clients. One configured model is used in the reported experiments.};
-\node[note,font=\sffamily\scriptsize] at (0,-7.55) {Green: evaluated application \qquad Blue: interface demonstration \qquad Dashed: prospective extension};
+\node[note,font=\sffamily\small\bfseries] at (-5.25,0) {SOURCE MODEL};
+\node[note,font=\sffamily\small\bfseries] at (0,0) {SHARED METHOD};
+\node[note,font=\sffamily\small\bfseries] at (5.25,0) {TARGET LANGUAGE};
+\node[box,inner sep=5pt,fill=lightteal,text width=3.25cm,minimum height=1.45cm] (geos) at (-5.25,-1.9) {\textbf{GEOS / FV3}\\Fortran source and scientific checks};
+\node[box,inner sep=5pt,fill=ink,text=white,text width=3.7cm,minimum height=1.45cm] (core) at (0,-1.9) {\textbf{ATOM-Translate}\\Orchestrated agents and independent evidence};
+\node[box,inner sep=5pt,fill=lightteal,text width=3.25cm,minimum height=1.45cm] (jax) at (5.25,-1.9) {\textbf{JAX}\\Validated CPU component};
+\draw[arr] (geos.east)--(core.west);
+\draw[arr] (core.east)--(jax.west);
+\node[box,inner sep=5pt,dashed,text width=3.25cm,minimum height=1.2cm] at (-5.25,-4.3) {\textbf{Other Nexus models}\\ECCO, ModelE, LIS, ISSM};
+\node[box,inner sep=5pt,dashed,text width=3.7cm,minimum height=1.2cm] at (0,-4.3) {\textbf{Model-specific qualification}\\New source and acceptance criteria};
+\node[box,inner sep=5pt,dashed,text width=3.25cm,minimum height=1.2cm] at (5.25,-4.3) {\textbf{Other targets}\\Julia, CUDA and successors};
+\node[note,font=\sffamily\scriptsize,text width=14.7cm] at (0,-5.55) {Solid arrows: evaluated GEOS-to-JAX path. Dashed boxes: extension points requiring their own scientific and performance evidence.};
 \end{tikzpicture}
-\caption{How the translation component can be reused. Model-specific knowledge and evaluation criteria enter through one side; target-language execution is supplied through the other. Agent coordination and evidence records remain shared. GEOS-to-JAX is the evaluated application. Synthetic adapters and prospective extensions are shown explicitly so that interface reuse is not confused with completed model translation. Emulator orchestration belongs to the broader ATOM project, outside this translation pathway.}
+\caption{The reusable translation hypothesis. GEOS-to-JAX is the evaluated application. Reusing the method for another Nexus model or target language requires new model-owned checks and target-specific qualification; the lower row is not a completed translation result.}
 \label{fig:reuse}
 \end{figure*}
 
-\subsection{Scope and Limitations}
-The sample covers five related tasks from one model family; PPM axes and reused limiter dependencies are not independent model replications. The principal comparison has two repetitions per arm and task, and the extension has one. The extension was designed after observing the principal comparison. These samples cannot establish GEOS-wide reliability, a complexity interaction, or equivalence among workflows. All roles share one mutable model alias. Prompt lengths, realized token costs and inspection deadlines differ; call ceilings do not constitute matched compute.
+\subsection{Limits of Inference}
+The comparative tasks are related routines from one model family, with few repetitions and different realized inference costs. The results describe the observed workflows; they do not estimate GEOS-wide reliability or a causal advantage of specialist agents. The outcome-informed performance case is one translation lineage on one CPU host. Its larger-tile speedup excludes compilation, data movement and full-model coupling, while smaller tiles remain slower than Fortran. A matched single-agent performance experiment and larger hardware study are needed to assess the generality of this result.
 
-Input separation restricts experiment feedback but cannot exclude training exposure to public source. The recorded historical studies have separate deviations and are not pooled here. Candidate isolation blocks tested accesses but is not a security proof; the unverified hard RAM bound requires disclosed supervision. Source inspection by the supervising assistant is not independent human scientific review. Runtime exceptions terminate the frozen backend rather than entering numerical repair, so the comparison also reflects that implementation choice. The arithmetic mutation and six paired replays are explicitly post-hoc mechanism audits, not additional independent agent trials. The follow-up studies were registered before their own inference but designed after earlier outcomes. Their authored mutations share one transport implementation and reuse the earlier final split; one observation per workflow and case cannot identify a population-level specialization effect. The corrected-interface pilot also changes software between registrations, so its higher acceptance is not a randomized estimate of the effect of a particular fix.
-
-Finally, matching a Fortran implementation can preserve defects in that implementation. Independent invariants reduce this risk for selected properties, but the present checks are not a complete specification of the underlying physics. The new Fortran-parity result uses one outcome-informed translation lineage, a selected 512$\times$128 CPU tile, resident inputs and four paired timing blocks on one host. It does not estimate success probability, establish a multi-agent causal effect or include compilation and transfer costs. Its smaller tiles remain below parity. The curator's single staged lesson is evidence of a functioning capture and review pathway, not an improvement in future accuracy, development effort or performance; no approved lesson was used in a later trial. Gradient correctness, accelerator performance, distributed execution, restart behavior, and long-horizon scientific equivalence require additional experiments. These limitations constrain the scope of the findings while leaving the integration and its recorded outcomes directly inspectable.
+Numerical agreement with the source is necessary here but cannot by itself establish scientific equivalence: the source may contain defects, and unit-level invariants do not represent long-term model behavior. Gradient behavior, distributed execution, restart behavior and integrated scientific tests remain future work. The curator generated one staged lesson, but no approved lesson was applied to a new task; claims about continual improvement must await that prospective test. These boundaries limit what the present evidence can establish while preserving the proposed workflow as a testable research program.
 
 \section{Conclusion}
-ATOM-Translate introduces a reusable code translation component for the ATOM project. It brings together an external stateful orchestrator, configurable AI-agent roles, numerical evaluation and persistent records of the work. The GEOS-to-JAX demonstrations exercise this integration and show that agents can exchange source context, propose changes, request tests and return evaluated translations through a common workflow.
+ATOM-Translate connects stateful scientific orchestration to model-aware code translation, independent evaluation and a retained record of how each candidate was produced. The GEOS-to-JAX experiments show that executable feedback can recover acceptable translations in tasks where one-shot generation fails. They also show that specialist review is not automatically superior to simpler repair. In a profile-guided case, an acceleration agent used measured results to produce a numerically accepted JAX revision faster than compiled Fortran on selected larger CPU tiles, while smaller tiles remained slower.
 
-The contribution is a foundation for coordinating translation work across model-specific applications. GEOS supplies the first evaluated use case, including a documented failure-to-correction sequence that reaches Fortran parity on selected CPU component tiles while preserving independent numerical checks. The same completed run produced a cited, staged lesson that a future, versioned agent may use after human review. This closes the \emph{recording and proposal} portion of an evidence-to-learning loop; a measured benefit from reusing the lesson is still to be established. The architecture leaves model knowledge, target-language support and acceptance criteria open to extension. This creates a path for connecting translation to ATOM's broader goals, including orchestration with GEOS CF and Noah-MP emulators and future work across the NASA Earth Modeling Nexus. Each extension will require its own evaluation. By preserving generated code, the record of its evaluation and a controlled path for reusing what was learned, ATOM-Translate supports informed decisions before investment in larger model-refactoring efforts.
+The optional EvidenceCuratorAgent extends the workflow beyond a single translation by converting completed evidence into a cited, reviewable lesson for future roles. The present study demonstrates lesson capture and staging, not a downstream gain from using it. This distinction defines a concrete next experiment: apply approved guidance to new translations under the same independent tests. For Nexus, the larger contribution is a way to explore refactoring of GEOS and, with model-specific qualification, other Earth system models while preserving the evidence needed for scientific judgment.
 
 \section*{Software, Evidence and Reproducibility}
 The implementation and retained experiment evidence are maintained in \url{https://github.com/NexusATOM/nexus-atom-translate} and \url{https://github.com/NexusATOM/nexus-atom-geos}. Both repositories are private at the time of this draft; access must be arranged before readers can run the accompanying instructions. The orchestration implementation is separately maintained in \code{JHUAPL-ATOM/Stateful-Orchestration}, pinned here to revision \code{69623c4e7aca}. It is not redistributed in the translation repositories.
 
 The reproduction guide distinguishes checking retained evidence without inference, running the offline orchestration example, replaying fixed candidates, and beginning a new model-generated translation. The GEOS operator tutorial documents the latter, including manual candidate inspection, exact agent-method attribution, export and visualization. Generating new candidates requires a configured inference client; a mutable model alias cannot guarantee identical future generations. The guide records software revisions, environment requirements and expected outputs without implying that all dependencies are publicly accessible.
 
-The main study identifiers are \code{fv3-role-comparison-v2} and \code{fv3-complexity-v1}; the shared-proposal studies are \code{fv3-mechanism-v1}, \code{fv3-mechanism-v2} and \code{fv3-compound-v2}. The separate Fortran-parity sequence is recorded under \code{ppm-fresh-fortran-20261017a} and \code{ppm-fresh-fortran-precision-20261017c}, including the failed first trial, the outcome-informed correction, exact candidate hashes, per-case timing blocks, a hash-checked interactive handoff view and the staged curator lesson. The interrupted \code{20261017b} dispatch is documented but excluded from the performance result. Exact source, responses, tests and terminal outcomes are indexed in \path{research_artifacts/TRANSLATION_EXPERIMENTS.md} in the GEOS repository. Earlier exploratory studies and the superseded, unexecuted compound-v1 registration remain separately identified.
+The GEOS research archive indexes the comparative translation study, repair controls, failed and corrected profile-guided attempts, exact candidate sources, numerical reports, paired timings, agent exchanges and staged curator lesson. Run identifiers and artifact checksums reside in that archive rather than the main narrative. The companion tutorial explains how to inspect the handoff and repeat the analysis; new model inference may produce different candidate code.
 
 \section*{AI Assistance and Attribution}
 The orchestration methodology is attributed to Millison et al.~\cite{state}; ATOM-Translate supplies the translation integration and evaluation described here. Candidate generation and critique used the recorded inference model. Software and manuscript development also used AI assistance. Supervising-assistant source inspections are recorded interventions, not independent human scientific review, and generated experimental candidates were not manually edited. Author identities, affiliations, contributions and final scientific approval remain to be supplied by the collaborating researchers.
@@ -484,7 +475,7 @@ The original Fortran oracle runs outside the candidate process. Candidates recei
 where $G$ denotes satisfied protocol/execution gates and $V_D,V_H$ denote development and held-out acceptance. A finite set of successful comparisons is not a proof of program equivalence. Distinct seeds, input dimensions and numerical fingerprints separate the two splits; only development feedback enters repair.
 
 \subsection{Registered Workflow Comparisons}
-The principal comparison, \code{fv3-role-comparison-v2}, contains 16 trials: PPM and \code{fillz}, four workflows, and two repetitions. The extension, \code{fv3-complexity-v1}, contains 12 trials: three additional tasks, the same workflows, and one repetition. The extension was selected after observing the first comparison, but its task definitions, evaluation code and trial order were frozen before extension generation. We report the cohorts separately and use their aggregate only descriptively.
+The principal comparison contains 16 trials: PPM and \code{fillz}, four workflows, and two repetitions. The extension contains 12 trials: three additional tasks, the same workflows, and one repetition. The extension was selected after observing the first comparison, but its task definitions, evaluation code and trial order were frozen before extension generation. We report the cohorts separately and use their aggregate only descriptively. Artifact identifiers are supplied by the companion reproduction guide.
 
 The workflows are: (1) one-shot generation with one candidate; (2) single-agent generation with numerical repair and at most two candidates; (3) generation, two general self-reviews and revision, with at most two candidate rounds; and (4) generation, ValidationAgent and AdversarialAgent reviews, and revision, also with at most two rounds. RepositoryAgent supplies generation and revision. The last two workflows share a four-call round structure; they differ in reviewer instructions. All roles use the same requested model and receive common source, interface, precision context and acceptance policy. This tests a subset of the seven-role architecture, not all roles acting together.
 
