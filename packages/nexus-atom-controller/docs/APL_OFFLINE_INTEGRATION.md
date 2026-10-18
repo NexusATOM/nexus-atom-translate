@@ -44,13 +44,11 @@ No pretense of broad grammar support: additional statements, renamed interfaces,
 
 ## Installation
 
-Use Python 3.12 or 3.13, GNU Fortran (`gfortran` on PATH), and the existing sibling checkouts. From the Nexus workspace:
+Use Python 3.12 or 3.13, GNU Fortran (`gfortran` on PATH), and this
+consolidated platform checkout. From `nexus-atom-translate`:
 
 ```bash
-python3 -m venv .translation-venv
-.translation-venv/bin/python -m pip install \
-  -e ./nexus-atom-core -e ./nexus-atom-hpc \
-  -e './nexus-atom-controller[dev,translation,apl-test]'
+python3 scripts/bootstrap.py --dev --jax
 ```
 
 The JAX CPU baseline is pinned to 0.8.0 and the APL example uses Pydantic AI 2.42.0. The private APL checkout is required only for the actual orchestration example/test. No APL source is included in this repository, and no credential is read or created by our demo.
@@ -59,11 +57,12 @@ The APL example uses commit `69623c4e7acaddea2e0f2db56873bf3bd81d621a`. It reads
 
 ## Run the actual APL integration without a model service
 
-From the workspace root, select a fresh output directory:
+From `nexus-atom-translate`, with the authorized APL checkout beside it,
+select a fresh output directory:
 
 ```bash
-.translation-venv/bin/python nexus-atom-controller/examples/translation/apl_demo.py \
-  --apl-checkout Stateful-Orchestration \
+.venv/bin/python packages/nexus-atom-controller/examples/translation/apl_demo.py \
+  --apl-checkout ../Stateful-Orchestration \
   --output /tmp/nexus-apl-jax-example
 ```
 
@@ -138,12 +137,12 @@ To qualify ECCO/ModelE or Julia, first add a small real case and independent che
 ## Benchmarks and tests
 
 ```bash
-# From the workspace root: fixture, failure, state and actual compiled-reference tests.
-.translation-venv/bin/python -m pytest nexus-atom-controller/tests/translation -q
+# From nexus-atom-translate: fixture, failure, state and compiled-reference tests.
+.venv/bin/python -m pytest packages/nexus-atom-controller/tests/translation -q
 
 # Opt in to the private APL integration test with your existing checkout.
-NEXUS_APL_CHECKOUT="$PWD/Stateful-Orchestration" \
-.translation-venv/bin/python -m pytest nexus-atom-controller/tests/translation -q
+NEXUS_APL_CHECKOUT="$(cd ../Stateful-Orchestration && pwd)" \
+.venv/bin/python -m pytest packages/nexus-atom-controller/tests/translation -q
 ```
 
 Without `NEXUS_APL_CHECKOUT`, only the private integration test skips. Without JAX or GNU Fortran the two real translation cases skip; such a run is not full fixture qualification. Nexus CI installs JAX and GNU Fortran, so it exercises correct and deliberately wrong compiled-reference cases. It cannot access the private APL repository by default. Local opt-in execution supplies that integration evidence without exporting APL source.

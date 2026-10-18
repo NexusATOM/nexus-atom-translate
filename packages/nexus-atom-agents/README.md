@@ -1,5 +1,3 @@
-> This package now lives in the [Nexus ATOM platform repository](../../README.md). Use the root installation instructions; historical multi-repository commands below are superseded.
-
 # Nexus ATOM Agents
 
 Runtime-neutral proposal generation and explicit capability routing. `AgentRuntime.execute(task, context, capabilities)` returns an `AgentResult` with proposal, rationale and reported usage. Agents cannot award scientific or software success.
@@ -22,18 +20,21 @@ API contract reference: [OpenAI Responses create](https://developers.openai.com/
 
 ## Install
 
-Python 3.12–3.13, Linux or macOS. The six packages are released together; they are not yet published to PyPI. Clone `nexus-atom-controller` and run its `scripts/bootstrap.py --directory ../NexusATOM` to clone the matching release and create a virtual environment. Use `--ref main --dev` for development. Existing checkouts are preserved.
-
-From a workspace containing all six repositories:
+Python 3.12–3.13, Git, and Linux or macOS. These packages are maintained
+inside the [ATOM-Translate platform repository](../../README.md), not in
+separate active repositories or on PyPI. From a new parent directory:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e ./nexus-atom-core -e ./nexus-atom-controller \
-  -e ./nexus-atom-agents -e ./nexus-atom-hpc -e ./nexus-atom-science -e ./nexus-atom-geos
+git clone https://github.com/NexusATOM/nexus-atom-translate.git
+cd nexus-atom-translate
+python3 scripts/bootstrap.py --dev
 .venv/bin/atom plugins
 ```
 
-Run package tests with `python -m pytest tests` after installing the `dev` extra and sibling dependencies. The GEOS legacy tests also require the `nooa` extra; GEOS integration tests require the controller. CI tests Python 3.12 and 3.13 and builds wheel/sdist artifacts. See the [architecture and implementation map](https://github.com/NexusATOM/nexus-atom-translate/blob/main/packages/nexus-atom-controller/docs/ARCHITECTURE.md).
+To include GEOS, clone [nexus-atom-geos](https://github.com/NexusATOM/nexus-atom-geos)
+beside this checkout and rerun `python3 scripts/bootstrap.py --dev --jax
+--geos ../nexus-atom-geos`. Run the platform checks with `.venv/bin/python
+scripts/test.py`. See the [current repository map](../../README.md).
 
 Apache-2.0. This is an independent implementation for model orchestration, not an official NASA model distribution or endorsement.
 

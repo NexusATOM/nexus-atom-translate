@@ -58,11 +58,11 @@ inspection and evaluation; it is not kernel performance. One trial per condition
 provides no statistical ranking. No artificial confidence intervals or new
 performance numbers were introduced.
 
-The built-in LaTeX compiler successfully compiles the standalone source. The PDF
-was exported with the existing Tectonic binary and the supplied IEEEtran class;
-all eight final pages were rendered and inspected. The current source/PDF hashes
-are recorded in `output/pdf/research-build.json`. The prior completion audit's
-three-page visual-review entry refers to the earlier manuscript version.
+The built-in LaTeX compiler successfully compiled this earlier standalone
+draft. Its eight-page PDF and build receipt were superseded by the current
+ATOM-Translate export and removed from the active output directory; the old
+draft remains recoverable from Git history. The prior completion audit's
+three-page visual-review entry refers to an even earlier manuscript version.
 
 
 ## ATOM-Translate architecture revision (2026-10-08)

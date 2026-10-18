@@ -1,13 +1,14 @@
 # ATOM-Translate research artifacts
 
-The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper
-with embedded references and five editable vector figures. The main text follows
-one recorded integration example; detailed protocols and comparisons are in
-appendices. Authorship is
-unassigned at the user's request; no venue or page limit is imposed. The existing
-LaTeX editor compiles this file directly. The exported
-[review PDF](../../output/pdf/atom-translate-paper.pdf) has an adjacent receipt
-binding its source and PDF hashes. Nothing has been submitted or sent.
+The current manuscript is [paper.tex](paper.tex), a standalone IEEE-format paper.
+Authorship is unassigned at the user's request; no venue or page limit is
+imposed. The existing LaTeX editor compiles this file directly. The exported
+[review PDF](../../output/pdf/atom-translate-paper.pdf) and its adjacent receipt
+are an **earlier source snapshot**: the receipt's source hash does not match
+the current `paper.tex`. Re-export and inspect a PDF before distributing it as
+the current manuscript. The [Word export](../../output/docx/atom-translate-paper.docx)
+was produced with that earlier PDF and should likewise be regenerated before
+being described as the current paper. Nothing has been submitted or sent.
 
 The current preprint introduces a reusable translation component: external
 orchestration delegates tasks, configurable agents contribute code and review,

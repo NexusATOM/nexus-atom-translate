@@ -4,22 +4,18 @@ Run `atom demo` to see the orchestration loop without GEOS, a GPU, a scheduler a
 
 ## Install
 
-The full workspace gives you all packages and model examples:
+The consolidated platform checkout installs all five shared packages:
 
 ```bash
-git clone https://github.com/NexusATOM/nexus-atom-controller.git
-python3 nexus-atom-controller/scripts/bootstrap.py --directory NexusATOM --ref main
-source NexusATOM/.venv/bin/activate
+git clone https://github.com/NexusATOM/nexus-atom-translate.git
+cd nexus-atom-translate
+python3 scripts/bootstrap.py --dev
+source .venv/bin/activate
 ```
 
-Use Python 3.12 or 3.13. This creates an isolated virtual environment. The release default is `v0.1.0`; `--ref main` selects current development. The packages are on GitHub, not published to PyPI.
-
-A minimal checkout needs only Core, Controller, HPC and Science. Clone those four repositories beside each other, create a virtual environment and install them together:
-
-```bash
-python -m pip install -e ./nexus-atom-core -e './nexus-atom-controller[demo]' \
-  -e ./nexus-atom-hpc -e ./nexus-atom-science
-```
+Use Python 3.12 or 3.13. The installer creates an isolated virtual environment;
+the packages are on GitHub, not published to PyPI. This synthetic example does
+not need the separate GEOS repository or an APL checkout.
 
 ## Run the whole process
 
@@ -92,4 +88,4 @@ Do not edit files inside sealed experiments. Resume detects changed artifacts. Y
 * **Agents** was unnecessary because candidates were prepared; in a live workflow a configured runtime proposes them.
 * **GEOS** was unnecessary because this example runs an ordinary Python kernel.
 
-Continue with [the repository map](REPOSITORIES.md), [CLI and configuration](USAGE.md), [architecture](ARCHITECTURE.md), or [extension tutorial](EXTENDING.md).
+Continue with [the current repository map](../../../README.md), [CLI and configuration](USAGE.md), [architecture](ARCHITECTURE.md), or [extension tutorial](EXTENDING.md).
