@@ -49,10 +49,22 @@ and derives the eight case-by-case, four-block ratios used in the new figure:
 Compare this output with
 [`ppm-fresh-fortran-precision-20261017c-metrics.json`](../../../nexus-atom-geos/docs/ppm-fresh-fortran-precision-20261017c-metrics.json).
 The [interactive handoff view](../../../nexus-atom-geos/docs/ppm-fresh-fortran-precision-20261017c-handoffs.html)
-names each agent actually invoked. The initial failed trial and interrupted
+names each agent actually invoked and shows its recorded GEOS class and method.
+APL coordination and deterministic evaluations appear separately. The
+[operator tutorial](../../../nexus-atom-geos/docs/PPM_FORTRAN_TO_JAX_MANUAL_TUTORIAL.md)
+explains how to register and inspect a *new* no-seed run through the same
+orchestration; new inference cannot reproduce the archived responses exactly.
+The initial failed trial and interrupted
 profiler dispatch have separate exports and are not folded into the accepted
 result. The 1.526× result is limited to the registered 512×128 resident-input
 CPU component cases; the smaller cases did not exceed Fortran.
+
+The successful run also saved a [curator proposal](../../../nexus-atom-geos/research_artifacts/ppm-fresh-fortran-precision-20261017c/curation/staged-lesson.json)
+about unkinded Fortran constants and float64 JAX precision. It cites the
+completed optimization and numerical-validation records by hash. It remains
+unapproved; the archived experiment did not activate it or demonstrate a
+benefit in a later translation. The verifier checks the lesson's citations,
+staged status and recorded agent-method sequence.
 
 ## 2. Run the offline orchestration example
 
