@@ -63,6 +63,7 @@ def setup(
     role_guidance=None,
     max_optimization_attempts=1,
     minimum_speedup=1.05,
+    require_measured_profile=False,
     seed_candidate=None,
     seed_sha256=None,
 ):
@@ -78,6 +79,7 @@ def setup(
         optimization_objective=optimization_objective,
         max_optimization_attempts=max_optimization_attempts,
         minimum_speedup=minimum_speedup,
+        require_measured_profile=require_measured_profile,
         role_guidance=role_guidance,
         seed_candidate=seed_candidate,
         seed_sha256=seed_sha256,
@@ -525,3 +527,23 @@ def test_longer_translation_deadline_is_explicit_and_bounded():
     assert TranslationRequest(**request, wall_seconds=3600).wall_seconds == 3600
     with pytest.raises(ValidationError):
         TranslationRequest(**request, wall_seconds=3601)
+
+
+@pytest.mark.asyncio
+async def test_required_profile_prevents_unmeasured_acceleration(tmp_path):
+    service, adapter, provider, ledger, model = setup(
+        tmp_path,
+        calls=3,
+        optimization_objective="Improve a measured baseline",
+        require_measured_profile=True,
+    )
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        record = json.loads((Path(result.artifact_root) / "optimization.json").read_text())
+        assert record["status"] == "failed"
+        assert "requires a measured" in record["error"]
+        assert all("acceleration" not in request["objective"] for request in provider.requests)
+        assert ledger.snapshot()["consumed_calls"] == 2
+    finally:
+        service.close()

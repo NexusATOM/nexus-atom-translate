@@ -28,6 +28,7 @@ class AgenticTranslationBackend:
         optimization_objective: str | None = None,
         minimum_speedup: float = 1.05,
         max_optimization_attempts: int = 1,
+        require_measured_profile: bool = False,
         role_guidance: dict[str, str] | None = None,
         seed_candidate: str | None = None,
         seed_sha256: str | None = None,
@@ -58,6 +59,8 @@ class AgenticTranslationBackend:
             raise ValueError("Minimum speedup must be finite and greater than one")
         if type(max_optimization_attempts) is not int or not 1 <= max_optimization_attempts <= 5:
             raise ValueError("Optimization attempt budget must be 1..5")
+        if type(require_measured_profile) is not bool:
+            raise ValueError("require_measured_profile must be a boolean")
         role_guidance = dict(role_guidance or {})
         if any(
             not key or not value.strip() or len(value) > 4000
@@ -83,6 +86,7 @@ class AgenticTranslationBackend:
         self.optimization_objective = optimization_objective
         self.minimum_speedup = minimum_speedup
         self.max_optimization_attempts = max_optimization_attempts
+        self.require_measured_profile = require_measured_profile
         self.role_guidance = role_guidance
         self.seed_candidate, self.seed_sha256 = seed_candidate, seed_sha256
         config = dict(
@@ -94,6 +98,7 @@ class AgenticTranslationBackend:
             optimization_objective=optimization_objective,
             minimum_speedup=minimum_speedup,
             max_optimization_attempts=max_optimization_attempts,
+            require_measured_profile=require_measured_profile,
             role_guidance=role_guidance,
             seed_sha256=seed_sha256,
         )
@@ -269,6 +274,15 @@ class AgenticTranslationBackend:
                     (root / "development-profile.json").write_text(
                         json.dumps(profile, indent=2, allow_nan=False)
                     )
+                    if self.require_measured_profile:
+                        numerical = profile.get("profiling_numerical_check")
+                        if not isinstance(numerical, dict) or numerical.get("passed") is not True:
+                            raise ValueError("Measured profile requires a passing numerical check")
+                        measured = profile.get("fortran_jax_comparison") or profile.get(
+                            "median_seconds_by_case"
+                        )
+                        if not isinstance(measured, dict) or not measured:
+                            raise ValueError("Measured profile contains no timing evidence")
                     baseline_target = profile.get("baseline_target")
                     if baseline_target is not None:
                         if (
@@ -292,6 +306,8 @@ class AgenticTranslationBackend:
                                 json.dumps(optimization, indent=2, allow_nan=False)
                             )
                             return prior
+                if self.require_measured_profile and profile is None:
+                    raise ValueError("Acceleration requires a measured development profile")
                 if profile is not None:
                     performance_review = await call(
                         "performance",

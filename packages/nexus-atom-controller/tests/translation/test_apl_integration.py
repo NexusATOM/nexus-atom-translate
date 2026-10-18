@@ -11,6 +11,37 @@ from pathlib import Path
 import pytest
 
 
+def test_geos_handoff_bridge_uses_apl_event_capability():
+    script = Path(__file__).resolve().parents[2] / "examples" / "translation" / "apl_demo.py"
+    module_spec = importlib.util.spec_from_file_location("apl_demo_bridge_test", script)
+    demo = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(demo)
+    emitted = []
+
+    class Capability:
+        def emit_now(self, event_type, **payload):
+            emitted.append((event_type, payload))
+
+    class State:
+        event_capability = Capability()
+
+    class Runtime:
+        handoff_sink = None
+
+    runtime = Runtime()
+    demo.attach_geos_handoffs(State(), runtime)
+    runtime.handoff_sink({"agent": "ValidationAgent", "task_id": "ppm.1.specialist"})
+    assert emitted == [
+        (
+            "geos.agent.handoff",
+            {
+                "agent_name": "ValidationAgent",
+                "handoff": {"agent": "ValidationAgent", "task_id": "ppm.1.specialist"},
+            },
+        )
+    ]
+
+
 def test_real_apl_delegation_and_completion_gate(tmp_path):
     checkout = os.environ.get("NEXUS_APL_CHECKOUT")
     if not checkout:

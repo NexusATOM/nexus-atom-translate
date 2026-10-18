@@ -29,6 +29,22 @@ from nexus_atom_translation import (
 APL_REVISION = "69623c4e7acaddea2e0f2db56873bf3bd81d621a"
 
 
+def attach_geos_handoffs(state, runtime):
+    """Forward content-free GEOS role records into APL's native event stream."""
+
+    def forward(record):
+        capability = state.event_capability
+        if capability is None:
+            raise RuntimeError("APL event capability is unavailable during a GEOS handoff")
+        capability.emit_now(
+            "geos.agent.handoff",
+            agent_name=record["agent"],
+            handoff=record,
+        )
+
+    runtime.handoff_sink = forward
+
+
 def export_apl(checkout, output):
     destination = output / "apl-source"
     if destination.exists():
@@ -54,6 +70,7 @@ async def main(
     candidate_runtime="reviewed-offline-backend",
     orchestration_objective=None,
     curation_factory=None,
+    geos_handoff_runtime=None,
 ):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -136,6 +153,8 @@ async def main(
         },
         events_dir=output / "events",
     )
+    if geos_handoff_runtime is not None:
+        attach_geos_handoffs(state, geos_handoff_runtime)
     rejected_claims = 0
 
     @runner.resolve_agent().output_validator

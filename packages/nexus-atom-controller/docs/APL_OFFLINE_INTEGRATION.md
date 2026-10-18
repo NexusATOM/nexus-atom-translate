@@ -70,6 +70,21 @@ The local Pydantic AI `FunctionModel` scripts coordinator decisions. The demonst
 
 No paid provider call occurs. This proves the APL integration and the restricted transformation; it does not evaluate real LLM planning or translation ability. A synchronous Pydantic AI output validator may run in a worker thread: use an **async** validator to access this thread-confined SQLite service, as the example does.
 
+For the separate GEOS PPM study, the caller may pass its
+`GEOSTranslationRuntime` as `geos_handoff_runtime` to `apl_demo.main`. The
+example attaches a content-free role-event sink after constructing APL's
+runner; each actual GEOS role completion is written to APL's native event
+publisher as `geos.agent.handoff`. The GEOS runtime also retains its own
+hash-chained JSONL record with task/capability, role/method, UTC times,
+status, reported usage, and input/output hashes. This records who executed a
+role while leaving translation acceptance with the deterministic evaluators.
+The AXPY command above has no GEOS roles and therefore emits no such events.
+
+The GEOS backend can require a passing numerical check and nonempty measured
+development timings before requesting an acceleration proposal with
+`require_measured_profile=True`. The option is bound into the backend version;
+unprofiled revisions cannot silently enter the measured optimization loop.
+
 To use a real coordinator later, retain the same adapter and deterministic completion validator, but select a model only after the project's explicit budget authorization. Do not remove the completion check: APL's existing read-after-delegation barrier does not require a delegation to occur.
 
 ## Component API
