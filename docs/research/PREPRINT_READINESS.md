@@ -24,9 +24,9 @@ remain in the appendices and GEOS research archive.
   outcome-informed PPM Fortran-parity sequence. That sequence retains the
   failed first run, the interrupted profiler dispatch and the successful
   corrected follow-up as distinct outcomes.
-- The standalone IEEE document compiles in the built-in editor. The exported PDF
-  and source hashes are recorded in the adjacent receipt; the pages and figures
-  have been visually inspected.
+- The standalone IEEE document compiles in the built-in editor, and the source
+  hash is recorded in the adjacent verification receipt. Export and inspect the
+  final PDF after authorship and submission metadata are set.
 - The state-machine methodology and its published paper are credited, and the
   externally maintained implementation revision is pinned. Model-level and
   provider-level claims are kept within the tested scope.
