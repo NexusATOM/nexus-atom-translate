@@ -38,9 +38,12 @@ remain in the appendices and GEOS research archive.
 - The paper now identifies the exact GEOS methods invoked in that run and
   describes the EvidenceCuratorAgent as a separate post-run delegate. Its
   observed precision lesson cites verified evidence and remains staged, with
-  no downstream benefit claimed. The implemented human-approval and versioned
-  guidance path is shown separately from the observed run. A GEOS operator
-  tutorial documents both zero-inference inspection and a new manual run.
+  no downstream benefit claimed. The later implementation adds source-checked
+  PPM context, hash-chained native GEOS role events and a human-approval plus
+  paired-replay qualification gate. These mechanisms are distinguished from
+  the archived trials in the manuscript; they are not new experimental
+  outcomes. GEOS tutorials document both standalone agent use and a new
+  orchestrated manual run.
 
 ## Required before posting the preprint
 
