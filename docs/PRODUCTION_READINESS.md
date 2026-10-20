@@ -1,25 +1,38 @@
-# Production readiness
+# Readiness and deployment scope
 
-**Current assessment: ready for a supervised offline pilot; not ready for unattended production scientific translation.** A percentage would conceal the remaining qualitative gates.
+**Ready for supervised technical evaluation after repository access is arranged.**
+This is research infrastructure; unattended production translation and full-model
+scientific equivalence are not qualified. See the current
+[GEOS handoff audit](https://github.com/NexusATOM/nexus-atom-geos/blob/main/docs/HANDOFF_AUDIT.md)
+and [manual demo](https://github.com/NexusATOM/nexus-atom-geos/blob/main/examples/README.md).
 
-| Area | Evidence now | Production gate still needed |
+| Area | Evidence available | Remaining qualification |
 |---|---|---|
-| Integration | Actual local APL classes delegate bounded requests; false completion claim rejected; persisted result reuse | Agree API/lifecycle ownership with APL and qualify non-scripted orchestration |
-| Translation | Reviewed, pinned-source FV3 xppm/yppm JAX port; AXPY fixture | Provider-driven generation/repair evaluated on held-out real kernels; measured failure rate and budget behavior |
-| Numerical correctness | 2,736 original-Fortran/JAX comparisons for a documented full-tile interface, float32/64, limiter and edge cases | Owner-approved production precision/tolerances, representative GEOS inputs, subdomains/halos and full transport science diagnostics |
-| Other models/backends | Model/backend interfaces and synthetic examples | Real ECCO/ModelE acceptance cases and additional backends; no claim of current production support |
-| Persistence | Receipts, source hashes, artifacts, idempotency, controlled local recovery tests | Operational restart/cancellation/backup/restore qualification; site-specific jobs if HPC is used |
-| Performance | Synchronized JAX diagnostics on small tiles | Equivalent resident-data Fortran/JAX benchmark on representative workloads; no current speedup claim |
-| Deployment | Python packaging and local tests; shared packages consolidated into one CI checkout | GEOS CI read credential, coordinated release and dependency constraints, reproducible installation and operator runbook |
-| Agent support | Source context tools, optional specialists, proposal and evidence contracts | Demonstrated specialist quality and usefulness under real model runs; profiles alone are not validated reasoning |
+| APL integration | Actual pinned APL classes delegate bounded requests; offline Fortran/JAX demo rejects false completion and persists evidence | Agree interface/lifecycle ownership with APL; qualify any newer APL revision |
+| Translation | Reviewed PPM port plus model-generated from-source GEOS component trials and a 28-trial workflow comparison | Broader kernels, models, inputs, and independent replications |
+| Numerical correctness | 2,736-case reviewed-port matrix; separate generated candidate passed 1,368 held-out cases | Science-owner criteria and representative full-model/subdomain/halo coverage |
+| Performance | Generated PPM revision passed the registered larger-tile CPU gate, minimum reported ratio 1.526; smaller tiles were slower | Target-host reproduction, full GEOS workloads, GPUs and distributed execution |
+| Continual learning | Evidence-backed lesson staging, human approval, and paired-replay qualification machinery | Archived lesson was not activated; measurable subsequent-run gains remain untested |
+| Persistence | Receipts, source hashes, sealed artifacts, idempotency and local recovery checks | Site-level interruption, cancellation, backup and restore qualification |
+| Installation | Source bootstrap, local tests, wheel builds and green platform hosted CI at the reviewed checkpoint | GEOS CI needs scoped platform read access; collaborator permissions must be arranged |
+| Live execution | Operator inspection and macOS candidate sandbox in the research runner | Portable backend, target-site isolation/resource qualification and live transport provisioning |
+| Other models | Synthetic ECCO/ModelE/LIS/ISSM plugin-contract examples | Real model integrations and owner-approved acceptance cases |
 
-For the current single-operator offline use, start with one approved source case, its frozen oracle and explicit limits. Candidate code remains operator-reviewed code, not a hostile-code sandbox. A shared unattended deployment would additionally need execution isolation and an access-control model appropriate to its users; those are not established by local tests.
+## Handoff gates
 
-## Next release gates in order
+1. Give collaborators read access to both private Nexus repositories and arrange
+   authorized APL checkout access. Configure GEOS's `ATOM_PLATFORM_READ_TOKEN`
+   with contents:read on the platform repository, then obtain a green GEOS CI run.
+2. Publish/review the handoff changes and record the two Nexus commit IDs and
+   agreed APL pin. Execute the manual demo from a clean environment.
+3. For a live translation, provision the explicitly pinned numerical environment
+   and approved inference transport. Use a fresh registration and a named operator
+   for candidate inspection. Do not infer permission for paid runs from setup.
+4. Broader deployment requires representative science inputs, owner-approved
+   tolerances, independent replication and operational/site checks.
 
-1. Repository migration and green platform CI are complete; the tracked backlog is transferred. The owner chose archival retirement. Finish GEOS CI credential setup and pilot release packaging.
-2. Have GEOS/APL owners approve the PPM support matrix and request/result behavior; add captured representative inputs and full-tile/subdomain coverage required by the intended use.
-3. In a separately authorized budget, evaluate actual translation/repair agents against frozen and held-out checks. Report acceptance, incorrect-candidate rejection, attempts, cost and human intervention.
-4. Qualify installation, interrupted execution and evidence recovery in the target deployment; then cut a coordinated pilot release.
-
-Discover and GPUs are not prerequisites for a CPU-only pilot. They become separate qualification gates only when the deployment needs them. No paid-provider or Discover work is implied by this consolidation.
+The standalone GEOS agent sessions and Controller experiment store are separate
+interfaces. Candidate inspection is not an audited hostile-code boundary. The
+macOS runner has additional isolation but does not establish portable memory
+limits or a production multi-user access-control model. Discover and GPU access
+are unnecessary for the offline CPU demo and require separate qualification.

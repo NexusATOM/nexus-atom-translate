@@ -1,0 +1,14 @@
+# Tested development/APL combination. Stable LiteLLM 1.106 requires OpenAI <3,
+# whereas pydantic-ai 2.42.0 requires OpenAI >=3.8. This explicit prerelease is
+# the combination exercised by the supervised handoff demos; do not use --pre
+# globally or silently substitute a different live-study environment.
+litellm==1.107.0.dev3
+openai==3.31.0
+nooa==0.0.10
+pydantic-ai==2.42.0
+jax==0.8.0
+jaxlib==0.8.0
+numpy==2.5.3
+ml_dtypes==0.6.0
+opt_einsum==3.4.0
+scipy==1.18.1

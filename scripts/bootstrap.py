@@ -23,8 +23,14 @@ def main():
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
     python = venv / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     argv = [str(python), "-m", "pip", "install"]
+    if args.dev:
+        argv += ["--constraint", str(root / "scripts/development-constraints.txt")]
     for name in ("core", "agents", "hpc", "science", "controller"):
         extras = ["dev"] if args.dev else []
+        if args.dev and name == "agents":
+            extras += ["nooa", "openai"]
+        if args.dev and name == "science":
+            extras += ["netcdf", "plots"]
         if args.jax and name == "controller":
             extras += ["translation", "apl-test"]
         suffix = "[" + ",".join(extras) + "]" if extras else ""

@@ -21,11 +21,12 @@ jobs:
       - name: Install all local platform packages
         run: >-
           python -m pip install
+          -c scripts/development-constraints.txt
           -e './packages/nexus-atom-core[dev]'
           -e './packages/nexus-atom-agents[dev,nooa,openai]'
           -e './packages/nexus-atom-hpc[dev]'
           -e './packages/nexus-atom-science[dev,netcdf,plots]'
-          -e './packages/nexus-atom-controller[dev,translation]'
+          -e './packages/nexus-atom-controller[dev,translation,apl-test]'
       - run: ruff check packages/*/src packages/*/tests scripts
       - run: ruff format --check packages/*/src packages/*/tests scripts
       - run: python scripts/test.py
