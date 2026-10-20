@@ -1,7 +1,8 @@
-"""NOOA structured reasoning over the native ChatGPT-authenticated Codex CLI.
+"""Typed NOOA prediction through an injected API or Codex transport.
 
-NOOA owns prompting, typed method dispatch and schema retries. Codex is only
-an inference transport; tool execution and API-key fallback remain disabled.
+NOOA owns prompting, typed dispatch and parsing retries. The injected runtime
+owns inference; wrap it in BudgetedRuntime to count every physical request.
+The historical CodexNOOAClient import remains supported.
 """
 
 from __future__ import annotations
@@ -18,11 +19,11 @@ from .runtime import AgentContext
 
 
 class TransportNOOAClient(UnifiedLLM):
-    """Prediction-only NOOA client with one shared, bounded Codex transport.
+    """Prediction-only NOOA client with one shared inference transport.
 
-    All retries consume the transport's call allowance. The allowance is per
-    client instance; persistent campaign budgets belong to the outer ledger.
-    ``max_tokens`` remains advisory, as in the underlying CLI transport.
+    Inject BudgetedRuntime for a persistent campaign allowance. Without an
+    injected transport the compatibility default is CodexRuntime; its token
+    limit remains advisory. API transports pass the limit to the provider.
     """
 
     def __init__(self, model: str, *, directory: Path, transport=None, **transport_options):

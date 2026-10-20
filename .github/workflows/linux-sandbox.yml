@@ -47,3 +47,22 @@ jobs:
         env:
           ATOM_JAX_SITE_PACKAGES: /tmp/atom-numerical
         run: .venv/bin/python -m pytest geos-integration/tests/test_ppm_isolated.py geos-integration/tests/test_fillz_isolated.py -q
+      - name: Exercise the GEOS resident-input timing path
+        if: ${{ env.GEOS_RELEASE != '' }}
+        run: |
+          .venv/bin/python - <<'PY'
+          import asyncio, importlib.util, tempfile
+          from pathlib import Path
+          from nexus_atom_geos.ppm import kernel
+          spec = importlib.util.spec_from_file_location('benchmark', 'geos-integration/examples/research/benchmark_ppm.py')
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          with tempfile.TemporaryDirectory() as directory:
+              root = Path(directory)
+              cases = [next(module.cases())]
+              reference, _ = module.fortran_samples(root / 'fortran', cases)
+              result = asyncio.run(module.jax_samples(root, 'jax', Path(kernel.__file__), cases, Path('/tmp/atom-numerical')))
+              assert len(result['rows']) == len(reference) == 1
+              assert all(value > 0 for value in result['rows'][0]['resident_seconds'])
+              print('Fortran/JAX resident timing smoke passed; this is not a speedup claim')
+          PY
