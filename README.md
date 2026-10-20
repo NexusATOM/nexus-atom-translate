@@ -20,9 +20,29 @@ translation.
 
 Five shared distributions retain their package names and import APIs under `packages/`: `nexus-atom-core`, `nexus-atom-agents`, `nexus-atom-hpc`, `nexus-atom-science`, and `nexus-atom-controller`. Repository consolidation does not remove functionality or combine state databases. See [architecture](docs/ARCHITECTURE.md), [migration](docs/MIGRATION.md), and [production readiness](docs/PRODUCTION_READINESS.md).
 
+## Repository layout
+
+| Location | Contents |
+|---|---|
+| `packages/` | Five installable shared distributions; see the package map below |
+| `packages/nexus-atom-controller/src/nexus_atom_translation/` | Translation request/result contracts, bounded generation/repair service, and APL adapter |
+| `packages/nexus-atom-controller/examples/translation/apl_demo.py` | Offline APL delegation demo using compiled Fortran and JAX |
+| `scripts/` | Bootstrap installation and per-package test runner |
+| `examples/` | Shared platform examples |
+| `docs/` | Architecture, deployment limits, migration, and research manuscript source |
+| `migration/` | Historical repository bundles and issue/PR records; preserved provenance, not runtime dependencies |
+| `output/` | Earlier manuscript exports; consult `docs/research/README.md` before distributing them |
+
+GEOS specialist classes, source harnesses, acceptance cases, and study evidence
+live in the [GEOS repository](https://github.com/NexusATOM/nexus-atom-geos), not
+in the shared platform. Its `geos_agents` package supplies agent tools and its
+`nexus_atom_geos` package integrates them with ATOM and translation studies.
+Do not install the retired standalone GEOS Agent distribution alongside it.
+
 ## Start locally
 
-Python 3.12/3.13:
+Python 3.12/3.13, Git, and Linux or macOS. GNU Fortran is needed for the
+Fortran/JAX demos. Start in a new parent directory:
 
 ```bash
 git clone https://github.com/NexusATOM/nexus-atom-translate.git
@@ -31,6 +51,9 @@ python3 scripts/bootstrap.py --dev
 .venv/bin/atom demo --state /tmp/atom-demo
 ```
 
+The `--dev` bootstrap installs the optional agent and science test dependencies
+and applies [tested dependency constraints](scripts/development-constraints.txt),
+including the explicit LiteLLM prerelease required by the APL combination.
 The demo uses prepared candidates and no model API. The platform libraries are not published to PyPI; install the local packages together. Repository access requires your existing GitHub authorization.
 
 For GEOS, clone its canonical repository alongside this one and install it explicitly:
