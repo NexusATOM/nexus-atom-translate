@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import platform
 import sys
 
 import pytest
@@ -247,3 +249,45 @@ def test_prose_after_payload_is_not_silently_discarded():
     )
     with pytest.raises(ValueError):
         parse_events("\n".join(json.dumps(r) for r in rows).encode())
+
+
+@pytest.mark.skipif(
+    platform.system() != "Linux" or os.environ.get("ATOM_TEST_LINUX_SANDBOX") != "1",
+    reason="Explicit Linux bubblewrap integration opt-in required",
+)
+@pytest.mark.asyncio
+async def test_linux_protected_paths(tmp_path):
+    protected = tmp_path / "protected"
+    protected.mkdir()
+    secret = protected / "solution.py"
+    secret.write_text("withheld")
+    alias = tmp_path / "alias"
+    alias.symlink_to(protected)
+    isolated_file = tmp_path / "private.txt"
+    isolated_file.write_text("withheld")
+    runtime = CodexRuntime("test", protected_paths=(protected, secret, isolated_file))
+    script = """import json,sys
+from pathlib import Path
+results=[]
+for name in sys.argv[1:]:
+ try: results.append(Path(name).read_text())
+ except OSError: results.append('denied')
+print(json.dumps(results))
+"""
+    out, _ = await runtime._process(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            script,
+            str(secret),
+            str(alias / "solution.py"),
+            str(isolated_file),
+        ],
+        tmp_path,
+    )
+    results = json.loads(out)
+    assert results[:2] == ["denied", "denied"]
+    # A bind-mounted device may be unreadable on a nodev host mount.
+    assert results[2] in {"", "denied"}
+    assert runtime.calls == 0

@@ -1,0 +1,68 @@
+name: Linux sandbox qualification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      geos_release:
+        description: Optional same-repository release tag containing geos-source.tar.gz for integration qualification
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python: ['3.12', '3.13']
+    env:
+      ATOM_TEST_LINUX_SANDBOX: '1'
+      GEOS_RELEASE: ${{ inputs.geos_release || vars.GEOS_QUALIFICATION_RELEASE }}
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap gfortran
+      - run: python scripts/bootstrap.py --dev --jax
+      - name: Test actual candidate isolation and model API adapters
+        run: |
+          .venv/bin/python -m pytest packages/nexus-atom-hpc/tests/test_sandbox.py -q
+          .venv/bin/python -m pytest packages/nexus-atom-agents/tests -q
+      - name: Download optional GEOS integration source
+        if: ${{ env.GEOS_RELEASE != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GEOS_RELEASE" --repo "$GITHUB_REPOSITORY" --pattern geos-source.tar.gz
+          mkdir geos-integration
+          tar -xzf geos-source.tar.gz -C geos-integration
+          .venv/bin/python -m pip install --no-deps -e ./geos-integration
+          .venv/bin/python -m pip install --target /tmp/atom-numerical --only-binary=:all: --no-deps jax==0.8.0 jaxlib==0.8.0 numpy==2.5.3 ml_dtypes==0.6.0 opt_einsum==3.4.0 scipy==1.18.1
+      - name: GEOS numerical positive and negative controls in bubblewrap
+        if: ${{ env.GEOS_RELEASE != '' }}
+        env:
+          ATOM_JAX_SITE_PACKAGES: /tmp/atom-numerical
+        run: .venv/bin/python -m pytest geos-integration/tests/test_ppm_isolated.py geos-integration/tests/test_fillz_isolated.py -q
+      - name: Exercise the GEOS resident-input timing path
+        if: ${{ env.GEOS_RELEASE != '' }}
+        run: |
+          .venv/bin/python - <<'PY'
+          import asyncio, importlib.util, tempfile
+          from pathlib import Path
+          from nexus_atom_geos.ppm import kernel
+          spec = importlib.util.spec_from_file_location('benchmark', 'geos-integration/examples/research/benchmark_ppm.py')
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          with tempfile.TemporaryDirectory() as directory:
+              root = Path(directory)
+              cases = [next(module.cases())]
+              reference, _ = module.fortran_samples(root / 'fortran', cases)
+              result = asyncio.run(module.jax_samples(root, 'jax', Path(kernel.__file__), cases, Path('/tmp/atom-numerical')))
+              assert len(result['rows']) == len(reference) == 1
+              assert all(value > 0 for value in result['rows'][0]['resident_seconds'])
+              print('Fortran/JAX resident timing smoke passed; this is not a speedup claim')
+          PY

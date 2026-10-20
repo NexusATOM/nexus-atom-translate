@@ -47,3 +47,22 @@ Apache-2.0. This is an independent implementation for model orchestration, not a
 - [Contributing](CONTRIBUTING.md)
 - [Execution boundaries](SECURITY.md)
 - [Changes](CHANGELOG.md)
+
+## Linux and macOS candidate execution
+
+`nexus_atom_hpc.sandbox.candidate_sandbox` selects bubblewrap on Linux and
+sandbox-exec on macOS. Install `bubblewrap` on Linux and enable user namespaces
+according to your site's policy. `check_candidate_sandbox()` performs a real
+protected-read probe before live inference; there is no unisolated fallback.
+Linux exposes only read-only inputs, trusted runtime roots and system libraries,
+with private PID/network namespaces and a cleared environment. Child processes
+inherit the namespaces; fork is not disabled. Wall time and output are bounded,
+and CPU limits apply per process. Aggregate memory and job-wide CPU quotas need
+site-level enforcement. Runtime roots must not contain credentials or references.
+
+`ATOM_TEST_LINUX_SANDBOX=1` enables real Linux boundary tests. The dedicated
+Linux CI workflow runs them on Python 3.12 and 3.13. An optional
+`GEOS_QUALIFICATION_RELEASE` repository variable or `geos_release` workflow input
+selects a same-repository private release containing `geos-source.tar.gz` for
+GEOS numerical integration checks when cross-repository CI credentials are absent.
+That is a source snapshot qualification, not a replacement for normal GEOS CI.

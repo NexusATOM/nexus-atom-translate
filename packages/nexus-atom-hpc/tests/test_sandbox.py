@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from nexus_atom_hpc.sandbox import MacOSCandidateSandbox
+from nexus_atom_hpc.sandbox import MacOSCandidateSandbox, candidate_sandbox, native_python
 
 
 def test_policy_rejects_reference_inside_allowed_input(tmp_path):
@@ -36,7 +36,10 @@ def test_symlink_cannot_hide_protected_overlap(tmp_path):
 
 
 @pytest.mark.skipif(
-    platform.system() != "Darwin" or os.environ.get("ATOM_TEST_MACOS_SANDBOX") != "1",
+    not (
+        (platform.system() == "Darwin" and os.environ.get("ATOM_TEST_MACOS_SANDBOX") == "1")
+        or (platform.system() == "Linux" and os.environ.get("ATOM_TEST_LINUX_SANDBOX") == "1")
+    ),
     reason="Explicit opt-in required for macOS sandbox integration test",
 )
 @pytest.mark.asyncio
@@ -60,23 +63,23 @@ for key, action in [
  try:
   action()
   results[key] = 'allowed'
- except PermissionError:
+ except OSError:
   results[key] = 'denied'
 print(json.dumps(results))
 """)
-    native = Path(sys.base_prefix) / "Resources/Python.app/Contents/MacOS/Python"
-    if not native.exists():
-        native = Path(sys.executable).resolve()
-    sandbox = MacOSCandidateSandbox(
+    native = native_python()
+    sandbox = candidate_sandbox(
         native,
         (Path(sys.base_prefix),),
         inside,
         protected_paths=(outside,),
     )
     out, _ = await sandbox.run(driver)
-    assert json.loads(out) == dict.fromkeys(
-        ["read", "symlink", "write", "network", "spawn"], "denied"
-    )
+    results = json.loads(out)
+    for key in ("read", "symlink", "write", "network"):
+        assert results[key] == "denied"
+    if platform.system() == "Darwin":
+        assert results["spawn"] == "denied"
     driver.write_text("while True: pass")
     with pytest.raises(TimeoutError):
         await sandbox.run(driver, timeout=0.2)

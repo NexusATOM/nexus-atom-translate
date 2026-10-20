@@ -1,3 +1,4 @@
+from .api import APIRuntime
 from .budget import BudgetedRuntime, CallAlreadyReserved, CallBudgetExhausted, CallLedger
 from .codex import CodexRuntime
 from .runtime import (
@@ -12,6 +13,7 @@ from .runtime import (
 )
 
 __all__ = [
+    "APIRuntime",
     "BudgetedRuntime",
     "CallAlreadyReserved",
     "CallBudgetExhausted",
