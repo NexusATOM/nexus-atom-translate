@@ -17,7 +17,7 @@ from .codex import CodexRuntime
 from .runtime import AgentContext
 
 
-class CodexNOOAClient(UnifiedLLM):
+class TransportNOOAClient(UnifiedLLM):
     """Prediction-only NOOA client with one shared, bounded Codex transport.
 
     All retries consume the transport's call allowance. The allowance is per
@@ -51,9 +51,9 @@ class CodexNOOAClient(UnifiedLLM):
 
     async def acall(self, messages, tools=None, output_model=None, **kwargs):
         if tools:
-            raise ValueError("Codex NOOA transport supports prediction only, not tool calls")
+            raise ValueError("NOOA transport supports prediction only, not tool calls")
         if output_model is None:
-            raise ValueError("Codex NOOA transport requires a typed output_model")
+            raise ValueError("NOOA transport requires a typed output_model")
         if kwargs.get("stream"):
             raise ValueError("Streaming is not supported")
         async with self._lock:
@@ -85,3 +85,7 @@ class CodexNOOAClient(UnifiedLLM):
                 assistant_message={"role": "assistant", "content": content},
                 usage={"total_tokens": result.usage.tokens},
             )
+
+
+class CodexNOOAClient(TransportNOOAClient):
+    """Backward-compatible name for the subscription-backed typed client."""

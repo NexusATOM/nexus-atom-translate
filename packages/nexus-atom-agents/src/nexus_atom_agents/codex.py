@@ -8,6 +8,7 @@ import json
 import math
 import os
 import platform
+import shutil
 import signal
 import tempfile
 import time
@@ -148,12 +149,44 @@ class CodexRuntime(AgentRuntime):
         self.timeout, self.max_bytes, self.max_calls = timeout, max_bytes, max_calls
         self.calls = 0
         self.protected_paths = tuple(Path(p).resolve() for p in protected_paths)
-        if self.protected_paths and platform.system() != "Darwin":
-            raise RuntimeError("Protected-path Codex launcher currently requires macOS")
+        if self.protected_paths and platform.system() not in {"Darwin", "Linux"}:
+            raise RuntimeError("Protected-path Codex launcher requires Linux/bubblewrap or macOS")
 
     def isolation_prefix(self):
         if not self.protected_paths:
             return []
+        if platform.system() == "Linux":
+            bwrap = shutil.which("bwrap")
+            if bwrap is None:
+                raise RuntimeError("Protected-path Codex launcher requires bubblewrap (bwrap)")
+            # Network/auth access is intentional for the model transport. This
+            # is separate from the candidate's network-disabled allowlist.
+            argv = [
+                bwrap,
+                "--bind",
+                "/",
+                "/",
+                "--unshare-user",
+                "--unshare-pid",
+                "--unshare-ipc",
+                "--unshare-uts",
+                "--die-with-parent",
+                "--new-session",
+                "--cap-drop",
+                "ALL",
+                "--proc",
+                "/proc",
+            ]
+            for path in sorted(self.protected_paths, key=lambda p: len(p.parts)):
+                if any(
+                    path != other and path.is_relative_to(other) for other in self.protected_paths
+                ):
+                    continue
+                if path.is_file():
+                    argv += ["--ro-bind", "/dev/null", str(path)]
+                else:
+                    argv += ["--tmpfs", str(path), "--remount-ro", str(path)]
+            return [*argv, "--"]
         profile = "(version 1)\n(allow default)\n" + "\n".join(
             f"(deny file-read* file-write* (subpath {json.dumps(str(path))}))"
             for path in self.protected_paths
@@ -253,10 +286,12 @@ class CodexRuntime(AgentRuntime):
             "call_number": self.calls,
             "token_limit_enforced": False,
             "isolation_verified": False,
-            "isolation_mode": "macos-protected-paths" if self.protected_paths else "none",
+            "isolation_mode": f"{platform.system().lower()}-protected-paths"
+            if self.protected_paths
+            else "none",
             "protected_paths": [str(p) for p in self.protected_paths],
             "isolation_profile_sha256": hashlib.sha256(
-                self.isolation_prefix()[-1].encode()
+                json.dumps(self.isolation_prefix()).encode()
             ).hexdigest()
             if self.protected_paths
             else None,
