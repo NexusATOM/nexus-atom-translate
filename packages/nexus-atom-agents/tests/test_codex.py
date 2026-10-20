@@ -286,5 +286,8 @@ print(json.dumps(results))
         ],
         tmp_path,
     )
-    assert json.loads(out) == ["denied", "denied", ""]
+    results = json.loads(out)
+    assert results[:2] == ["denied", "denied"]
+    # A bind-mounted device may be unreadable on a nodev host mount.
+    assert results[2] in {"", "denied"}
     assert runtime.calls == 0

@@ -4,6 +4,7 @@ Runtime-neutral proposal generation and explicit capability routing. `AgentRunti
 
 * `LocalRuntime`: a bounded, cancellable JSON-in/JSON-out subprocess for local models or coding tools. No shell interpolation. The subprocess is trusted executable code, not an OS sandbox.
 * `CodexRuntime`: experimental native ChatGPT-login Codex CLI transport with bounded subprocess output, failure receipts and explicit model selection. Read the [usage and limitations](docs/CODEX_RUNTIME.md) before use; publication isolation is not yet verified.
+* `APIRuntime`: prediction-only LiteLLM provider/model adapter, including custom OpenAI-compatible chat endpoints. Install `[api]` (included transitively by the tutorial's NOOA environment). Supply an API-key environment variable name and optional `api_base`; no Codex login is needed. Use `TransportNOOAClient` with `BudgetedRuntime` for typed, durably budgeted GEOS role calls.
 * `OpenAIRuntime`: optional asynchronous Responses API adapter; configure an explicit model and `OPENAI_API_KEY`. Install `[openai]`. Responses must complete and parse as a proposal/rationale JSON object. Network retries are disabled; the controller controls retry policy.
 * `NOOARuntime`: optional NVIDIA NOOA structured-prediction adapter; install `[nooa]` and configure the model/provider. NOOA stays a backend rather than the controller's foundation.
 * `AgentRouter`: maps capability names to explicit runtime names; unknown routes fail instead of silently choosing a provider.
@@ -92,3 +93,24 @@ Persistent campaign budgets must be enforced by the outer study ledger. Token
 limits are advisory; receipts report observed usage and unknown dollar cost.
 Changing a provider requires conformance testing and new experiment metadata;
 architectural model independence is not evidence of equal model quality.
+
+## API model configuration
+
+```python
+from nexus_atom_agents import APIRuntime
+runtime = APIRuntime(
+    model="openai/YOUR_MODEL_ID",  # or anthropic/..., gemini/..., etc.
+    api_key_env="ATOM_MODEL_API_KEY",
+    # api_base="https://your-openai-compatible-gateway.example/v1",
+)
+```
+
+Set the named variable in your shell or secret manager. Never place the key
+itself in a registration. The model receives supplied messages and a JSON schema;
+there are no filesystem tools, automatic retries, provider fallback or model-name
+allowlist. Truncation, tool calls, and non-JSON responses fail. Models must support
+text chat completion and satisfy the role schema. Custom endpoints must support
+OpenAI chat completions; HTTPS is required outside localhost. See
+[LiteLLM's endpoint contract](https://docs.litellm.ai/docs/providers/openai_compatible).
+The GEOS operator tutorial registers this configuration and uses a persistent
+physical-call budget. Provider-side spending limits are still needed.

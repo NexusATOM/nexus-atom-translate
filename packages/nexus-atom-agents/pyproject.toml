@@ -13,6 +13,7 @@ dependencies = ["nexus-atom-core>=0.1,<0.2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "ruff>=0.14,<1", "build>=1,<2"]
+api = ["litellm>=1.107.0.dev3,<2"]
 openai = ["openai>=1.66,<4"]
 nooa = ["nooa==0.0.10"]
 

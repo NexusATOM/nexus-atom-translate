@@ -15,7 +15,7 @@ and [manual demo](https://github.com/NexusATOM/nexus-atom-geos/blob/main/example
 | Continual learning | Evidence-backed lesson staging, human approval, and paired-replay qualification machinery | Archived lesson was not activated; measurable subsequent-run gains remain untested |
 | Persistence | Receipts, source hashes, sealed artifacts, idempotency and local recovery checks | Site-level interruption, cancellation, backup and restore qualification |
 | Installation | Source bootstrap, local tests, wheel builds and green platform hosted CI at the reviewed checkpoint | GEOS CI needs scoped platform read access; collaborator permissions must be arranged |
-| Live execution | Operator inspection and macOS candidate sandbox in the research runner | Portable backend, target-site isolation/resource qualification and live transport provisioning |
+| Live execution | Operator inspection; Linux bubblewrap and macOS candidate sandbox; configurable API transport | Target-site isolation/resource qualification and provider access |
 | Other models | Synthetic ECCO/ModelE/LIS/ISSM plugin-contract examples | Real model integrations and owner-approved acceptance cases |
 
 ## Handoff gates
@@ -33,6 +33,6 @@ and [manual demo](https://github.com/NexusATOM/nexus-atom-geos/blob/main/example
 
 The standalone GEOS agent sessions and Controller experiment store are separate
 interfaces. Candidate inspection is not an audited hostile-code boundary. The
-macOS runner has additional isolation but does not establish portable memory
+Linux/macOS runner has additional isolation but does not establish portable memory
 limits or a production multi-user access-control model. Discover and GPU access
 are unnecessary for the offline CPU demo and require separate qualification.
