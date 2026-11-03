@@ -66,6 +66,7 @@ def setup(
     require_measured_profile=False,
     seed_candidate=None,
     seed_sha256=None,
+    max_output_tokens=8192,
 ):
     provider = Scripted()
     ledger = CallLedger(
@@ -83,6 +84,7 @@ def setup(
         role_guidance=role_guidance,
         seed_candidate=seed_candidate,
         seed_sha256=seed_sha256,
+        max_output_tokens=max_output_tokens,
     )
     source = tmp_path / "source"
     source.mkdir()
@@ -106,6 +108,17 @@ def setup(
     )
     state = TranslationState(translation_requests={"trial1": request})
     return service, APLTranslationAgent(state, service), provider, ledger, model
+
+
+@pytest.mark.asyncio
+async def test_large_source_can_request_bounded_generation_output(tmp_path):
+    service, adapter, provider, _, _ = setup(tmp_path, max_output_tokens=16384)
+    try:
+        await adapter.run("trial1")
+        assert provider.requests
+        assert all(request["max_output_tokens"] == 16384 for request in provider.requests)
+    finally:
+        service.close()
 
 
 @pytest.mark.asyncio

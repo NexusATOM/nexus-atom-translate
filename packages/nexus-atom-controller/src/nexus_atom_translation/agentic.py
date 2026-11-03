@@ -25,6 +25,7 @@ class AgenticTranslationBackend:
         reviewers: tuple[str, ...] = (),
         max_candidates: int = 2,
         max_source_bytes: int = 262144,
+        max_output_tokens: int = 8192,
         optimization_objective: str | None = None,
         minimum_speedup: float = 1.05,
         max_optimization_attempts: int = 1,
@@ -51,6 +52,8 @@ class AgenticTranslationBackend:
             raise ValueError("Select each supported review role at most once")
         if max_source_bytes <= 0:
             raise ValueError("Positive source byte bound required")
+        if type(max_output_tokens) is not int or not 1024 <= max_output_tokens <= 32768:
+            raise ValueError("max_output_tokens must be 1024..32768")
         if optimization_objective is not None and (
             not optimization_objective.strip() or len(optimization_objective) > 4000
         ):
@@ -83,6 +86,7 @@ class AgenticTranslationBackend:
             max_candidates,
             max_source_bytes,
         )
+        self.max_output_tokens = max_output_tokens
         self.optimization_objective = optimization_objective
         self.minimum_speedup = minimum_speedup
         self.max_optimization_attempts = max_optimization_attempts
@@ -94,6 +98,7 @@ class AgenticTranslationBackend:
             reviewers=reviewers,
             max_candidates=max_candidates,
             max_source_bytes=max_source_bytes,
+            max_output_tokens=max_output_tokens,
             runtime=runtime.ledger.snapshot()["configuration"],
             optimization_objective=optimization_objective,
             minimum_speedup=minimum_speedup,
@@ -135,7 +140,7 @@ class AgenticTranslationBackend:
                         **evidence,
                     },
                     directory=root / "agent-records",
-                    max_output_tokens=8192,
+                    max_output_tokens=self.max_output_tokens,
                 ),
                 [],
             )
