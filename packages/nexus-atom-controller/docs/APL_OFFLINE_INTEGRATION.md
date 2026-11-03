@@ -125,7 +125,16 @@ The boundary is currently in-process, not a remotely authenticated HTTP service.
 
 `target_met` means the registered numerical acceptance policy passed. There is no performance target, gradient requirement or full-model science target in this milestone; those require future contracts/policies.
 
-`wall_seconds` is a per-attempt deadline. `max_attempts` caps all attempts for a request (1–3); only explicit interruption recovery can enable another attempt. There are no automatic quality retries or repair loops. Thus nominal execution time is bounded by `max_attempts × wall_seconds`, excluding caller idle time and final persistence overhead. No token/cost allowance is exposed because this component makes no model calls.
+`wall_seconds` is a per-attempt deadline when positive. Set it to `null` to
+disable orchestration and task wall deadlines for a long-running research
+translation. `max_attempts` still caps all attempts for a request (1–3); only
+explicit interruption recovery can enable another attempt. There are no
+automatic quality retries or repair loops. With a finite deadline, nominal
+execution time is bounded by `max_attempts × wall_seconds`, excluding caller
+idle time and final persistence overhead. Candidate execution sandboxes may
+retain independent resource limits; their timeouts must be reported as
+execution outcomes rather than numerical disagreements. No token/cost
+allowance is exposed because this component makes no model calls.
 
 Completed/failed/cancelled results are terminal and reused. To attempt a different translation/policy or retry a failed candidate, submit a new approved request. A changed model/backend implementation version requires a new request before fresh execution. Adapter authors must bump versions when their implementation/configuration changes; versions are not cryptographic attestations of arbitrary Python plugin code.
 

@@ -538,8 +538,10 @@ def test_longer_translation_deadline_is_explicit_and_bounded():
         source=Source(path="x", revision="r", sha256="0" * 64),
     )
     assert TranslationRequest(**request, wall_seconds=3600).wall_seconds == 3600
+    assert TranslationRequest(**request, wall_seconds=None).wall_seconds is None
+    assert TranslationRequest(**request, wall_seconds=3601).wall_seconds == 3601
     with pytest.raises(ValidationError):
-        TranslationRequest(**request, wall_seconds=3601)
+        TranslationRequest(**request, wall_seconds=0)
 
 
 @pytest.mark.asyncio

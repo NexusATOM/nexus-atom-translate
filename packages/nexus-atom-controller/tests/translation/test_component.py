@@ -72,6 +72,22 @@ async def test_idempotency_resume_and_policy_identity(setup):
         s.submit(r.model_copy(update={"wall_seconds": 90}))
 
 
+async def test_translation_request_without_wall_deadline(setup):
+    service, request, model = setup
+
+    async def validate(directory, seconds, backend):
+        assert seconds is None
+        return {"passed": True, "max_absolute_error": 0.0}
+
+    model.validate = validate
+    unlimited = TranslationRequest.model_validate(
+        {**request.model_dump(mode="json"), "wall_seconds": None}
+    )
+    receipt = service.submit(unlimited)
+    result = await service.run(receipt.job_id)
+    assert result.target_met
+
+
 @pytest.mark.parametrize(
     "update",
     [

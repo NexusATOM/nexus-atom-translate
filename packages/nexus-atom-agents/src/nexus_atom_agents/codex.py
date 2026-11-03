@@ -143,7 +143,7 @@ class CodexRuntime(AgentRuntime):
     ):
         if not model or reasoning not in {"low", "medium", "high", "xhigh", "max"}:
             raise ValueError("Explicit model and supported reasoning required")
-        if not math.isfinite(timeout) or timeout <= 0 or max_bytes <= 0 or max_calls <= 0:
+        if (timeout is not None and (not math.isfinite(timeout) or timeout <= 0)) or max_bytes <= 0 or max_calls <= 0:
             raise ValueError("Invalid runtime limits")
         self.model, self.executable, self.reasoning = model, executable, reasoning
         self.timeout, self.max_bytes, self.max_calls = timeout, max_bytes, max_calls

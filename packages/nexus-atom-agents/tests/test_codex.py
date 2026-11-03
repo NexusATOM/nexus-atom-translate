@@ -121,6 +121,15 @@ async def test_timeout(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_no_inference_deadline_when_timeout_is_none(tmp_path):
+    runtime = CodexRuntime("m", executable=fake_cli(tmp_path), timeout=None)
+    result = await runtime.execute(Task(capability="translate"), context(tmp_path), [])
+    assert result is not None
+    assert receipt(tmp_path)["status"] == "completed"
+    assert receipt(tmp_path)["timeout_seconds"] is None
+
+
+@pytest.mark.asyncio
 async def test_cancellation_records_failure(tmp_path):
     runtime = CodexRuntime("m", executable=fake_cli(tmp_path, body="time.sleep(30)"))
     task = asyncio.create_task(runtime.execute(Task(capability="translate"), context(tmp_path), []))

@@ -26,6 +26,15 @@ from .reports import write_experiment_report
 from .store import Store
 
 
+def _remaining_wall(budget: Budget, used: float) -> float | None:
+    return None if budget.wall_seconds is None else max(0, budget.wall_seconds - used)
+
+
+def _earliest_timeout(*values: float | None) -> float | None:
+    finite = [value for value in values if value is not None]
+    return min(finite) if finite else None
+
+
 class PlanningResult(Contract):
     """Untrusted proposal plus runtime accounting, recorded before Plan validation."""
 
@@ -165,12 +174,12 @@ class Controller:
                         "max_tasks": max(0, self.budget.max_tasks - usage.tasks),
                         "max_experiments": max(0, self.budget.max_experiments - usage.experiments),
                         "max_gpu_seconds": max(0, self.budget.max_gpu_seconds - usage.gpu_seconds),
-                        "wall_seconds": max(0, self.budget.wall_seconds - usage.wall_seconds),
+                        "wall_seconds": _remaining_wall(self.budget, usage.wall_seconds),
                     }
                 )
                 plan = await asyncio.wait_for(
                     self.planner.plan_with_budget(goal, history, self.registry, remaining),
-                    max(0.001, self.budget.wall_seconds - usage.wall_seconds),
+                    _remaining_wall(self.budget, usage.wall_seconds),
                 )
             except TimeoutError:
                 state["status"] = "budget_exhausted"
@@ -239,8 +248,9 @@ class Controller:
                         if self.budget.exhausted(running_usage):
                             interrupted = True
                             break
-                        timeout = min(
-                            task.timeout_seconds, self.budget.wall_seconds - usage.wall_seconds
+                        timeout = _earliest_timeout(
+                            task.timeout_seconds,
+                            _remaining_wall(self.budget, usage.wall_seconds),
                         )
                         usage = usage.model_copy(update={"tasks": usage.tasks + 1})
                         save()
@@ -260,8 +270,8 @@ class Controller:
                                     "max_gpu_seconds": max(
                                         0, self.budget.max_gpu_seconds - usage.gpu_seconds
                                     ),
-                                    "wall_seconds": max(
-                                        0, self.budget.wall_seconds - usage.wall_seconds
+                                    "wall_seconds": _remaining_wall(
+                                        self.budget, usage.wall_seconds
                                     ),
                                     "max_tasks": max(0, self.budget.max_tasks - usage.tasks),
                                     "max_experiments": max(
@@ -321,10 +331,9 @@ class Controller:
                 ):
                     for name, evaluator in evaluators:
                         try:
-                            remaining_time = max(
-                                0.001,
-                                self.budget.wall_seconds
-                                - (prior.wall_seconds + time.monotonic() - started),
+                            remaining_time = _remaining_wall(
+                                self.budget,
+                                prior.wall_seconds + time.monotonic() - started,
                             )
                             evaluated = await asyncio.wait_for(
                                 evaluator.evaluate(goal, tuple(results.values()), directory),

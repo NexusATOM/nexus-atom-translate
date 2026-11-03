@@ -101,7 +101,7 @@ class ResourceRequest(Contract):
 class Budget(Contract):
     max_experiments: int = Field(default=3, gt=0)
     max_tasks: int = Field(default=100, gt=0)
-    wall_seconds: float = Field(default=3600, gt=0, allow_inf_nan=False)
+    wall_seconds: float | None = Field(default=3600, gt=0, allow_inf_nan=False)
     max_tokens: int = Field(default=100000, gt=0)
     max_cost: Nonnegative = 100
     max_gpu_seconds: Nonnegative = 3600
@@ -110,7 +110,7 @@ class Budget(Contract):
         return (
             usage.experiments >= self.max_experiments
             or usage.tasks >= self.max_tasks
-            or usage.wall_seconds >= self.wall_seconds
+            or (self.wall_seconds is not None and usage.wall_seconds >= self.wall_seconds)
             or usage.tokens >= self.max_tokens
             or usage.cost >= self.max_cost
             or usage.gpu_seconds >= self.max_gpu_seconds
@@ -132,7 +132,7 @@ class Task(Contract):
     parameters: dict[str, Any] = Field(default_factory=dict)
     depends_on: tuple[Identifier, ...] = ()
     resources: ResourceRequest = Field(default_factory=ResourceRequest)
-    timeout_seconds: float = Field(default=600, gt=0, allow_inf_nan=False)
+    timeout_seconds: float | None = Field(default=600, gt=0, allow_inf_nan=False)
     max_retries: int = Field(default=0, ge=0, le=5)
 
 

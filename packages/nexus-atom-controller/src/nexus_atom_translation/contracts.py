@@ -23,12 +23,11 @@ class TranslationRequest(Contract):
     backend: str = Field(min_length=1)
     source: Source
     validation_policy: str = Field(min_length=1)
-    wall_seconds: float = Field(
+    wall_seconds: float | None = Field(
         default=120,
         gt=0,
-        le=3600,
         allow_inf_nan=False,
-        description="Per-attempt wall deadline; no automatic retries",
+        description="Per-attempt wall deadline; None disables the deadline",
     )
     max_attempts: int = Field(default=1, ge=1, le=3)
 

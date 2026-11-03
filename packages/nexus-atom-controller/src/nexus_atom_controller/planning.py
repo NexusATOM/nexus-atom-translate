@@ -70,7 +70,10 @@ class RuntimePlanner(Planner):
         }
         task = Task(
             capability="controller.plan",
-            timeout_seconds=min(self.timeout_seconds, remaining.wall_seconds),
+            timeout_seconds=(
+                self.timeout_seconds if remaining.wall_seconds is None
+                else min(self.timeout_seconds, remaining.wall_seconds)
+            ),
         )
         context = AgentContext(
             objective=goal.objective,

@@ -108,6 +108,22 @@ async def test_budget_does_not_claim_success(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_controller_supports_no_wall_deadline(tmp_path):
+    plugin, registry, planner, store = setup(tmp_path, [3])
+    planner.plans[0] = planner.plans[0].model_copy(
+        update={"graph": TaskGraph(tasks=(Task(capability="test.run", parameters={"value": 3},
+                                              timeout_seconds=None),))}
+    )
+    goal = Goal(objective="speed", constraints=("test.gate",), target={"speedup": 3})
+    state = await Controller(
+        registry, planner, store, Budget(wall_seconds=None)
+    ).run(goal)
+    assert state["status"] == "succeeded"
+    assert plugin.action.calls == 1
+    store.close()
+
+
+@pytest.mark.asyncio
 async def test_interrupted_work_needs_explicit_recovery(tmp_path):
     _, registry, planner, store = setup(tmp_path, [3])
     goal = Goal(objective="speed", constraints=("test.gate",))
