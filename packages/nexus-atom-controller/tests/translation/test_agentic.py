@@ -130,6 +130,49 @@ async def test_agent_tasks_inherit_outer_deadline_without_hidden_default(tmp_pat
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("invalid_role,reviewers", [("generate", ()), ("revise", ("specialist",))])
+async def test_generated_syntax_error_is_repaired_within_candidate_budget(
+    tmp_path, invalid_role, reviewers
+):
+    service, adapter, provider, ledger, model = setup(tmp_path, reviewers=reviewers)
+    original_execute = provider.execute
+
+    async def syntax_then_valid(task, context, capabilities):
+        attempt, role = task.id.split(".")[-2:]
+        if attempt == "1" and role == invalid_role:
+            provider.tasks.append(task)
+            provider.requests.append(context.model_dump(mode="json"))
+            return AgentResult(
+                proposal={"source": "def compute(): return )"},
+                rationale="scripted syntax error",
+                runtime="fake",
+            )
+        return await original_execute(task, context, capabilities)
+
+    provider.execute = syntax_then_valid
+    try:
+        await adapter.run("trial1")
+        result = adapter.require_completed(["trial1"])[0]
+        root = Path(result.artifact_root)
+        history = json.loads((root / "agentic-history.json").read_text())
+        assert len(history) == 2
+        assert history[0]["development"]["failed_cases"][0].startswith("candidate-syntax:")
+        assert history[0]["review_roles"] == list(reviewers)
+        assert history[1]["development"]["passed"] is True
+        assert model.development_calls == 1 and model.heldout_calls == 1
+        assert ledger.snapshot()["consumed_calls"] == len(provider.requests)
+        assert any(
+            failure.startswith("candidate-syntax:")
+            for request in provider.requests
+            for failure in (request["evidence"].get("development_feedback") or {}).get(
+                "failed_cases", []
+            )
+        )
+    finally:
+        service.close()
+
+
+@pytest.mark.asyncio
 async def test_large_source_can_request_bounded_generation_output(tmp_path):
     service, adapter, provider, _, _ = setup(tmp_path, max_output_tokens=16384)
     try:

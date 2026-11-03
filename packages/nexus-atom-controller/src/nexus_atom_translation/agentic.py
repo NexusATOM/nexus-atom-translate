@@ -161,6 +161,34 @@ class AgenticTranslationBackend:
             ast.parse(value)  # Syntax only, never executed in this process.
             return value
 
+        def candidate_or_feedback(proposal, attempt, review_roles):
+            nonlocal prior, feedback
+            try:
+                return candidate_from(proposal)
+            except SyntaxError as exc:
+                # A model-generated syntax error is a failed candidate, not a
+                # failed orchestration run. Preserve it as repair input while
+                # leaving numerical evaluation and held-out cases untouched.
+                prior = proposal["source"]
+                feedback = {
+                    "passed": False,
+                    "failed_cases": [
+                        f"candidate-syntax: {exc.msg} at line {exc.lineno}"
+                    ],
+                }
+                history.append(
+                    {
+                        "attempt": attempt,
+                        "candidate_sha256": hashlib.sha256(prior.encode()).hexdigest(),
+                        "development": feedback,
+                        "review_roles": list(review_roles),
+                    }
+                )
+                (root / "agentic-history.json").write_text(
+                    json.dumps(history, indent=2, allow_nan=False)
+                )
+                return None
+
         if self.seed_candidate is not None:
             prior = candidate_from({"source": self.seed_candidate})
             seed_root = root / "development-seed"
@@ -191,7 +219,11 @@ class AgenticTranslationBackend:
                 "development_feedback": feedback,
                 "required_output": {"source": "complete Python module"},
             }
-            candidate = candidate_from(await call("generate", attempt, evidence))
+            candidate = candidate_or_feedback(
+                await call("generate", attempt, evidence), attempt, ()
+            )
+            if candidate is None:
+                continue
             reviews = []
             for role in self.reviewers:
                 proposal = await call(
@@ -210,7 +242,7 @@ class AgenticTranslationBackend:
                     raise ValueError("Reviewer must return bounded review text")
                 reviews.append({"role": role, "review": review})
             if reviews:
-                candidate = candidate_from(
+                candidate = candidate_or_feedback(
                     await call(
                         "revise",
                         attempt,
@@ -220,8 +252,12 @@ class AgenticTranslationBackend:
                             "required_output": {"source": "complete Python module"},
                             "development_feedback": feedback,
                         },
-                    )
+                    ),
+                    attempt,
+                    self.reviewers,
                 )
+                if candidate is None:
+                    continue
             attempt_root = root / f"development-{attempt}"
             attempt_root.mkdir(exist_ok=False)
             (attempt_root / self.output_name).write_text(candidate)
@@ -254,7 +290,7 @@ class AgenticTranslationBackend:
                 break
         if not feedback["passed"]:
             raise ValueError(
-                "Development validation failed after the candidate budget was exhausted"
+                "Candidate syntax or development validation failed after the candidate budget was exhausted"
             )
         if self.optimization_objective:
             baseline = prior
