@@ -121,7 +121,9 @@ class AgenticTranslationBackend:
         async def call(role, attempt, evidence):
             (root / "agent-records").mkdir(exist_ok=True)
             task = Task(
-                id=f"{context.experiment_id}.{attempt}.{role}", capability=f"translation.{role}"
+                id=f"{context.experiment_id}.{attempt}.{role}",
+                capability=f"translation.{role}",
+                timeout_seconds=context.remaining.wall_seconds,
             )
             objective = (
                 f"{role}: translate supplied scientific source to the specified JAX interface; "

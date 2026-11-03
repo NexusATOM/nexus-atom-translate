@@ -19,8 +19,10 @@ from nexus_atom_translation.backends import SOURCE
 class Scripted:
     def __init__(self):
         self.requests = []
+        self.tasks = []
 
     async def execute(self, task, context, capabilities):
+        self.tasks.append(task)
         self.requests.append(context.model_dump(mode="json"))
         attempt, role = task.id.split(".")[-2:]
         proposal = {"source": f"def compute(): return {attempt}\n", "passed": True}
@@ -67,6 +69,7 @@ def setup(
     seed_candidate=None,
     seed_sha256=None,
     max_output_tokens=8192,
+    wall_seconds=120,
 ):
     provider = Scripted()
     ledger = CallLedger(
@@ -100,6 +103,7 @@ def setup(
         model="split",
         backend="agentic",
         validation_policy="split-v1",
+        wall_seconds=wall_seconds,
         source=Source(
             path="source.f90",
             sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
@@ -108,6 +112,21 @@ def setup(
     )
     state = TranslationState(translation_requests={"trial1": request})
     return service, APLTranslationAgent(state, service), provider, ledger, model
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wall_seconds", [None, 120])
+async def test_agent_tasks_inherit_outer_deadline_without_hidden_default(tmp_path, wall_seconds):
+    service, adapter, provider, _, _ = setup(tmp_path, wall_seconds=wall_seconds)
+    try:
+        await adapter.run("trial1")
+        assert provider.tasks
+        if wall_seconds is None:
+            assert all(task.timeout_seconds is None for task in provider.tasks)
+        else:
+            assert all(0 < task.timeout_seconds <= wall_seconds for task in provider.tasks)
+    finally:
+        service.close()
 
 
 @pytest.mark.asyncio
