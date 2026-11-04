@@ -44,6 +44,13 @@ remain in the appendices and GEOS research archive.
   the archived trials in the manuscript; they are not new experimental
   outcomes. GEOS tutorials document both standalone agent use and a new
   orchestrated manual run.
+- The prospective two-stage memory pilot completed 21 accepted trials on two
+  previously untested GEOS routines. A second curated lesson reduced calls
+  against the one-lesson snapshot in one of three matched repeats, but not in
+  the other two. After both targets and curation cost, cumulative effort was
+  worse than neutral guidance. Both lessons remain staged. The manuscript's
+  new table is checked by `verify_sequential_paper.py`, and the source-free
+  summaries and private-file inventories are retained in the GEOS archive.
 
 ## Required before posting the preprint
 
@@ -67,4 +74,6 @@ remain in the appendices and GEOS research archive.
 The current draft is ready for author and collaborator review. Its curator
 result establishes an evidence-capture mechanism; publication language must
 not imply that future-agent accuracy or performance has improved. Compiler
-success and local reproduction do not resolve the four decisions above.
+success and local reproduction do not resolve the four decisions above. The
+previously exported PDF and Word file predate the sequential pilot and must
+be regenerated from the current source before distribution.

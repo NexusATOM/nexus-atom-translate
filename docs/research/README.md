@@ -68,12 +68,22 @@ complexity-dependent benefit. See [experiment checkpoint](EXPERIMENT_CHECKPOINT.
 The main text now follows one complete orchestration-to-result example. Detailed
 protocols and workflow comparisons appear in appendices.
 
+The latest sequential-memory pilot adds 21 accepted GEOS translations on two
+fresh routines, with a staged lesson curated between them. Its two-lesson arm
+saved calls over the frozen one-lesson snapshot in one of three matched
+repeats, but tied in two. After both targets and both curator calls, it used
+two more calls and 95,057 more reported tokens than neutral guidance. The
+lessons remain unapproved. The [GEOS protocol and source-free evidence](../../../nexus-atom-geos/research_artifacts/sequential-memory-20261103/README.md)
+include the registrations, paired summaries, private-file inventories, and
+curator-inclusive accounting.
+
 ## Verify the manuscript data
 
 With the workspace Python packages installed:
 
 ```sh
 python docs/research/verify_paper_data.py --geos ../nexus-atom-geos
+python docs/research/verify_sequential_paper.py --geos ../nexus-atom-geos
 ```
 
 This checks exact generated sources and artifact hashes for all 28 trials,
@@ -82,6 +92,8 @@ delayed audits, the archived arithmetic-audit values, the separate pilot trace,
 both eight-trial follow-ups, paired outcomes and first-action source identity. It writes
 [paper-data-verification.json](paper-data-verification.json). These are explicit
 data checks, not automatic verification of every prose claim. No inference runs.
+The second command checks the new sequential-study counts, all held-out
+acceptances, curator-inclusive arithmetic, and corresponding manuscript claims.
 The raw private orchestration output and oracle arrays are not publication assets.
 
 ## Reading guide
@@ -99,7 +111,7 @@ The raw private orchestration output and oracle arrays are not publication asset
 - [Earlier completion audit](COMPLETION_AUDIT.md) and [original plan](PUBLICATION_PLAN.md):
   historical development records, not the current numerical results.
 
-No full-model GEOS climate validation, CUDA/Discover result, kernel speedup,
+No full-model GEOS climate validation, CUDA/Discover result, full-model speedup,
 ECCO/ModelE/LIS scientific translation, Julia qualification or novel physics is
 claimed. The paper is a collaborator-review research draft; authorship, scientific
 review, artifact accessibility and venue requirements still precede submission.

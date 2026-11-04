@@ -20,7 +20,8 @@ This is a claim boundary, not a publication acceptance certificate.
 | Reproducibility | Exact source and artifact hashes permit numerical replay and audit. Mutable inference aliases prevent identical-generation guarantees. |
 | Recovery and authoritative state | Tested terminal replay and persistent reservations; interrupted generation is not automatically resumed. No universal distributed exactly-once claim. |
 | Safe unattended execution | **Not established.** Source inspection and tested isolation controls support supervised research; a hard RAM limit is unverified. |
-| Cost and speedup | Report calls/tokens, including failed trials. Workflow wall time includes inspection; no GEOS/kernel speedup or measured dollar-cost claim. |
+| Cost and speedup | Report calls/tokens, including failed trials. A selected larger CPU PPM component exceeded compiled Fortran by at least 1.526× after measured revision; smaller tiles did not. No full-GEOS, GPU, or dollar-cost claim. |
+| Compounding agent improvement | **Not established.** In a two-task, 21-trial sequential pilot, the second lesson saved calls over the first-lesson snapshot once and tied twice. After both curator calls and both tasks, expanded memory cost two more calls and 95,057 more reported tokens than neutral guidance. Neither lesson is qualified for ordinary agent use. |
 | State of the art | **Not established by this study.** Position as an implemented evidence-producing integration and an empirical workflow comparison with bounded scientific lessons. |
 
 The current data check verifies all 28 exported candidates, artifact hashes, plot

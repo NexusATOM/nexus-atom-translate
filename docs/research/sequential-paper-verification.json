@@ -1,0 +1,14 @@
+{
+  "schema": "atom-translate-sequential-paper-verification-v1",
+  "trial_counts": [
+    9,
+    12
+  ],
+  "accepted_trials": 21,
+  "source_free_sha256": {
+    "phase1-summary.json": "f2eb491b317a17cbbe6c07e1c9fd87ec334be6120ab6f43b6c7c2b85e3044ecd",
+    "phase2-summary.json": "d2913c5bc42b1d4566d1e8e7de9c714c6a7deb6319a73674f55d3d7e6d7c7915",
+    "compounding-accounting.json": "4cd4a3a93b7fff715f5de595251d716bf9cbe8fb2898bfecfbfdf0fc1c2ad54b"
+  },
+  "paper_sha256": "a780ec96341d563b811ab3ca79df2c9079ffb405b956d078771ab02655d66c8f"
+}
