@@ -1,5 +1,7 @@
 # ATOM-Translate
 
+[![DOI](https://zenodo.org/badge/github/1409626836.svg)](https://doi.org/10.5281/zenodo.25418815)
+
 ATOM-Translate provides scientific code translation, local/HPC execution, deterministic validation and persistent evidence for ATOM, the modernization project serving the Nexus modeling office. **APL Stateful-Orchestration owns project orchestration.** The included Controller supplies bounded engineering execution and a standalone compatibility CLI.
 
 ## Repositories to keep
